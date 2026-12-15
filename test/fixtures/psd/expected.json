@@ -1,0 +1,936 @@
+{
+ "basic.psd": {
+  "w": 200,
+  "h": 150,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   255.0,
+   255.0,
+   255.0,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Background",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     200,
+     150
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     255.0,
+     255.0,
+     255.0,
+     255.0
+    ]
+   },
+   {
+    "name": "Red",
+    "kind": "pixel",
+    "bbox": [
+     20,
+     10,
+     80,
+     50
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 128,
+    "clip": false,
+    "blend": "MULTIPLY",
+    "mean": [
+     255.0,
+     0.0,
+     0.0,
+     255.0
+    ]
+   },
+   {
+    "name": "گروپ",
+    "kind": "group",
+    "bbox": [
+     100,
+     50,
+     150,
+     100
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "PASS_THROUGH"
+   },
+   {
+    "name": "Blue",
+    "kind": "pixel",
+    "bbox": [
+     100,
+     50,
+     150,
+     100
+    ],
+    "depth": 1,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     0.0,
+     0.0,
+     255.0,
+     255.0
+    ]
+   },
+   {
+    "name": "Clip",
+    "kind": "pixel",
+    "bbox": [
+     90,
+     40,
+     120,
+     70
+    ],
+    "depth": 1,
+    "visible": true,
+    "opacity": 255,
+    "clip": true,
+    "blend": "NORMAL",
+    "mean": [
+     0.0,
+     255.0,
+     0.0,
+     255.0
+    ]
+   },
+   {
+    "name": "Hidden",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "depth": 0,
+    "visible": false,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     0.0,
+     0.0,
+     0.0,
+     255.0
+    ]
+   }
+  ]
+ },
+ "effects.psd": {
+  "w": 200,
+  "h": 200,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   255.0,
+   255.0,
+   255.0,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Shape",
+    "kind": "pixel",
+    "bbox": [
+     50,
+     50,
+     150,
+     150
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     51.0,
+     102.0,
+     255.0,
+     255.0
+    ]
+   }
+  ]
+ },
+ "real/16bit5x5.psd": {
+  "w": 5,
+  "h": 5,
+  "depth": 16,
+  "mode": 3,
+  "compMean": [
+   151.64,
+   164.12,
+   165.64,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Background",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     5,
+     5
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     235.56,
+     241.79,
+     250.55,
+     255.0
+    ]
+   },
+   {
+    "name": "Background copy",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     5,
+     5
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     174.21,
+     169.53,
+     182.95,
+     255.0
+    ]
+   },
+   {
+    "name": "Background copy 2",
+    "kind": "pixel",
+    "bbox": [
+     4,
+     1,
+     5,
+     4
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     46.77,
+     196.14,
+     104.3,
+     255.0
+    ]
+   }
+  ]
+ },
+ "real/1layer.psb": {
+  "w": 101,
+  "h": 55,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   82.75,
+   208.1,
+   51.54,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Фон",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     101,
+     55
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     82.75,
+     208.1,
+     51.54,
+     255.0
+    ]
+   }
+  ]
+ },
+ "real/4x4_16bit_rgb.psd": {
+  "w": 4,
+  "h": 4,
+  "depth": 16,
+  "mode": 3,
+  "compMean": [
+   147.38,
+   15.75,
+   77.88,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Layer 1",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   },
+   {
+    "name": "Gradient Fill 1",
+    "kind": "gradientfill",
+    "bbox": [
+     0,
+     0,
+     4,
+     4
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   }
+  ]
+ },
+ "real/4x4_32bit_rgb.psd": {
+  "w": 4,
+  "h": 4,
+  "depth": 32,
+  "mode": 3,
+  "compMean": [
+   166.12,
+   23.12,
+   92.88,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Layer 1",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   },
+   {
+    "name": "Gradient Fill 1",
+    "kind": "gradientfill",
+    "bbox": [
+     0,
+     0,
+     4,
+     4
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   }
+  ]
+ },
+ "real/4x4_8bit_grayscale.psd": {
+  "w": 4,
+  "h": 4,
+  "depth": 8,
+  "mode": 1,
+  "compMean": [
+   99.25,
+   99.25,
+   99.25,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Layer 1",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   },
+   {
+    "name": "Gradient Fill 1",
+    "kind": "gradientfill",
+    "bbox": [
+     0,
+     0,
+     4,
+     4
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   }
+  ]
+ },
+ "real/4x4_8bit_index_color.psd": {
+  "w": 4,
+  "h": 4,
+  "depth": 8,
+  "mode": 2,
+  "compMean": [
+   147.56,
+   15.75,
+   77.88,
+   255.0
+  ],
+  "layers": []
+ },
+ "real/4x4_8bit_rgba.psd": {
+  "w": 4,
+  "h": 4,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   147.56,
+   15.75,
+   77.88,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Layer 1",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   },
+   {
+    "name": "Gradient Fill 1",
+    "kind": "gradientfill",
+    "bbox": [
+     0,
+     0,
+     4,
+     4
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   }
+  ]
+ },
+ "real/group.psd": {
+  "w": 100,
+  "h": 200,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   226.92,
+   226.92,
+   226.92,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Background",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     100,
+     200
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     255.0,
+     255.0,
+     255.0,
+     255.0
+    ]
+   },
+   {
+    "name": "Group 1",
+    "kind": "group",
+    "bbox": [
+     25,
+     24,
+     66,
+     98
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "PASS_THROUGH"
+   },
+   {
+    "name": "Shape 1",
+    "kind": "shape",
+    "bbox": [
+     25,
+     24,
+     66,
+     98
+    ],
+    "depth": 1,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   }
+  ]
+ },
+ "real/mask.psd": {
+  "w": 100,
+  "h": 150,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   160.26,
+   160.65,
+   161.18,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Background",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     100,
+     150
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     255.0,
+     255.0,
+     255.0,
+     255.0
+    ]
+   },
+   {
+    "name": "Background copy",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     100,
+     150
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     162.4,
+     166.76,
+     172.88,
+     255.0
+    ]
+   },
+   {
+    "name": "Shape 1",
+    "kind": "shape",
+    "bbox": [
+     16,
+     37,
+     83,
+     107
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   }
+  ]
+ },
+ "real/placedLayer.psd": {
+  "w": 256,
+  "h": 256,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   192.35,
+   226.12,
+   183.46,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Background",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     256,
+     256
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     255.0,
+     255.0,
+     255.0,
+     255.0
+    ]
+   },
+   {
+    "name": "linked-png",
+    "kind": "smartobject",
+    "bbox": [
+     96,
+     96,
+     160,
+     160
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   },
+   {
+    "name": "linked-psd",
+    "kind": "smartobject",
+    "bbox": [
+     27,
+     73,
+     229,
+     183
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   },
+   {
+    "name": "embedded-png",
+    "kind": "smartobject",
+    "bbox": [
+     96,
+     96,
+     160,
+     160
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   }
+  ]
+ },
+ "real/smart-object-v8.psd": {
+  "w": 16,
+  "h": 16,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   241.25,
+   198.75,
+   198.75,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Background",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     16,
+     16
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     255.0,
+     255.0,
+     255.0,
+     255.0
+    ]
+   },
+   {
+    "name": "src",
+    "kind": "smartobject",
+    "bbox": [
+     4,
+     4,
+     12,
+     12
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   }
+  ]
+ },
+ "real/text.psd": {
+  "w": 400,
+  "h": 400,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   254.36,
+   254.36,
+   254.36,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Background",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     400,
+     400
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     255.0,
+     255.0,
+     255.0,
+     255.0
+    ]
+   },
+   {
+    "name": "Line 1 Line 2 Line 3 and text",
+    "kind": "type",
+    "bbox": [
+     84,
+     110,
+     169,
+     151
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "text": "Line 1\rLine 2\rLine 3 and text"
+   }
+  ]
+ },
+ "smart.psd": {
+  "w": 300,
+  "h": 300,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   238.0,
+   238.0,
+   238.0,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Background",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     300,
+     300
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     238.0,
+     238.0,
+     238.0,
+     255.0
+    ]
+   },
+   {
+    "name": "SO png",
+    "kind": "smartobject",
+    "bbox": [
+     20,
+     20,
+     180,
+     140
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   },
+   {
+    "name": "SO psd",
+    "kind": "smartobject",
+    "bbox": [
+     50,
+     150,
+     150,
+     225
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   },
+   {
+    "name": "SO png copy",
+    "kind": "smartobject",
+    "bbox": [
+     200,
+     200,
+     240,
+     230
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL"
+   }
+  ]
+ },
+ "text.psd": {
+  "w": 400,
+  "h": 200,
+  "depth": 8,
+  "mode": 3,
+  "compMean": [
+   255.0,
+   255.0,
+   255.0,
+   255.0
+  ],
+  "layers": [
+   {
+    "name": "Background",
+    "kind": "pixel",
+    "bbox": [
+     0,
+     0,
+     400,
+     200
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "mean": [
+     255.0,
+     255.0,
+     255.0,
+     255.0
+    ]
+   },
+   {
+    "name": "Title",
+    "kind": "type",
+    "bbox": [
+     50,
+     40,
+     350,
+     100
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "text": "Hello Pixora"
+   },
+   {
+    "name": "Body",
+    "kind": "type",
+    "bbox": [
+     20,
+     110,
+     380,
+     190
+    ],
+    "depth": 0,
+    "visible": true,
+    "opacity": 255,
+    "clip": false,
+    "blend": "NORMAL",
+    "text": "سلام نړۍ\rدوهم کرښه"
+   }
+  ]
+ }
+}
