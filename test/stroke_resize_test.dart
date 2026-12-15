@@ -21,11 +21,18 @@ void main() {
       LayerProps(
         id: 't',
         name: 't',
-        transform: LayerTransform(x: 540, y: 540, scaleX: size / 160, scaleY: size / 160),
-        stroke: const bool.fromEnvironment('NOSTROKE') ? null : LayerStroke(
-          size: 10,
-          fill: PixFill.color(const ui.Color(0xFF0090C0)),
+        transform: LayerTransform(
+          x: 540,
+          y: 540,
+          scaleX: size / 160,
+          scaleY: size / 160,
         ),
+        stroke: const bool.fromEnvironment('NOSTROKE')
+            ? null
+            : LayerStroke(
+                size: 10,
+                fill: PixFill.color(const ui.Color(0xFF0090C0)),
+              ),
         effects: [disp],
       ),
       text: 'SALE',
@@ -40,7 +47,11 @@ void main() {
       layers: [text(size)],
     );
     final store = AssetStore();
-    final live = DocumentRenderer(store, cache: const bool.fromEnvironment('NOCACHE') ? null : LayerRasterCache(), pixelScale: 0.5);
+    final live = DocumentRenderer(
+      store,
+      cache: const bool.fromEnvironment('NOCACHE') ? null : LayerRasterCache(),
+      pixelScale: 0.5,
+    );
     Future<Uint8List> frame(DocumentRenderer r, PixDocument d) async {
       final rec = ui.PictureRecorder();
       final c = ui.Canvas(rec)..scale(0.5);
@@ -66,12 +77,18 @@ void main() {
     await settle(live, doc(240));
     final got = await frame(live, doc(240));
 
-    final fresh = DocumentRenderer(store, cache: LayerRasterCache(), pixelScale: 0.5);
+    final fresh = DocumentRenderer(
+      store,
+      cache: LayerRasterCache(),
+      pixelScale: 0.5,
+    );
     await settle(fresh, doc(240));
     final want = await frame(fresh, doc(240));
     var diff = 0;
     for (var i = 0; i < got.length; i += 4) {
-      final d = (got[i] - want[i]).abs() + (got[i + 1] - want[i + 1]).abs() +
+      final d =
+          (got[i] - want[i]).abs() +
+          (got[i + 1] - want[i + 1]).abs() +
           (got[i + 2] - want[i + 2]).abs();
       if (d > 60) diff++;
     }

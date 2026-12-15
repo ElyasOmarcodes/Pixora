@@ -1046,5 +1046,12 @@
   "getCodeTitle": "Consigue un código regalo",
   "getCodePlay": "El equipo de Pixora emite códigos para un teléfono. Comparte tu código de dispositivo con quien te dé el código.",
   "savePercent": "Ahorra {percent}%",
-  "premiumIncluded": "Incluido en Premium"
+  "premiumIncluded": "Incluido en Premium",
+  "renameFolder": "Renombrar carpeta",
+  "folderName": "Nombre de la carpeta",
+  "noFontsInFolder": "No se encontraron fuentes .ttf / .otf nuevas en esa carpeta.",
+  "importFontFolder": "Importar carpeta",
+  "importFontFolderHint": "Conserva su nombre",
+  "viewFolders": "Carpetas",
+  "viewList": "Lista"
 }

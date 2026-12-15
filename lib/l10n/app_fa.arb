@@ -1046,5 +1046,12 @@
   "getCodeTitle": "دریافت کد هدیه",
   "getCodePlay": "کدهای هدیه را تیم پیکسورا برای یک گوشی صادر می‌کند. کد دستگاه خود را به کسی بدهید که کد را به شما می‌دهد.",
   "savePercent": "{percent}٪ صرفه‌جویی",
-  "premiumIncluded": "شامل در پریمیوم"
+  "premiumIncluded": "شامل در پریمیوم",
+  "renameFolder": "تغییر نام پوشه",
+  "folderName": "نام پوشه",
+  "noFontsInFolder": "در این پوشه فونت جدید .ttf / .otf پیدا نشد.",
+  "importFontFolder": "افزودن پوشه",
+  "importFontFolderHint": "نامش حفظ می‌شود",
+  "viewFolders": "پوشه‌ها",
+  "viewList": "فهرست"
 }

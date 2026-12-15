@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,6 +33,7 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private val pending = mutableListOf<Map<String, Any>>()
     private var dartReady = false
+    private var fontFolderResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -152,7 +154,90 @@ class MainActivity : FlutterActivity() {
                 }
                 segmentSubject(rgba, width, height, result)
             }
+        // Fonts: the system folder picker (Storage Access Framework), so a
+        // folder keeps its real name and every font inside is imported.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pixora/fonts")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "pickFolder") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                fontFolderResult?.error("busy", "replaced", null)
+                fontFolderResult = result
+                try {
+                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_FONT_FOLDER)
+                } catch (e: Throwable) {
+                    fontFolderResult = null
+                    result.error("unavailable", e.toString(), null)
+                }
+            }
         handleIntent(intent)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_FONT_FOLDER) return
+        val result = fontFolderResult ?: return
+        fontFolderResult = null
+        val tree = data?.data
+        if (resultCode != RESULT_OK || tree == null) {
+            result.success(null)
+            return
+        }
+        Thread {
+            val out = try {
+                readFontTree(tree)
+            } catch (e: Throwable) {
+                null
+            }
+            runOnUiThread { result.success(out) }
+        }.start()
+    }
+
+    /** The folder's name and its .ttf / .otf files (sub-folders too, a
+     * few levels deep), with the sub-folder each came from. */
+    private fun readFontTree(tree: Uri): Map<String, Any> {
+        val rootId = DocumentsContract.getTreeDocumentId(tree)
+        var name = rootId.substringAfterLast(':').substringAfterLast('/')
+        contentResolver.query(
+            DocumentsContract.buildDocumentUriUsingTree(tree, rootId),
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null,
+        )?.use { c -> if (c.moveToFirst()) c.getString(0)?.let { name = it } }
+        val files = ArrayList<Map<String, Any>>()
+        var total = 0L
+        fun walk(docId: String, sub: String, depth: Int) {
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId)
+            contentResolver.query(
+                children,
+                arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                ),
+                null, null, null,
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    if (files.size >= 400 || total > 150L * 1024 * 1024) return
+                    val id = c.getString(0) ?: continue
+                    val n = c.getString(1) ?: continue
+                    val mime = c.getString(2) ?: ""
+                    if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                        if (depth < 3) walk(id, if (sub.isEmpty()) n else "$sub/$n", depth + 1)
+                        continue
+                    }
+                    val ext = n.substringAfterLast('.', "").lowercase()
+                    if (ext != "ttf" && ext != "otf") continue
+                    val bytes = contentResolver.openInputStream(
+                        DocumentsContract.buildDocumentUriUsingTree(tree, id),
+                    )?.use { it.readBytes() } ?: continue
+                    total += bytes.size
+                    files.add(mapOf("name" to n, "bytes" to bytes, "sub" to sub))
+                }
+            }
+        }
+        walk(rootId, "", 0)
+        return mapOf("folder" to name, "files" to files)
     }
 
     private fun segmentSubject(rgba: ByteArray, width: Int, height: Int, result: MethodChannel.Result) {
@@ -271,5 +356,9 @@ class MainActivity : FlutterActivity() {
         if (bytes == null) null else mapOf("name" to name, "bytes" to bytes)
     } catch (e: Exception) {
         null
+    }
+
+    companion object {
+        private const val REQ_FONT_FOLDER = 4107
     }
 }

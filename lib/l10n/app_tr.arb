@@ -1046,5 +1046,12 @@
   "getCodeTitle": "Hediye kodu alın",
   "getCodePlay": "Hediye kodlarını Pixora ekibi tek bir telefon için verir. Cihaz kodunuzu kodu veren kişiyle paylaşın.",
   "savePercent": "%{percent} tasarruf",
-  "premiumIncluded": "Premium'a dahil"
+  "premiumIncluded": "Premium'a dahil",
+  "renameFolder": "Klasörü yeniden adlandır",
+  "folderName": "Klasör adı",
+  "noFontsInFolder": "Bu klasörde yeni .ttf / .otf yazı tipi bulunamadı.",
+  "importFontFolder": "Klasör içe aktar",
+  "importFontFolderHint": "Adını korur",
+  "viewFolders": "Klasörler",
+  "viewList": "Liste"
 }

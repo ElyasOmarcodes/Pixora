@@ -217,27 +217,82 @@ class FontCatalog extends ChangeNotifier {
   /// Lets the user pick font files and adds them. Returns the families
   /// that were added.
   Future<List<String>> import() async {
-    final added = <String>[];
     final picked = await _platform.pickFontFiles();
     final now = DateTime.now();
-    final index = _index;
     // One group per source folder; without one, per import (its date).
-    String groupOf(PickedFile f) =>
-        f.folder ??
-        '${now.year}-${_two(now.month)}-${_two(now.day)} '
-            '${_two(now.hour)}:${_two(now.minute)}';
+    return _add(
+      picked,
+      (f) =>
+          f.folder ??
+          '${now.year}-${_two(now.month)}-${_two(now.day)} '
+              '${_two(now.hour)}:${_two(now.minute)}',
+    );
+  }
+
+  bool get canImportFolder => _platform.canPickFontFolder;
+
+  /// Lets the user pick a folder and imports every font in it, grouped
+  /// under the folder's own name (sub-folders as "Folder › Sub").
+  Future<List<String>> importFolder() async {
+    final r = await _platform.pickFontFolder();
+    if (r == null) return const [];
+    final (folder, files) = r;
+    final root = folder.trim().isEmpty ? 'Fonts' : folder.trim();
+    return _add(files, (f) {
+      final sub = f.folder ?? '';
+      return sub.isEmpty ? root : '$root › ${sub.split('/').join(' › ')}';
+    });
+  }
+
+  Future<List<String>> _add(
+    List<PickedFile> picked,
+    String Function(PickedFile) groupOf,
+  ) async {
+    final added = <String>[];
+    final now = DateTime.now();
     for (final f in picked) {
+      final index = _index;
+      final before = index[f.name];
       index[f.name] = {'g': groupOf(f), 't': now.millisecondsSinceEpoch};
-    }
-    _setIndex(index);
-    for (final f in picked) {
+      _setIndex(index);
       final family = await _register(f.name, f.bytes);
-      if (family == null) continue;
+      if (family == null) {
+        // Already imported (or unreadable): keep its old folder.
+        final again = _index;
+        if (before == null) {
+          again.remove(f.name);
+        } else {
+          again[f.name] = before;
+        }
+        _setIndex(again);
+        continue;
+      }
       await _platform.saveUserFont(f.name, f.bytes);
       added.add(family);
     }
     if (added.isNotEmpty) notifyListeners();
     return added;
+  }
+
+  /// Renames a folder of imported fonts (merging into [to] if it exists).
+  void renameGroup(String from, String to) {
+    final name = to.trim();
+    if (name.isEmpty || name == from) return;
+    final index = _index;
+    for (var i = 0; i < _user.length; i++) {
+      final f = _user[i];
+      if (f.group != from) continue;
+      _user[i] = UserFont(
+        f.family,
+        f.fileName,
+        group: name,
+        importedAt: f.importedAt,
+      );
+      final meta = index[f.fileName];
+      index[f.fileName] = {if (meta is Map) ...meta, 'g': name};
+    }
+    _setIndex(index);
+    notifyListeners();
   }
 
   static String _two(int v) => v.toString().padLeft(2, '0');

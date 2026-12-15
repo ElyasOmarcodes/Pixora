@@ -1046,5 +1046,12 @@
   "getCodeTitle": "گفٹ کوڈ حاصل کریں",
   "getCodePlay": "گفٹ کوڈ پکسورا ٹیم ایک فون کے لیے جاری کرتی ہے۔ اپنا ڈیوائس کوڈ کوڈ دینے والے کو دیں۔",
   "savePercent": "{percent}٪ بچت",
-  "premiumIncluded": "پریمیم میں شامل"
+  "premiumIncluded": "پریمیم میں شامل",
+  "renameFolder": "فولڈر کا نام بدلیں",
+  "folderName": "فولڈر کا نام",
+  "noFontsInFolder": "اس فولڈر میں کوئی نئے ‎.ttf / .otf‎ فونٹ نہیں ملے۔",
+  "importFontFolder": "فولڈر درآمد کریں",
+  "importFontFolderHint": "اپنا نام رکھتا ہے",
+  "viewFolders": "فولڈرز",
+  "viewList": "فہرست"
 }

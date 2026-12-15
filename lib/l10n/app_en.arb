@@ -1224,5 +1224,12 @@
       }
     }
   },
-  "premiumIncluded": "Included in Premium"
+  "premiumIncluded": "Included in Premium",
+  "renameFolder": "Rename folder",
+  "folderName": "Folder name",
+  "noFontsInFolder": "No new .ttf / .otf fonts were found in that folder.",
+  "importFontFolder": "Import folder",
+  "importFontFolderHint": "Keeps its name",
+  "viewFolders": "Folders",
+  "viewList": "List"
 }

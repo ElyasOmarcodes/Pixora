@@ -31,13 +31,15 @@ double accuracy(bool Function(int x, int y) inSubject, {int seed = 1}) {
   final g = SubjectSelect.guessSubject(rgba, w, h);
   final out = Platform.environment['OUT'];
   if (out != null) {
-    File('$out/portrait_mask.pgm').writeAsBytesSync([
-      ...'P5 $w $h 255\n'.codeUnits,
-      ...g,
-    ]);
+    File('$out/portrait_mask.pgm')
+        .writeAsBytesSync([...'P5 $w $h 255\n'.codeUnits, ...g]);
     File('$out/portrait.ppm').writeAsBytesSync([
       ...'P6 $w $h 255\n'.codeUnits,
-      for (var i = 0; i < w * h; i++) ...[rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]],
+      for (var i = 0; i < w * h; i++) ...[
+        rgba[i * 4],
+        rgba[i * 4 + 1],
+        rgba[i * 4 + 2],
+      ],
     ]);
   }
   var right = 0;

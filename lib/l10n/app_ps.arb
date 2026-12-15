@@ -1046,5 +1046,12 @@
   "getCodeTitle": "د ډالۍ کوډ ترلاسه کړئ",
   "getCodePlay": "د ډالۍ کوډونه د پیکسورا ټیم لخوا د یوه موبایل لپاره ورکول کیږي. خپل د وسیلې کوډ هغه چا ته ورکړئ چې کوډ درکوي.",
   "savePercent": "{percent}٪ سپما",
-  "premiumIncluded": "په پریمیم کې شامل"
+  "premiumIncluded": "په پریمیم کې شامل",
+  "renameFolder": "د فولډر نوم بدلول",
+  "folderName": "د فولډر نوم",
+  "noFontsInFolder": "په دې فولډر کې نوي .ttf / .otf فونټونه ونه موندل شول.",
+  "importFontFolder": "فولډر راوړل",
+  "importFontFolderHint": "خپل نوم ساتي",
+  "viewFolders": "فولډرونه",
+  "viewList": "لیست"
 }

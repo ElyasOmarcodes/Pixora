@@ -126,10 +126,7 @@ class Premium extends ChangeNotifier {
     'motionBlur' ||
     'radialBlur' ||
     'tiltShift' => PremiumFeature.proBlur,
-    'twirl' ||
-    'pinch' ||
-    'spherize' ||
-    'ripple' => PremiumFeature.distort,
+    'twirl' || 'pinch' || 'spherize' || 'ripple' => PremiumFeature.distort,
     'curves' || 'levels' => PremiumFeature.proColor,
     _ => null,
   };

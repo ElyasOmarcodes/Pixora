@@ -130,6 +130,10 @@ class AppSettings extends ChangeNotifier {
   bool get projectListView => _prefs.getBool(_kProjectView) ?? false;
   set projectListView(bool v) => _setBool(_kProjectView, v);
 
+  /// My fonts: folders to open one by one (true) or one grouped list.
+  bool get fontFolderView => _prefs.getBool('fontFolderView') ?? true;
+  set fontFolderView(bool v) => _setBool('fontFolderView', v);
+
   /// Projects page sort order (index into the page's sort options).
   int get projectSort => _prefs.getInt(_kProjectSort) ?? 0;
   set projectSort(int v) {

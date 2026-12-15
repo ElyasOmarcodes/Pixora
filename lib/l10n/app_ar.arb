@@ -1046,5 +1046,12 @@
   "getCodeTitle": "احصل على رمز هدية",
   "getCodePlay": "يصدر فريق بيكسورا رموز الهدايا لهاتف واحد. شارك رمز جهازك مع من يعطيك الرمز.",
   "savePercent": "وفّر {percent}٪",
-  "premiumIncluded": "مضمّن في بريميوم"
+  "premiumIncluded": "مضمّن في بريميوم",
+  "renameFolder": "إعادة تسمية المجلد",
+  "folderName": "اسم المجلد",
+  "noFontsInFolder": "لم يُعثر على خطوط ‎.ttf / .otf‎ جديدة في هذا المجلد.",
+  "importFontFolder": "استيراد مجلد",
+  "importFontFolderHint": "يحتفظ باسمه",
+  "viewFolders": "مجلدات",
+  "viewList": "قائمة"
 }

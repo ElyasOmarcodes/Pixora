@@ -1046,5 +1046,12 @@
   "getCodeTitle": "Obtenir un code cadeau",
   "getCodePlay": "L'équipe Pixora émet les codes pour un seul téléphone. Donnez votre code d'appareil à la personne qui vous remet le code.",
   "savePercent": "−{percent} %",
-  "premiumIncluded": "Inclus dans Premium"
+  "premiumIncluded": "Inclus dans Premium",
+  "renameFolder": "Renommer le dossier",
+  "folderName": "Nom du dossier",
+  "noFontsInFolder": "Aucune nouvelle police .ttf / .otf dans ce dossier.",
+  "importFontFolder": "Importer un dossier",
+  "importFontFolderHint": "Garde son nom",
+  "viewFolders": "Dossiers",
+  "viewList": "Liste"
 }

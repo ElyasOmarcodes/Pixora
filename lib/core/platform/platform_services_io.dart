@@ -133,6 +133,57 @@ class IoPlatformServices extends PlatformServices {
     ];
   }
 
+  static const _fontsChannel = MethodChannel('pixora/fonts');
+
+  @override
+  bool get canPickFontFolder => info.isAndroid || info.isDesktop;
+
+  @override
+  Future<(String, List<PickedFile>)?> pickFontFolder() async {
+    if (info.isAndroid) {
+      try {
+        final r = await _fontsChannel.invokeMapMethod<String, dynamic>(
+          'pickFolder',
+        );
+        if (r == null) return null;
+        final files = [
+          for (final f in (r['files'] as List? ?? const []))
+            if (f is Map)
+              PickedFile(
+                f['name'] as String,
+                f['bytes'] as Uint8List,
+                folder: (f['sub'] as String?) ?? '',
+              ),
+        ];
+        return ((r['folder'] as String?) ?? '', files);
+      } catch (e) {
+        debugPrint('Pixora: font folder failed: $e');
+        return null;
+      }
+    }
+    if (!info.isDesktop) return null;
+    final path = await FilePicker.getDirectoryPath();
+    if (path == null) return null;
+    final root = Directory(path);
+    final files = <PickedFile>[];
+    try {
+      await for (final e in root.list(recursive: true, followLinks: false)) {
+        if (e is! File || files.length >= 400) continue;
+        final name = e.uri.pathSegments.last;
+        if (!_fontExts.contains(name.split('.').last.toLowerCase())) continue;
+        final rel = e.parent.path.length > root.path.length
+            ? e.parent.path
+                  .substring(root.path.length + 1)
+                  .replaceAll(_sep, '/')
+            : '';
+        files.add(PickedFile(name, await e.readAsBytes(), folder: rel));
+      }
+    } catch (e) {
+      debugPrint('Pixora: font folder failed: $e');
+    }
+    return (root.uri.pathSegments.where((s) => s.isNotEmpty).last, files);
+  }
+
   Future<Directory> _fontDir() async {
     final base = await getApplicationSupportDirectory();
     return Directory('${base.path}${_sep}fonts').create(recursive: true);

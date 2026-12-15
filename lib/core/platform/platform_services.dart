@@ -118,6 +118,14 @@ abstract class PlatformServices {
   /// Lets the user pick font files (.ttf / .otf).
   Future<List<PickedFile>> pickFontFiles();
 
+  /// Whether [pickFontFolder] works here (Android, desktops).
+  bool get canPickFontFolder => false;
+
+  /// Lets the user pick a whole folder of fonts: its name and the .ttf /
+  /// .otf files in it (sub-folders included, each file's [PickedFile.folder]
+  /// is its path inside). Null when cancelled or unsupported.
+  Future<(String, List<PickedFile>)?> pickFontFolder() async => null;
+
   /// Keeps an imported font so it is available next launch. The default
   /// (web) keeps fonts for the current session only.
   Future<void> saveUserFont(String fileName, Uint8List bytes) async {}

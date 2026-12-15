@@ -68,6 +68,9 @@ class _FontPickerPageState extends State<_FontPickerPage> {
   String _query = '';
   TextRange? _range;
 
+  /// Folder view: the folder that is open (null: all folders).
+  String? _openGroup;
+
   String get _sample {
     final t = widget.sample.trim().replaceAll('\n', ' ');
     if (t.isEmpty) return 'پیکسورا Pixora';
@@ -107,231 +110,378 @@ class _FontPickerPageState extends State<_FontPickerPage> {
       builder: (context, _) {
         final families = _families(catalog);
         final showImport = _tab == _Tab.mine;
-        // My fonts: each folder's fonts under its own header.
+        final settings = AppScope.of(context).settings;
+        final folderView = settings.fontFolderView;
+        final groups = catalog.groups;
+        final open = groups.where((g) => g.name == _openGroup).firstOrNull;
+        if (_openGroup != null && open == null) _openGroup = null;
+        final browsing =
+            showImport && _query.trim().isEmpty && folderView && open == null;
+        // My fonts: each folder's fonts under its own header, or (folder
+        // view) only the open folder's fonts.
         final entries = <Object>[];
         if (showImport && _query.trim().isEmpty) {
-          for (final g in catalog.groups) {
-            entries.add(g);
-            entries.addAll(g.fonts.map((f) => f.family));
+          if (!folderView) {
+            for (final g in groups) {
+              entries.add(g);
+              entries.addAll(g.fonts.map((f) => f.family));
+            }
+          } else if (open != null) {
+            entries.add(_OpenFolder(open));
+            entries.addAll(open.fonts.map((f) => f.family));
           }
         } else {
           entries.addAll(families);
         }
-        return Scaffold(
-          backgroundColor: theme.scaffoldBackgroundColor,
-          body: CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                expandedHeight: 210,
-                backgroundColor: scheme.surface,
-                surfaceTintColor: Colors.transparent,
-                leading: IconButton(
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-                title: Text(
-                  l.font,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                actions: [
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 12),
-                    child: FilledButton.icon(
-                      onPressed: () => _apply(catalog, _selected),
-                      icon: const Icon(Icons.check_rounded, size: 18),
-                      label: Text(l.apply),
-                    ),
+        return PopScope(
+          canPop: _openGroup == null || !showImport,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) setState(() => _openGroup = null);
+          },
+          child: Scaffold(
+            backgroundColor: theme.scaffoldBackgroundColor,
+            body: CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  expandedHeight: 210,
+                  backgroundColor: scheme.surface,
+                  surfaceTintColor: Colors.transparent,
+                  leading: IconButton(
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
                   ),
-                ],
-                flexibleSpace: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.pin,
-                  background: _Preview(sample: _sample, family: _selected),
-                ),
-              ),
-              if (widget.partSpans != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: TextPartSelector(
-                      text: widget.sample,
-                      spans: widget.partSpans!,
-                      fontFamily: _selected,
-                      onChanged: (r) => setState(() => _range = r),
+                  title: Text(
+                    l.font,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  actions: [
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 12),
+                      child: FilledButton.icon(
+                        onPressed: () => _apply(catalog, _selected),
+                        icon: const Icon(Icons.check_rounded, size: 18),
+                        label: Text(l.apply),
+                      ),
                     ),
+                  ],
+                  flexibleSpace: FlexibleSpaceBar(
+                    collapseMode: CollapseMode.pin,
+                    background: _Preview(sample: _sample, family: _selected),
                   ),
                 ),
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _TabsHeader(
-                  height: 124,
-                  child: Container(
-                    color: theme.scaffoldBackgroundColor,
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                    child: Column(
-                      children: [
-                        _TabBar(
-                          selected: _tab,
-                          labels: {
-                            _Tab.pixora: (
-                              Icons.auto_awesome_rounded,
-                              l.fontsApp,
-                            ),
-                            _Tab.mine: (
-                              Icons.folder_special_rounded,
-                              l.fontsMine,
-                            ),
-                            _Tab.recent: (Icons.history_rounded, l.fontsRecent),
-                            _Tab.favorites: (
-                              Icons.favorite_rounded,
-                              l.fontsFavorites,
-                            ),
-                          },
-                          onChanged: (t) => setState(() => _tab = t),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          onChanged: (v) => setState(() => _query = v),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: l.searchFonts,
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            filled: true,
-                            fillColor: scheme.onSurface.withValues(alpha: 0.05),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18),
-                              borderSide: BorderSide.none,
+                if (widget.partSpans != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: TextPartSelector(
+                        text: widget.sample,
+                        spans: widget.partSpans!,
+                        fontFamily: _selected,
+                        onChanged: (r) => setState(() => _range = r),
+                      ),
+                    ),
+                  ),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _TabsHeader(
+                    height: 124,
+                    child: Container(
+                      color: theme.scaffoldBackgroundColor,
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                      child: Column(
+                        children: [
+                          _TabBar(
+                            selected: _tab,
+                            labels: {
+                              _Tab.pixora: (
+                                Icons.auto_awesome_rounded,
+                                l.fontsApp,
+                              ),
+                              _Tab.mine: (
+                                Icons.folder_special_rounded,
+                                l.fontsMine,
+                              ),
+                              _Tab.recent: (
+                                Icons.history_rounded,
+                                l.fontsRecent,
+                              ),
+                              _Tab.favorites: (
+                                Icons.favorite_rounded,
+                                l.fontsFavorites,
+                              ),
+                            },
+                            onChanged: (t) => setState(() => _tab = t),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            onChanged: (v) => setState(() => _query = v),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: l.searchFonts,
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              filled: true,
+                              fillColor: scheme.onSurface.withValues(
+                                alpha: 0.05,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide: BorderSide.none,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (_tab == _Tab.pixora)
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 48,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      children: [
-                        for (final (s, label) in [
-                          (null, l.filterAll),
-                          (FontScript.arabic, l.fontsArabicScript),
-                          (FontScript.latin, l.fontsLatin),
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 6,
+                if (_tab == _Tab.pixora)
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 48,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        children: [
+                          for (final (s, label) in [
+                            (null, l.filterAll),
+                            (FontScript.arabic, l.fontsArabicScript),
+                            (FontScript.latin, l.fontsLatin),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 6,
+                              ),
+                              child: ChoiceChip(
+                                label: Text(label),
+                                selected: _script == s,
+                                onSelected: (_) => setState(() => _script = s),
+                              ),
                             ),
-                            child: ChoiceChip(
-                              label: Text(label),
-                              selected: _script == s,
-                              onSelected: (_) => setState(() => _script = s),
-                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (families.isEmpty && !showImport)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _Empty(
+                      icon: switch (_tab) {
+                        _Tab.recent => Icons.history_rounded,
+                        _Tab.favorites => Icons.favorite_border_rounded,
+                        _ => Icons.search_off_rounded,
+                      },
+                      text: l.nothingHereYet,
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(12, 4, 12, browsing ? 4 : 32),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        childCount: entries.length + (showImport ? 1 : 0),
+                        (context, i) {
+                          if (showImport && i == 0) {
+                            return _ImportRow(
+                              hint: families.isEmpty ? l.noUserFonts : null,
+                              label: l.importFont,
+                              folderLabel: catalog.canImportFolder
+                                  ? l.importFontFolder
+                                  : null,
+                              onTap: () => _importFiles(catalog),
+                              onFolder: () => _importFolder(catalog),
+                              folderView: groups.isEmpty || _query.isNotEmpty
+                                  ? null
+                                  : folderView,
+                              onView: (v) => setState(() {
+                                settings.fontFolderView = v;
+                                _openGroup = null;
+                              }),
+                            );
+                          }
+                          final entry = entries[i - (showImport ? 1 : 0)];
+                          if (entry is FontGroup) {
+                            return _GroupHeader(
+                              group: entry,
+                              onRename: () => _rename(catalog, entry),
+                              onDelete: () => _deleteGroup(catalog, entry),
+                            );
+                          }
+                          if (entry is _OpenFolder) {
+                            return _GroupHeader(
+                              group: entry.group,
+                              onBack: () => setState(() => _openGroup = null),
+                              onRename: () => _rename(catalog, entry.group),
+                              onDelete: () =>
+                                  _deleteGroup(catalog, entry.group),
+                            );
+                          }
+                          final f = entry as String;
+                          final user = catalog.userFonts
+                              .where((u) => u.family == f)
+                              .firstOrNull;
+                          return _FontRow(
+                            family: f,
+                            sample: _sample,
+                            selected: f == _selected,
+                            favorite: catalog.isFavorite(f),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _selected = f);
+                            },
+                            onDoubleTap: () => _apply(catalog, f),
+                            onFavorite: () => catalog.toggleFavorite(f),
+                            onDelete: user == null
+                                ? null
+                                : () async {
+                                    if (await showConfirmDialog(
+                                      context,
+                                      title: l.deleteFontTitle(f),
+                                    )) {
+                                      await catalog.remove(user);
+                                    }
+                                  },
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                if (browsing && groups.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
+                    sliver: SliverGrid(
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 220,
+                            mainAxisExtent: 128,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
                           ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (families.isEmpty && !showImport)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _Empty(
-                    icon: switch (_tab) {
-                      _Tab.recent => Icons.history_rounded,
-                      _Tab.favorites => Icons.favorite_border_rounded,
-                      _ => Icons.search_off_rounded,
-                    },
-                    text: l.nothingHereYet,
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 32),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      childCount: entries.length + (showImport ? 1 : 0),
-                      (context, i) {
-                        if (showImport && i == 0) {
-                          return _ImportRow(
-                            hint: families.isEmpty ? l.noUserFonts : null,
-                            label: l.importFont,
-                            onTap: () async {
-                              final added = await catalog.import();
-                              if (added.isNotEmpty && mounted) {
-                                setState(() => _selected = added.first);
-                              }
-                            },
-                          );
-                        }
-                        final entry = entries[i - (showImport ? 1 : 0)];
-                        if (entry is FontGroup) {
-                          return _GroupHeader(
-                            group: entry,
-                            onDelete: () async {
-                              if (await showConfirmDialog(
-                                context,
-                                title: l.deleteFontFolderTitle(
-                                  entry.name.isEmpty
-                                      ? l.fontsWithoutFolder
-                                      : entry.name,
-                                  entry.fonts.length,
-                                ),
-                              )) {
-                                await catalog.removeGroup(entry.name);
-                              }
-                            },
-                          );
-                        }
-                        final f = entry as String;
-                        final user = catalog.userFonts
-                            .where((u) => u.family == f)
-                            .firstOrNull;
-                        return _FontRow(
-                          family: f,
-                          sample: _sample,
-                          selected: f == _selected,
-                          favorite: catalog.isFavorite(f),
+                      delegate: SliverChildBuilderDelegate(
+                        childCount: groups.length,
+                        (context, i) => _FolderCard(
+                          group: groups[i],
+                          selected: groups[i].fonts.any(
+                            (f) => f.family == _selected,
+                          ),
                           onTap: () {
                             HapticFeedback.selectionClick();
-                            setState(() => _selected = f);
+                            setState(() => _openGroup = groups[i].name);
                           },
-                          onDoubleTap: () => _apply(catalog, f),
-                          onFavorite: () => catalog.toggleFavorite(f),
-                          onDelete: user == null
-                              ? null
-                              : () async {
-                                  if (await showConfirmDialog(
-                                    context,
-                                    title: l.deleteFontTitle(f),
-                                  )) {
-                                    await catalog.remove(user);
-                                  }
-                                },
-                        );
-                      },
+                          onRename: () => _rename(catalog, groups[i]),
+                          onDelete: () => _deleteGroup(catalog, groups[i]),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },
     );
   }
+
+  Future<void> _rename(FontCatalog catalog, FontGroup g) async {
+    final l = AppLocalizations.of(context);
+    final ctrl = TextEditingController(text: g.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.renameFolder),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l.folderName),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text),
+            child: Text(l.save),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (name == null || name.trim().isEmpty) return;
+    catalog.renameGroup(g.name, name);
+    if (_openGroup == g.name) setState(() => _openGroup = name.trim());
+  }
+
+  Future<void> _deleteGroup(FontCatalog catalog, FontGroup g) async {
+    final l = AppLocalizations.of(context);
+    if (await showConfirmDialog(
+      context,
+      title: l.deleteFontFolderTitle(
+        g.name.isEmpty ? l.fontsWithoutFolder : g.name,
+        g.fonts.length,
+      ),
+    )) {
+      await catalog.removeGroup(g.name);
+    }
+  }
+
+  /// Selects a newly imported font and, in folder view, opens its folder.
+  void _showAdded(FontCatalog catalog, String family) {
+    final g = catalog.userFonts.where((f) => f.family == family).firstOrNull;
+    setState(() {
+      _selected = family;
+      if (g != null && _openGroup != null) _openGroup = g.group;
+    });
+  }
+
+  Future<void> _importFiles(FontCatalog catalog) async {
+    final added = await catalog.import();
+    if (added.isNotEmpty && mounted) _showAdded(catalog, added.first);
+  }
+
+  Future<void> _importFolder(FontCatalog catalog) async {
+    final added = await catalog.importFolder();
+    if (!mounted) return;
+    if (added.isNotEmpty) {
+      _showAdded(catalog, added.first);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).noFontsInFolder)),
+      );
+    }
+  }
+}
+
+/// A folder's name for display; import dates stay left-to-right.
+String _folderLabel(AppLocalizations l, String name) {
+  if (name.isEmpty) return l.fontsWithoutFolder;
+  return RegExp(r'^\d').hasMatch(name) ? '\u2066$name\u2069' : name;
+}
+
+/// The folder open in folder view (its header row).
+class _OpenFolder {
+  const _OpenFolder(this.group);
+  final FontGroup group;
 }
 
 /// A folder of imported fonts: its name, when it was imported, how many
-/// fonts, and a button to delete them all.
+/// fonts, and a menu to rename or delete it. With [onBack] it is the open
+/// folder of the folder view.
 class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.group, required this.onDelete});
+  const _GroupHeader({
+    required this.group,
+    required this.onRename,
+    required this.onDelete,
+    this.onBack,
+  });
   final FontGroup group;
+  final VoidCallback onRename;
   final VoidCallback onDelete;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -342,39 +492,179 @@ class _GroupHeader extends StatelessWidget {
     final date = t == null
         ? null
         : MaterialLocalizations.of(context).formatMediumDate(t);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 16, 0, 4),
-      child: Row(
-        children: [
-          Icon(Icons.folder_rounded, color: scheme.primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  group.name.isEmpty ? l.fontsWithoutFolder : group.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  [?date, l.fontCount(group.fonts.length)].join(' · '),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
+    final header = Row(
+      children: [
+        if (onBack != null)
           IconButton(
-            tooltip: l.deleteFolder,
-            onPressed: onDelete,
-            icon: const Icon(Icons.delete_sweep_outlined),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: onBack,
+            icon: const BackButtonIcon(),
+          )
+        else
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4, end: 10),
+            child: Icon(Icons.folder_rounded, color: scheme.primary),
           ),
-        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _folderLabel(l, group.name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                [l.fontCount(group.fonts.length), ?date].join(' · '),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _FolderMenu(onRename: onRename, onDelete: onDelete),
+      ],
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(0, onBack == null ? 16 : 6, 0, 4),
+      child: onBack == null
+          ? header
+          : Material(
+              color: scheme.primary.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: header,
+              ),
+            ),
+    );
+  }
+}
+
+class _FolderMenu extends StatelessWidget {
+  const _FolderMenu({required this.onRename, required this.onDelete});
+  final VoidCallback onRename;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return PopupMenuButton<int>(
+      icon: const Icon(Icons.more_vert_rounded),
+      onSelected: (v) => v == 0 ? onRename() : onDelete(),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 0,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.drive_file_rename_outline_rounded),
+            title: Text(l.renameFolder),
+          ),
+        ),
+        PopupMenuItem(
+          value: 1,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.delete_sweep_outlined),
+            title: Text(l.deleteFolder),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A folder in the folder view: its name, a preview in its first fonts
+/// and how many fonts it holds. Tap to open it.
+class _FolderCard extends StatelessWidget {
+  const _FolderCard({
+    required this.group,
+    required this.selected,
+    required this.onTap,
+    required this.onRename,
+    required this.onDelete,
+  });
+  final FontGroup group;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onRename;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final preview = group.fonts.take(3).toList();
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: selected ? scheme.primary : Colors.transparent,
+          width: 1.5,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onRename,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 2, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.folder_rounded, color: scheme.primary, size: 26),
+                  const Spacer(),
+                  SizedBox(
+                    height: 32,
+                    child: _FolderMenu(onRename: onRename, onDelete: onDelete),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              Row(
+                children: [
+                  for (final f in preview)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: Text(
+                        'Aa',
+                        style: TextStyle(
+                          fontFamily: f.family,
+                          fontFamilyFallback: FontCatalog.fallback,
+                          fontSize: 20,
+                          height: 1.1,
+                          color: scheme.onSurface.withValues(alpha: 0.75),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _folderLabel(l, group.name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                l.fontCount(group.fonts.length),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -676,65 +966,143 @@ class _FontRow extends StatelessWidget {
   }
 }
 
+/// Import buttons (files, a whole folder) and the folders / list switch.
 class _ImportRow extends StatelessWidget {
-  const _ImportRow({required this.label, required this.onTap, this.hint});
+  const _ImportRow({
+    required this.label,
+    required this.onTap,
+    required this.onFolder,
+    required this.onView,
+    this.folderLabel,
+    this.folderView,
+    this.hint,
+  });
   final String label;
+  final String? folderLabel;
   final String? hint;
   final VoidCallback onTap;
+  final VoidCallback onFolder;
+
+  /// Null hides the view switch.
+  final bool? folderView;
+  final ValueChanged<bool> onView;
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: scheme.primary.withValues(alpha: 0.06),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: scheme.primary.withValues(alpha: 0.5),
-            width: 1.5,
-          ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: scheme.primary,
-                  child: Icon(Icons.add_rounded, color: scheme.onPrimary),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '$label  ·  .ttf / .otf',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      if (hint != null)
-                        Text(
-                          hint!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+    Widget button(IconData icon, String text, String sub, VoidCallback tap) =>
+        Expanded(
+          child: Material(
+            color: scheme.primary.withValues(alpha: 0.06),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: scheme.primary.withValues(alpha: 0.5),
+                width: 1.5,
+              ),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: tap,
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: scheme.primary,
+                      child: Icon(icon, color: scheme.onPrimary, size: 20),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
+                          Text(
+                            sub,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              button(Icons.add_rounded, label, '.ttf / .otf', onTap),
+              if (folderLabel != null) ...[
+                const SizedBox(width: 8),
+                button(
+                  Icons.create_new_folder_rounded,
+                  folderLabel!,
+                  l.importFontFolderHint,
+                  onFolder,
+                ),
+              ],
+            ],
+          ),
+          if (hint != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+              child: Text(
+                hint!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          if (folderView != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  segments: [
+                    ButtonSegment(
+                      value: true,
+                      icon: const Icon(Icons.grid_view_rounded, size: 18),
+                      label: Text(l.viewFolders),
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      icon: const Icon(Icons.view_list_rounded, size: 18),
+                      label: Text(l.viewList),
+                    ),
+                  ],
+                  selected: {folderView!},
+                  onSelectionChanged: (v) => onView(v.first),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
