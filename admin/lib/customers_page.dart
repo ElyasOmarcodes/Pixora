@@ -133,8 +133,8 @@ class _CustomersPageState extends State<CustomersPage> {
                       children: [
                         _Stat(label: 'ټول', value: '${all.length}', icon: Icons.groups_rounded),
                         _Stat(label: 'فعال', value: '$active', icon: Icons.bolt_rounded),
-                        _Stat(label: 'عاید', value: '$revenue اف', icon: Icons.payments_rounded),
-                        _Stat(label: 'پاتې پیسې', value: '$owed اف', icon: Icons.hourglass_bottom_rounded),
+                        _Stat(label: 'عاید', value: '\$$revenue', icon: Icons.payments_rounded),
+                        _Stat(label: 'پاتې پیسې', value: '\$$owed', icon: Icons.hourglass_bottom_rounded),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -213,7 +213,7 @@ class _CustomersPageState extends State<CustomersPage> {
                       col('اړیکه'),
                       col('وسیله'),
                       col('پلان'),
-                      col('بیه (اف)', numeric: true),
+                      col('بیه (\$)', numeric: true),
                       col('د جوړېدو نېټه'),
                       col('ورځې', numeric: true),
                       col('ختمېږي'),
@@ -402,7 +402,7 @@ class _EditSheetState extends State<_EditSheet> {
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
                 labelText: 'بیه',
-                suffixText: 'اف',
+                prefixText: '\$',
                 border: OutlineInputBorder(),
               ),
             ),

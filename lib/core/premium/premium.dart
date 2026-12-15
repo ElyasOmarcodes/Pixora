@@ -8,23 +8,57 @@ import 'package:pixora_license/pixora_license.dart';
 import '../settings/app_settings.dart';
 
 /// What Premium unlocks (one list to change: see [Premium.locked]).
+///
+/// The plan follows what pro editors keep for their paid tier: the
+/// everyday editor stays free (layers, text, shapes, basic adjustments,
+/// Gaussian blur, shadows, glows, strokes, bevels, normal exports); the
+/// advanced and specialist tools are Premium.
 enum PremiumFeature {
-  extrude3d,
-  glitch,
-  dispersion,
-  selectSubject,
-  refineEdge,
-  printMode,
-  highResExport,
-  contourEditor,
+  // AI
+  selectSubject(PremiumGroup.ai),
+  refineEdge(PremiumGroup.ai),
+  // Creative effects
+  extrude3d(PremiumGroup.effects),
+  glitch(PremiumGroup.effects),
+  dispersion(PremiumGroup.effects),
+  // Blur & distort
+  proBlur(PremiumGroup.blur),
+  distort(PremiumGroup.blur),
+  // Colour
+  proColor(PremiumGroup.color),
+  contourEditor(PremiumGroup.color),
+  // Print & export
+  printMode(PremiumGroup.output),
+  highResExport(PremiumGroup.output);
+
+  const PremiumFeature(this.group);
+  final PremiumGroup group;
 }
 
-/// A plan as sold: price in Afghani.
+/// How the Premium page groups the features.
+enum PremiumGroup { ai, effects, blur, color, output }
+
+/// A plan as sold: price in US dollars.
 class PremiumPlan {
   const PremiumPlan(this.plan, this.price, this.days);
   final LicensePlan plan;
-  final int price;
+  final num price;
   final int days;
+
+  /// "\$3", "\$1.83".
+  static String money(num v) {
+    final whole = v == v.roundToDouble();
+    return '\$${whole ? v.round() : v.toStringAsFixed(2)}';
+  }
+
+  String get priceText => money(price);
+
+  /// Saved against paying monthly for the same time (0..100).
+  int get savePercent {
+    if (days <= 0 || plan == LicensePlan.monthly) return 0;
+    final monthly = Premium.plans.first.price * days / 30;
+    return ((1 - price / monthly) * 100).round().clamp(0, 99);
+  }
 }
 
 /// Pixora Premium, unlocked with gift codes: the user sends their device
@@ -44,27 +78,24 @@ class Premium extends ChangeNotifier {
     'c0b6CRATOx11f0egwRntD+PHB98wPV7gHWVi7XYkcfI=',
   );
 
-  /// Where users ask for a code. Set these to the shop's own accounts.
-  static const telegram = 'PixoraSupport';
-  static const whatsapp = '93700000000';
+  /// Where users ask for a code.
+  static const telegram = 'Elyas_Omar';
+  static const whatsapp = '93766465848'; // 0766 465 848
 
+  /// Builds for Google Play (`--dart-define=PLAY=true`) show only code
+  /// redemption: no prices or links to pay elsewhere, as Play's payments
+  /// policy asks of apps distributed there.
+  static const playBuild = bool.fromEnvironment('PLAY');
+
+  /// \$3 a month; a year ≈ 40 % off 12 months; lifetime ≈ 2,500 AFN.
   static const plans = [
-    PremiumPlan(LicensePlan.monthly, 200, 30),
-    PremiumPlan(LicensePlan.yearly, 1200, 365),
-    PremiumPlan(LicensePlan.lifetime, 2500, 0),
+    PremiumPlan(LicensePlan.monthly, 3, 30),
+    PremiumPlan(LicensePlan.yearly, 22, 365),
+    PremiumPlan(LicensePlan.lifetime, 36, 0),
   ];
 
-  /// The features behind Premium.
-  static const locked = {
-    PremiumFeature.extrude3d,
-    PremiumFeature.glitch,
-    PremiumFeature.dispersion,
-    PremiumFeature.selectSubject,
-    PremiumFeature.refineEdge,
-    PremiumFeature.printMode,
-    PremiumFeature.highResExport,
-    PremiumFeature.contourEditor,
-  };
+  /// The features behind Premium (all of them; remove one to free it).
+  static final Set<PremiumFeature> locked = PremiumFeature.values.toSet();
 
   static const _device = MethodChannel('pixora/device');
 
@@ -90,6 +121,16 @@ class Premium extends ChangeNotifier {
     'dataMosh' => PremiumFeature.glitch,
     'dispersion' => PremiumFeature.dispersion,
     'extrude' => PremiumFeature.extrude3d,
+    // Gaussian blur stays free; the specialist blurs are Premium.
+    'boxBlur' ||
+    'motionBlur' ||
+    'radialBlur' ||
+    'tiltShift' => PremiumFeature.proBlur,
+    'twirl' ||
+    'pinch' ||
+    'spherize' ||
+    'ripple' => PremiumFeature.distort,
+    'curves' || 'levels' => PremiumFeature.proColor,
     _ => null,
   };
 
@@ -157,5 +198,5 @@ class Premium extends ChangeNotifier {
       'Pixora Premium\n'
       'Device: $_deviceCode\n'
       '${_model.isEmpty ? '' : 'Model: $_model\n'}'
-      '${plan == null ? '' : 'Plan: $planName (${plan.price} AFN)\n'}';
+      '${plan == null ? '' : 'Plan: ${plan.plan.name} ($planName, ${plan.priceText})\n'}';
 }

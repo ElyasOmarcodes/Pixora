@@ -256,7 +256,7 @@ class _GeneratePageState extends State<GeneratePage> {
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
                           labelText: 'بیه',
-                          suffixText: 'اف',
+                          prefixText: '\$',
                           border: OutlineInputBorder(),
                         ),
                       ),

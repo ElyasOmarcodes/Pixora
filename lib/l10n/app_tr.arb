@@ -1030,5 +1030,21 @@
   "cmGamut": "Bu tasarımın yaklaşık %{percent} kadarı baskı aralığının dışında.",
   "cmGamutOk": "Bu tasarımın tüm renkleri basılabilir.",
   "cmConvert": "Dönüştür",
-  "currentMode": "Geçerli"
+  "currentMode": "Geçerli",
+  "premiumGroupAi": "Akıllı (AI) araçlar",
+  "premiumGroupEffects": "Yaratıcı efektler",
+  "premiumGroupBlur": "Pro bulanıklık ve bozma",
+  "premiumGroupColor": "Pro renk ve stiller",
+  "premiumGroupOutput": "Baskı ve dışa aktarma",
+  "premiumFProBlur": "Hareket, radyal, kutu ve tilt-shift bulanıklık",
+  "premiumFDistort": "Girdap, sıkıştırma, küreleştirme, dalga",
+  "premiumFProColor": "Eğriler ve seviyeler",
+  "premiumFreeTitle": "Her zaman ücretsiz",
+  "premiumFreeList": "Katmanlar, metin, şekiller, fotoğraflar, ayarlar, Gauss bulanıklığı, bükme, gölgeler, parıltılar, konturlar, eğimler ve normal dışa aktarma.",
+  "redeemTitle": "Hediye kodu kullan",
+  "redeemHint": "Aldığınız kodu yapıştırın — bu telefonda Premium'u açar.",
+  "getCodeTitle": "Hediye kodu alın",
+  "getCodePlay": "Hediye kodlarını Pixora ekibi tek bir telefon için verir. Cihaz kodunuzu kodu veren kişiyle paylaşın.",
+  "savePercent": "%{percent} tasarruf",
+  "premiumIncluded": "Premium'a dahil"
 }

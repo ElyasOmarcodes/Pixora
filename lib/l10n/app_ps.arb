@@ -1030,5 +1030,21 @@
   "cmGamut": "د دې ډیزاین شاوخوا {percent}٪ برخه د چاپ له حد څخه بهر ده.",
   "cmGamutOk": "د دې ډیزاین ټول رنګونه چاپیدای شي.",
   "cmConvert": "بدل کړه",
-  "currentMode": "اوسنی"
+  "currentMode": "اوسنی",
+  "premiumGroupAi": "هوښیار (AI) اوزار",
+  "premiumGroupEffects": "تخلیقي اغېزې",
+  "premiumGroupBlur": "مسلکي بلر او اوښتون",
+  "premiumGroupColor": "مسلکي رنګ او سټایلونه",
+  "premiumGroupOutput": "چاپ او صادرول",
+  "premiumFProBlur": "حرکي، دایروي، بکس او Tilt-shift بلر",
+  "premiumFDistort": "تاوول، ټینګول، کروي او څپې",
+  "premiumFProColor": "منحني او کچې (Curves، Levels)",
+  "premiumFreeTitle": "تل وړیا",
+  "premiumFreeList": "لایې، متن، شکلونه، انځورونه، سمونونه، ګاوسي بلر، وارپ، سیوري، ځلا، کرښې، بیول او عادي صادرات.",
+  "redeemTitle": "د ډالۍ کوډ فعال کړئ",
+  "redeemHint": "هغه کوډ چې درکړل شوی پیسټ کړئ — پر همدې موبایل پریمیم خلاصوي.",
+  "getCodeTitle": "د ډالۍ کوډ ترلاسه کړئ",
+  "getCodePlay": "د ډالۍ کوډونه د پیکسورا ټیم لخوا د یوه موبایل لپاره ورکول کیږي. خپل د وسیلې کوډ هغه چا ته ورکړئ چې کوډ درکوي.",
+  "savePercent": "{percent}٪ سپما",
+  "premiumIncluded": "په پریمیم کې شامل"
 }

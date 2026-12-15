@@ -41,6 +41,25 @@ String premiumFeatureName(AppLocalizations l, PremiumFeature f) => switch (f) {
   PremiumFeature.printMode => l.premiumFPrint,
   PremiumFeature.highResExport => l.premiumFHighRes,
   PremiumFeature.contourEditor => l.premiumFContour,
+  PremiumFeature.proBlur => l.premiumFProBlur,
+  PremiumFeature.distort => l.premiumFDistort,
+  PremiumFeature.proColor => l.premiumFProColor,
+};
+
+String premiumGroupName(AppLocalizations l, PremiumGroup g) => switch (g) {
+  PremiumGroup.ai => l.premiumGroupAi,
+  PremiumGroup.effects => l.premiumGroupEffects,
+  PremiumGroup.blur => l.premiumGroupBlur,
+  PremiumGroup.color => l.premiumGroupColor,
+  PremiumGroup.output => l.premiumGroupOutput,
+};
+
+IconData premiumGroupIcon(PremiumGroup g) => switch (g) {
+  PremiumGroup.ai => Icons.auto_awesome_rounded,
+  PremiumGroup.effects => Icons.blur_on_rounded,
+  PremiumGroup.blur => Icons.lens_blur_rounded,
+  PremiumGroup.color => Icons.tune_rounded,
+  PremiumGroup.output => Icons.print_rounded,
 };
 
 IconData premiumFeatureIcon(PremiumFeature f) => switch (f) {
@@ -52,6 +71,9 @@ IconData premiumFeatureIcon(PremiumFeature f) => switch (f) {
   PremiumFeature.printMode => Icons.print_rounded,
   PremiumFeature.highResExport => Icons.hd_rounded,
   PremiumFeature.contourEditor => Icons.show_chart_rounded,
+  PremiumFeature.proBlur => Icons.motion_photos_on_rounded,
+  PremiumFeature.distort => Icons.waves_rounded,
+  PremiumFeature.proColor => Icons.ssid_chart_rounded,
 };
 
 String planName(AppLocalizations l, LicensePlan p) => switch (p) {
@@ -60,12 +82,6 @@ String planName(AppLocalizations l, LicensePlan p) => switch (p) {
   LicensePlan.lifetime => l.planLifetime,
   LicensePlan.custom => l.planCustom,
 };
-
-/// "1,200" — thousands grouped.
-String _grouped(int v) => v.toString().replaceAllMapped(
-  RegExp(r'(\d)(?=(\d{3})+$)'),
-  (m) => '${m[1]},',
-);
 
 class PremiumPage extends StatefulWidget {
   const PremiumPage({super.key});
@@ -114,85 +130,354 @@ class _PremiumPageState extends State<PremiumPage> {
               sliver: SliverList.list(
                 children: [
                   _Hero(premium: premium),
-                  const SizedBox(height: 20),
-                  if (premium.isPremium) ...[
-                    _Status(premium: premium),
-                    const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+                  if (premium.isPremium)
+                    _Status(premium: premium)
+                  else
+                    const _RedeemCard(),
+                  const SizedBox(height: 24),
+                  _Heading(l.premiumIncluded),
+                  for (final g in PremiumGroup.values)
+                    _FeatureGroup(group: g, unlocked: premium.isPremium),
+                  _FreeCard(),
+                  if (!premium.isPremium) ...[
+                    const SizedBox(height: 24),
+                    _Heading(l.getCodeTitle),
+                    if (Premium.playBuild) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(l.getCodePlay),
+                      ),
+                      const SizedBox(height: 12),
+                      _DeviceCard(code: premium.deviceCode),
+                    ] else ...[
+                      for (final p in Premium.plans)
+                        _PlanCard(
+                          plan: p,
+                          selected: p == _plan,
+                          onTap: () => setState(() => _plan = p),
+                        ),
+                      const SizedBox(height: 8),
+                      _Step(1, l.premiumStep1),
+                      _Step(2, l.premiumStep2),
+                      _Step(3, l.premiumStep3),
+                      _Step(4, l.premiumStep4),
+                      const SizedBox(height: 12),
+                      _DeviceCard(code: premium.deviceCode),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(52),
+                              ),
+                              onPressed: () => _send(context, telegram: true),
+                              icon: const Icon(Icons.send_rounded),
+                              label: Text(l.sendTelegram),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton.tonalIcon(
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(52),
+                              ),
+                              onPressed: () => _send(context, telegram: false),
+                              icon: const Icon(Icons.chat_rounded),
+                              label: Text(l.sendWhatsApp),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Text(
+                      l.premiumNote,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
-                  _Heading(l.premiumWhatYouGet),
-                  for (final f in PremiumFeature.values)
-                    if (Premium.locked.contains(f))
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                        ),
-                        leading: CircleAvatar(
-                          backgroundColor: scheme.primaryContainer,
-                          foregroundColor: scheme.onPrimaryContainer,
-                          child: Icon(premiumFeatureIcon(f)),
-                        ),
-                        title: Text(premiumFeatureName(l, f)),
-                        trailing: premium.isPremium
-                            ? Icon(
-                                Icons.check_circle_rounded,
-                                color: scheme.primary,
-                              )
-                            : null,
-                      ),
-                  const SizedBox(height: 16),
-                  _Heading(l.premiumPlans),
-                  for (final p in Premium.plans)
-                    _PlanCard(
-                      plan: p,
-                      selected: p == _plan,
-                      onTap: () => setState(() => _plan = p),
-                    ),
-                  const SizedBox(height: 16),
-                  _Heading(l.premiumHowTo),
-                  _Step(1, l.premiumStep1),
-                  _Step(2, l.premiumStep2),
-                  _Step(3, l.premiumStep3),
-                  _Step(4, l.premiumStep4),
-                  const SizedBox(height: 12),
-                  _DeviceCard(code: premium.deviceCode),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: () => _send(context, telegram: true),
-                    icon: const Icon(Icons.send_rounded),
-                    label: Text(l.sendTelegram),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () => _send(context, telegram: false),
-                    icon: const Icon(Icons.chat_rounded),
-                    label: Text(l.sendWhatsApp),
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton.tonalIcon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(54),
-                    ),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ActivateCodePage(),
-                      ),
-                    ),
-                    icon: const Icon(Icons.redeem_rounded),
-                    label: Text(l.haveGiftCode),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    l.premiumNote,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The gift-code field right on the page: paste, redeem — the way
+/// stores redeem codes.
+class _RedeemCard extends StatefulWidget {
+  const _RedeemCard();
+
+  @override
+  State<_RedeemCard> createState() => _RedeemCardState();
+}
+
+class _RedeemCardState extends State<_RedeemCard> {
+  final _text = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _redeem() async {
+    if (_text.text.trim().isEmpty) {
+      final d = await Clipboard.getData(Clipboard.kTextPlain);
+      if (d?.text != null) _text.text = d!.text!.trim();
+      if (_text.text.trim().isEmpty) return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final r = await redeemGiftCode(context, _text.text);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = r;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card.outlined(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: scheme.primary.withValues(alpha: 0.5)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: scheme.primaryContainer,
+                  foregroundColor: scheme.onPrimaryContainer,
+                  child: const Icon(Icons.redeem_rounded),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l.redeemTitle,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l.redeemHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _text,
+              minLines: 1,
+              maxLines: 3,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.left,
+              style: const TextStyle(fontFamily: 'monospace'),
+              onSubmitted: (_) => _redeem(),
+              decoration: InputDecoration(
+                filled: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+                hintText: 'PXR1-…',
+                hintTextDirection: TextDirection.ltr,
+                errorText: _error,
+                errorMaxLines: 3,
+                suffixIcon: IconButton(
+                  tooltip: l.paste,
+                  icon: const Icon(Icons.content_paste_rounded),
+                  onPressed: () async {
+                    final d = await Clipboard.getData(Clipboard.kTextPlain);
+                    if (d?.text != null) {
+                      setState(() => _text.text = d!.text!.trim());
+                    }
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+              ),
+              onPressed: _busy ? null : _redeem,
+              icon: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.lock_open_rounded),
+              label: Text(l.activate),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Checks [code]; on success celebrates and returns null, otherwise the
+/// reason (for the field's error).
+Future<String?> redeemGiftCode(BuildContext context, String code) async {
+  final l = AppLocalizations.of(context);
+  final premium = AppScope.of(context).premium;
+  final r = await premium.activate(code);
+  if (!r.ok) {
+    unawaited(HapticFeedback.heavyImpact());
+    return switch (r.error!) {
+      CodeError.malformed => l.codeMalformed,
+      CodeError.badSignature => l.codeInvalid,
+      CodeError.otherDevice => l.codeOtherDevice,
+      CodeError.expired => l.codeExpired,
+    };
+  }
+  unawaited(HapticFeedback.mediumImpact());
+  if (!context.mounted) return null;
+  await showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: Icon(
+        Icons.verified_rounded,
+        size: 48,
+        color: Theme.of(c).colorScheme.primary,
+      ),
+      title: Text(l.premiumActivated),
+      content: Text(
+        '${planName(l, r.license!.plan)} · '
+        '${r.license!.lifetime ? l.neverExpires : l.daysLeft(r.license!.daysLeft(DateTime.now()) ?? 0)}',
+        textAlign: TextAlign.center,
+      ),
+      actions: [
+        FilledButton(onPressed: () => Navigator.pop(c), child: Text(l.done)),
+      ],
+    ),
+  );
+  return null;
+}
+
+/// One group of Premium features (AI, effects…) as a card.
+class _FeatureGroup extends StatelessWidget {
+  const _FeatureGroup({required this.group, required this.unlocked});
+  final PremiumGroup group;
+  final bool unlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final features = [
+      for (final f in PremiumFeature.values)
+        if (f.group == group && Premium.locked.contains(f)) f,
+    ];
+    if (features.isEmpty) return const SizedBox.shrink();
+    return Card.filled(
+      margin: const EdgeInsets.only(bottom: 10),
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(premiumGroupIcon(group), color: scheme.primary, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  premiumGroupName(l, group),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            for (final f in features)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        premiumFeatureIcon(f),
+                        size: 20,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(premiumFeatureName(l, f))),
+                    Icon(
+                      unlocked
+                          ? Icons.check_circle_rounded
+                          : Icons.lock_outline_rounded,
+                      size: 20,
+                      color: unlocked ? scheme.primary : scheme.outline,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What stays free for everyone.
+class _FreeCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card.outlined(
+      margin: const EdgeInsets.only(top: 2),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        leading: Icon(Icons.favorite_rounded, color: scheme.tertiary),
+        title: Text(
+          l.premiumFreeTitle,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        subtitle: Text(l.premiumFreeList),
       ),
     );
   }
@@ -382,13 +667,13 @@ class _PlanCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final badge = switch (plan.plan) {
-      LicensePlan.yearly => l.save50,
+      LicensePlan.yearly => l.savePercent(plan.savePercent),
       LicensePlan.lifetime => l.bestValue,
       _ => null,
     };
     final per = switch (plan.plan) {
       LicensePlan.monthly => l.perMonth,
-      LicensePlan.yearly => l.perYear(l.priceAfn(_grouped((plan.price / 12).round()))),
+      LicensePlan.yearly => l.perYear(PremiumPlan.money(plan.price / 12)),
       _ => l.oneTime,
     };
     return Padding(
@@ -465,7 +750,8 @@ class _PlanCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  l.priceAfn(_grouped(plan.price)),
+                  plan.priceText,
+                  textDirection: TextDirection.ltr,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: scheme.primary,

@@ -1030,5 +1030,21 @@
   "cmGamut": "Cerca del {percent}% del diseño queda fuera de lo que se puede imprimir.",
   "cmGamutOk": "Todos los colores del diseño se pueden imprimir.",
   "cmConvert": "Convertir",
-  "currentMode": "Actual"
+  "currentMode": "Actual",
+  "premiumGroupAi": "Herramientas IA",
+  "premiumGroupEffects": "Efectos creativos",
+  "premiumGroupBlur": "Desenfoque y distorsión pro",
+  "premiumGroupColor": "Color y estilos pro",
+  "premiumGroupOutput": "Impresión y exportación",
+  "premiumFProBlur": "Desenfoque de movimiento, radial, de caja y tilt-shift",
+  "premiumFDistort": "Remolino, pellizco, esferizar y ondas",
+  "premiumFProColor": "Curvas y niveles",
+  "premiumFreeTitle": "Siempre gratis",
+  "premiumFreeList": "Capas, texto, formas, fotos, ajustes, desenfoque gaussiano, deformar, sombras, resplandores, trazos, biseles y exportación normal.",
+  "redeemTitle": "Canjear un código regalo",
+  "redeemHint": "Pega el código recibido: activa Premium en este teléfono.",
+  "getCodeTitle": "Consigue un código regalo",
+  "getCodePlay": "El equipo de Pixora emite códigos para un teléfono. Comparte tu código de dispositivo con quien te dé el código.",
+  "savePercent": "Ahorra {percent}%",
+  "premiumIncluded": "Incluido en Premium"
 }

@@ -74,7 +74,8 @@ jobs:
       - name: Build split APKs (one small APK per CPU type)
         run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols/android --tree-shake-icons
       - name: Build App Bundle (Google Play)
-        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/android --tree-shake-icons
+        # Play build: Premium offers code redemption only (Play payments policy).
+        run: flutter build appbundle --release --dart-define=PLAY=true --obfuscate --split-debug-info=build/symbols/android --tree-shake-icons
       - name: Collect
         run: |
           V="${VERSION#v}"

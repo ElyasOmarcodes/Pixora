@@ -160,16 +160,16 @@ class AdminStore extends ChangeNotifier {
   // ------------------------------------------------------------- prices
 
   int priceOf(LicensePlan p) =>
-      _prefs.getInt('price_${p.name}') ??
+      _prefs.getInt('usd_${p.name}') ??
       switch (p) {
-        LicensePlan.monthly => 200,
-        LicensePlan.yearly => 1200,
-        LicensePlan.lifetime => 2500,
+        LicensePlan.monthly => 3,
+        LicensePlan.yearly => 22,
+        LicensePlan.lifetime => 36,
         LicensePlan.custom => 0,
       };
 
   Future<void> setPrice(LicensePlan p, int v) async {
-    await _prefs.setInt('price_${p.name}', v);
+    await _prefs.setInt('usd_${p.name}', v);
     notifyListeners();
   }
 
@@ -246,7 +246,7 @@ class AdminStore extends ChangeNotifier {
         'Device',
         'Model',
         'Plan',
-        'Price (AFN)',
+        'Price (USD)',
         'Issued',
         'Days',
         'Expires',

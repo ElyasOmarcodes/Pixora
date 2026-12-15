@@ -1030,5 +1030,21 @@
   "cmGamut": "اس ڈیزائن کا تقریباً {percent}٪ حصہ پرنٹ کی حد سے باہر ہے۔",
   "cmGamutOk": "اس ڈیزائن کے تمام رنگ پرنٹ ہو سکتے ہیں۔",
   "cmConvert": "تبدیل کریں",
-  "currentMode": "موجودہ"
+  "currentMode": "موجودہ",
+  "premiumGroupAi": "سمارٹ (AI) ٹولز",
+  "premiumGroupEffects": "تخلیقی اثرات",
+  "premiumGroupBlur": "پرو بلر اور بگاڑ",
+  "premiumGroupColor": "پرو رنگ اور اسٹائل",
+  "premiumGroupOutput": "پرنٹ اور ایکسپورٹ",
+  "premiumFProBlur": "موشن، ریڈیل، باکس اور ٹلٹ شفٹ بلر",
+  "premiumFDistort": "گھماؤ، پنچ، کروی اور لہریں",
+  "premiumFProColor": "کرووز اور لیولز",
+  "premiumFreeTitle": "ہمیشہ مفت",
+  "premiumFreeList": "لیئرز، متن، اشکال، تصاویر، ایڈجسٹمنٹ، گاؤسی بلر، وارپ، سائے، چمک، اسٹروک، بیول اور عام ایکسپورٹ۔",
+  "redeemTitle": "گفٹ کوڈ استعمال کریں",
+  "redeemHint": "ملا ہوا کوڈ پیسٹ کریں — اسی فون پر پریمیم کھولتا ہے۔",
+  "getCodeTitle": "گفٹ کوڈ حاصل کریں",
+  "getCodePlay": "گفٹ کوڈ پکسورا ٹیم ایک فون کے لیے جاری کرتی ہے۔ اپنا ڈیوائس کوڈ کوڈ دینے والے کو دیں۔",
+  "savePercent": "{percent}٪ بچت",
+  "premiumIncluded": "پریمیم میں شامل"
 }

@@ -57,6 +57,61 @@ abstract final class SubjectSelect {
     return out;
   }
 
+  /// Edge-aware smoothing of [p] in place: [steps] rounds in which each
+  /// pixel moves towards its 4 neighbours, weighted by how alike their
+  /// colours are (Lab ΔE) — guesses spread within a region, never across a
+  /// colour edge.
+  static void _diffuse(
+    Float32List p,
+    Float32List lab,
+    int w,
+    int h,
+    int steps,
+  ) {
+    final n = w * h;
+    final wr = Float32List(n), wd = Float32List(n); // right, down weights
+    double weight(int i, int j) {
+      final dl = lab[i * 3] - lab[j * 3], da = lab[i * 3 + 1] - lab[j * 3 + 1];
+      final db = lab[i * 3 + 2] - lab[j * 3 + 2];
+      return math.exp(-(dl * dl + da * da + db * db) / (2 * 10 * 10));
+    }
+
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final i = y * w + x;
+        if (x + 1 < w) wr[i] = weight(i, i + 1);
+        if (y + 1 < h) wd[i] = weight(i, i + w);
+      }
+    }
+    final next = Float32List(n);
+    for (var s = 0; s < steps; s++) {
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final i = y * w + x;
+          var sum = p[i], tot = 1.0;
+          if (x > 0) {
+            sum += wr[i - 1] * p[i - 1];
+            tot += wr[i - 1];
+          }
+          if (x + 1 < w) {
+            sum += wr[i] * p[i + 1];
+            tot += wr[i];
+          }
+          if (y > 0) {
+            sum += wd[i - w] * p[i - w];
+            tot += wd[i - w];
+          }
+          if (y + 1 < h) {
+            sum += wd[i] * p[i + w];
+            tot += wd[i];
+          }
+          next[i] = sum / tot;
+        }
+      }
+      p.setAll(0, next);
+    }
+  }
+
   /// Mean over a (2r+1)² square, edges clamped (summed-area columns and
   /// rows, O(pixels) whatever the radius).
   static Float32List _box(Float32List src, int w, int h, int r) {
@@ -94,7 +149,7 @@ abstract final class SubjectSelect {
   /// One confidence byte per pixel of the [w] × [h] picture [rgba].
   static Uint8List guessSubject(Uint8List rgba, int w, int h) {
     // Work small (fast), then scale the answer up.
-    final k = math.min(1.0, 320 / math.max(w, h));
+    final k = math.min(1.0, 400 / math.max(w, h));
     final sw = math.max(8, (w * k).round()), sh = math.max(8, (h * k).round());
     final n = sw * sh;
     final lab = Float32List(n * 3);
@@ -126,39 +181,79 @@ abstract final class SubjectSelect {
     } else {
       // Background: k-means of the border band.
       final band = math.max(2, (math.min(sw, sh) * 0.04).round());
+      // A subject (a person, a product) usually stands on the bottom edge:
+      // the background is learnt from the top and sides, and bottom-edge
+      // pixels join only when they look like it.
       final border = <int>[
-        for (var y = 0; y < sh; y++)
+        for (var y = 0; y < sh - band; y++)
           for (var x = 0; x < sw; x++)
-            if (x < band || y < band || x >= sw - band || y >= sh - band)
-              y * sw + x,
+            if (x < band || y < band || x >= sw - band) y * sw + x,
       ];
-      final bg = _kmeans(lab, border, 6);
+      var bg = _kmeans(lab, border, 6);
+      final sideSpread = [for (final i in border) _nearest(lab, i, bg)]..sort();
+      final near = sideSpread[(sideSpread.length * 0.9).floor()] * 1.5 + 2;
+      for (var y = sh - band; y < sh; y++) {
+        for (var x = 0; x < sw; x++) {
+          final i = y * sw + x;
+          if (_nearest(lab, i, bg) <= near) border.add(i);
+        }
+      }
+      bg = _kmeans(lab, border, 6);
       // Centre prior for a first subject model.
       final cx = sw / 2, cy = sh / 2;
       final centre = <int>[];
       for (var y = 0; y < sh; y++) {
         for (var x = 0; x < sw; x++) {
           final dx = (x - cx) / (sw * 0.3), dy = (y - cy) / (sh * 0.3);
-          if (dx * dx + dy * dy < 1) centre.add(y * sw + x);
+          // Background showing in the middle (around a head…) is no
+          // part of the first subject model.
+          if (dx * dx + dy * dy < 1 && _nearest(lab, y * sw + x, bg) > near) {
+            centre.add(y * sw + x);
+          }
         }
       }
       var fg = _kmeans(lab, centre, 6);
       final dBg = Float32List(n), dFg = Float32List(n);
-      for (var iter = 0; iter < 4; iter++) {
+      final r = math.max(3, (math.max(sw, sh) * 0.012).round());
+      for (var iter = 0; iter < 6; iter++) {
         for (var i = 0; i < n; i++) {
           dBg[i] = _nearest(lab, i, bg);
           dFg[i] = _nearest(lab, i, fg);
         }
-        final sure = <int>[];
+        // How far background pixels themselves are from the background
+        // model: the yardstick for "clearly not background".
+        final spread = [for (final i in border) dBg[i]]..sort();
+        final typical = math.max(2.0, spread[(spread.length * 0.9).floor()]);
         for (var i = 0; i < n; i++) {
           final x = i % sw, y = i ~/ sw;
           final dx = (x - cx) / sw, dy = (y - cy) / sh;
           final prior = math.exp(-(dx * dx + dy * dy) * 3);
           final v = dBg[i] / (dBg[i] + dFg[i] + 1e-3);
-          p[i] = (v * (0.6 + 0.4 * prior)).clamp(0.0, 1.0);
-          if (p[i] > 0.65) sure.add(i);
+          // Unlike any background colour = part of the subject, even in a
+          // colour the subject model has not learnt yet (a shirt under a
+          // face).
+          final unlike = ((dBg[i] - typical * 1.5) / (typical * 2)).clamp(
+            0.0,
+            1.0,
+          );
+          p[i] = math.max(v * (0.6 + 0.4 * prior), unlike).clamp(0.0, 1.0);
+        }
+        // Neighbours agree (GrabCut's smoothness), along the picture's
+        // own edges: an edge-aware smoothing of the guess.
+        _diffuse(p, lab, sw, sh, r);
+        // Both colour models are learnt again from the confident parts.
+        final sure = <int>[], notSure = <int>[];
+        for (var i = 0; i < n; i++) {
+          if (p[i] > 0.7) {
+            sure.add(i);
+          } else if (p[i] < 0.25) {
+            notSure.add(i);
+          }
         }
         if (sure.length > 32) fg = _kmeans(lab, sure, 6);
+        if (notSure.length > 32 && iter >= 1) {
+          bg = _kmeans(lab, [...border, ...notSure], 8);
+        }
       }
     }
     // Smooth, keep the main parts, fill holes.

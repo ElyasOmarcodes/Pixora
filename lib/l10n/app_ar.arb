@@ -1030,5 +1030,21 @@
   "cmGamut": "حوالي {percent}٪ من هذا التصميم خارج نطاق الطباعة.",
   "cmGamutOk": "كل ألوان هذا التصميم قابلة للطباعة.",
   "cmConvert": "تحويل",
-  "currentMode": "الحالي"
+  "currentMode": "الحالي",
+  "premiumGroupAi": "أدوات ذكية (AI)",
+  "premiumGroupEffects": "تأثيرات إبداعية",
+  "premiumGroupBlur": "تمويه وتشويه احترافي",
+  "premiumGroupColor": "ألوان وأنماط احترافية",
+  "premiumGroupOutput": "الطباعة والتصدير",
+  "premiumFProBlur": "تمويه الحركة والشعاعي والصندوقي و Tilt-shift",
+  "premiumFDistort": "اللف والقرص والكروي والتموج",
+  "premiumFProColor": "المنحنيات والمستويات",
+  "premiumFreeTitle": "مجاني دائماً",
+  "premiumFreeList": "الطبقات والنص والأشكال والصور والتعديلات والتمويه الغاوسي والالتواء والظلال والتوهج والحدود والنقش والتصدير العادي.",
+  "redeemTitle": "استبدال رمز هدية",
+  "redeemHint": "الصق الرمز الذي استلمته — يفتح بريميوم على هذا الهاتف.",
+  "getCodeTitle": "احصل على رمز هدية",
+  "getCodePlay": "يصدر فريق بيكسورا رموز الهدايا لهاتف واحد. شارك رمز جهازك مع من يعطيك الرمز.",
+  "savePercent": "وفّر {percent}٪",
+  "premiumIncluded": "مضمّن في بريميوم"
 }

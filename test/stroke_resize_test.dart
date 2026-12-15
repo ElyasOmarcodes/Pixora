@@ -40,7 +40,7 @@ void main() {
       layers: [text(size)],
     );
     final store = AssetStore();
-    final live = DocumentRenderer(store, cache: const bool.fromEnvironment("NOCACHE") ? null : LayerRasterCache(), pixelScale: 0.5);
+    final live = DocumentRenderer(store, cache: const bool.fromEnvironment('NOCACHE') ? null : LayerRasterCache(), pixelScale: 0.5);
     Future<Uint8List> frame(DocumentRenderer r, PixDocument d) async {
       final rec = ui.PictureRecorder();
       final c = ui.Canvas(rec)..scale(0.5);

@@ -1030,5 +1030,21 @@
   "cmGamut": "حدود {percent}٪ این طرح خارج از محدوده چاپ است.",
   "cmGamutOk": "همه رنگ‌های این طرح قابل چاپ هستند.",
   "cmConvert": "تبدیل",
-  "currentMode": "فعلی"
+  "currentMode": "فعلی",
+  "premiumGroupAi": "ابزارهای هوشمند (AI)",
+  "premiumGroupEffects": "افکت‌های خلاقانه",
+  "premiumGroupBlur": "تاری و اعوجاج حرفه‌ای",
+  "premiumGroupColor": "رنگ و استایل حرفه‌ای",
+  "premiumGroupOutput": "چاپ و خروجی",
+  "premiumFProBlur": "تاری حرکتی، شعاعی، جعبه‌ای و Tilt-shift",
+  "premiumFDistort": "پیچش، فشردگی، کروی و موج",
+  "premiumFProColor": "منحنی‌ها و سطوح",
+  "premiumFreeTitle": "همیشه رایگان",
+  "premiumFreeList": "لایه‌ها، متن، شکل‌ها، عکس‌ها، تنظیمات، تاری گاوسی، وارپ، سایه، درخشش، حاشیه، برجستگی و خروجی معمولی.",
+  "redeemTitle": "فعال‌سازی کد هدیه",
+  "redeemHint": "کدی را که گرفته‌اید بچسبانید — پریمیوم را روی همین گوشی باز می‌کند.",
+  "getCodeTitle": "دریافت کد هدیه",
+  "getCodePlay": "کدهای هدیه را تیم پیکسورا برای یک گوشی صادر می‌کند. کد دستگاه خود را به کسی بدهید که کد را به شما می‌دهد.",
+  "savePercent": "{percent}٪ صرفه‌جویی",
+  "premiumIncluded": "شامل در پریمیوم"
 }

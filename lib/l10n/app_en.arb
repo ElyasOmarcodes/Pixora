@@ -1201,5 +1201,28 @@
   },
   "cmGamutOk": "All colours of this design can be printed.",
   "cmConvert": "Convert",
-  "currentMode": "Current"
+  "currentMode": "Current",
+  "premiumGroupAi": "Smart AI tools",
+  "premiumGroupEffects": "Creative effects",
+  "premiumGroupBlur": "Pro blur & distort",
+  "premiumGroupColor": "Pro colour & styles",
+  "premiumGroupOutput": "Print & export",
+  "premiumFProBlur": "Motion, radial, box & tilt-shift blur",
+  "premiumFDistort": "Twirl, pinch, spherize & ripple",
+  "premiumFProColor": "Curves & Levels",
+  "premiumFreeTitle": "Always free",
+  "premiumFreeList": "Layers, text, shapes, photos, adjustments, Gaussian blur, warp, shadows, glows, strokes, bevels and normal exports.",
+  "redeemTitle": "Redeem a gift code",
+  "redeemHint": "Paste the code you received — it unlocks Premium on this phone.",
+  "getCodeTitle": "Get a gift code",
+  "getCodePlay": "Gift codes are issued by the Pixora team for one phone. Share your device code below with the person who gives you the code.",
+  "savePercent": "Save {percent}%",
+  "@savePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumIncluded": "Included in Premium"
 }

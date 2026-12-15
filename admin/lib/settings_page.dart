@@ -61,7 +61,7 @@ class SettingsPage extends StatelessWidget {
           controller: ctl,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(suffixText: 'اف', border: OutlineInputBorder()),
+          decoration: const InputDecoration(prefixText: '\$', border: OutlineInputBorder()),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('لغوه')),
@@ -109,13 +109,13 @@ class SettingsPage extends StatelessWidget {
               const Divider(),
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Text('بیې (افغانۍ)'),
+                child: Text('بیې (ډالر)'),
               ),
               for (final p in [LicensePlan.monthly, LicensePlan.yearly, LicensePlan.lifetime])
                 ListTile(
                   leading: const Icon(Icons.sell_outlined),
                   title: Text(planLabel(p)),
-                  trailing: Text('${store.priceOf(p)} اف'),
+                  trailing: Text('\$${store.priceOf(p)}'),
                   onTap: () => _price(context, p),
                 ),
               const Divider(),
