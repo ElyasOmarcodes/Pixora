@@ -12,9 +12,40 @@ import 'platform_services_stub.dart'
 
 /// A file chosen by the user or handed to the app by the OS.
 class PickedFile {
-  const PickedFile(this.name, this.bytes);
+  const PickedFile(this.name, this.bytes, {this.folder});
   final String name;
   final Uint8List bytes;
+
+  /// The folder it was picked from, when the system tells (fonts are
+  /// grouped by it).
+  final String? folder;
+}
+
+/// The folder a picked file came from: the parent of a file path, or the
+/// path inside an Android document URI ("primary:Fonts/Pashto/x.ttf").
+String? pickedFolderOf(Uri uri) {
+  List<String> parts;
+  if (uri.scheme == 'file') {
+    parts = uri.pathSegments;
+  } else {
+    if (uri.pathSegments.isEmpty) return null;
+    final id = Uri.decodeComponent(uri.pathSegments.last);
+    final colon = id.indexOf(':');
+    final path = colon >= 0 ? id.substring(colon + 1) : id;
+    if (!path.contains('/')) return null;
+    parts = path.split('/');
+  }
+  parts = [
+    for (final p in parts)
+      if (p.isNotEmpty) p,
+  ];
+  if (parts.length < 2) return null;
+  final folder = parts[parts.length - 2];
+  // Picker caches say nothing about where the user found the file.
+  if (folder == 'file_picker' || RegExp(r'^\d+$').hasMatch(folder)) {
+    return null;
+  }
+  return folder;
 }
 
 enum SaveOutcome { saved, cancelled, failed }

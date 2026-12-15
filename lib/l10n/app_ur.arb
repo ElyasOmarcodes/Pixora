@@ -926,5 +926,9 @@
   "bgSideLeft": "بائیں",
   "bgSideRight": "دائیں",
   "bgSidesHint": "کنارہ بڑھانے کے لیے دائیں، گھٹانے کے لیے بائیں — ایک لفظ تک",
-  "fontOwnWeight": "فونٹ کا اپنا"
+  "fontOwnWeight": "فونٹ کا اپنا",
+  "fontsWithoutFolder": "پہلے کے فونٹس",
+  "deleteFolder": "فولڈر حذف کریں",
+  "fontCount": "{n} فونٹس",
+  "deleteFontFolderTitle": "«{name}» کے {n} فونٹس حذف کریں؟"
 }

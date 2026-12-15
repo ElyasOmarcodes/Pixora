@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -17,9 +19,27 @@ class BundledFont {
 
 /// A font the user imported (.ttf / .otf).
 class UserFont {
-  const UserFont(this.family, this.fileName);
+  const UserFont(
+    this.family,
+    this.fileName, {
+    this.group = '',
+    this.importedAt,
+  });
   final String family;
   final String fileName;
+
+  /// The folder it was imported from (or the import's date), so the list
+  /// shows each folder's fonts together.
+  final String group;
+  final DateTime? importedAt;
+}
+
+/// The imported fonts of one folder.
+class FontGroup {
+  const FontGroup(this.name, this.fonts, this.importedAt);
+  final String name;
+  final List<UserFont> fonts;
+  final DateTime? importedAt;
 }
 
 /// All fonts available to text layers: bundled, imported by the user,
@@ -143,11 +163,74 @@ class FontCatalog extends ChangeNotifier {
     notifyListeners();
   }
 
+  Map<String, dynamic> get _index {
+    try {
+      final m = jsonDecode(_settings.fontIndex);
+      return m is Map<String, dynamic> ? m : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  void _setIndex(Map<String, dynamic> m) => _settings.fontIndex = jsonEncode(m);
+
+  /// Imported fonts by folder, newest import first; fonts imported before
+  /// folders were kept go under an unnamed group.
+  List<FontGroup> get groups {
+    final byName = <String, List<UserFont>>{};
+    for (final f in _user) {
+      (byName[f.group] ??= []).add(f);
+    }
+    DateTime? newest(List<UserFont> l) => l
+        .map((f) => f.importedAt)
+        .whereType<DateTime>()
+        .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
+    final out = [
+      for (final e in byName.entries)
+        FontGroup(
+          e.key,
+          [...e.value]..sort((a, b) => a.family.compareTo(b.family)),
+          newest(e.value),
+        ),
+    ];
+    out.sort((a, b) {
+      final ta = a.importedAt, tb = b.importedAt;
+      if (ta == null || tb == null) return ta == null ? 1 : -1;
+      return tb.compareTo(ta);
+    });
+    return out;
+  }
+
+  /// Removes every font of [group].
+  Future<void> removeGroup(String group) async {
+    final gone = _user.where((f) => f.group == group).toList();
+    _user.removeWhere((f) => f.group == group);
+    final index = _index;
+    for (final f in gone) {
+      index.remove(f.fileName);
+      await _platform.deleteUserFont(f.fileName);
+    }
+    _setIndex(index);
+    notifyListeners();
+  }
+
   /// Lets the user pick font files and adds them. Returns the families
   /// that were added.
   Future<List<String>> import() async {
     final added = <String>[];
-    for (final f in await _platform.pickFontFiles()) {
+    final picked = await _platform.pickFontFiles();
+    final now = DateTime.now();
+    final index = _index;
+    // One group per source folder; without one, per import (its date).
+    String groupOf(PickedFile f) =>
+        f.folder ??
+        '${now.year}-${_two(now.month)}-${_two(now.day)} '
+            '${_two(now.hour)}:${_two(now.minute)}';
+    for (final f in picked) {
+      index[f.name] = {'g': groupOf(f), 't': now.millisecondsSinceEpoch};
+    }
+    _setIndex(index);
+    for (final f in picked) {
       final family = await _register(f.name, f.bytes);
       if (family == null) continue;
       await _platform.saveUserFont(f.name, f.bytes);
@@ -157,8 +240,11 @@ class FontCatalog extends ChangeNotifier {
     return added;
   }
 
+  static String _two(int v) => v.toString().padLeft(2, '0');
+
   Future<void> remove(UserFont font) async {
     _user.removeWhere((f) => f.fileName == font.fileName);
+    _setIndex(_index..remove(font.fileName));
     await _platform.deleteUserFont(font.fileName);
     // The family stays registered with the engine for this session.
     notifyListeners();
@@ -179,7 +265,16 @@ class FontCatalog extends ChangeNotifier {
       final loader = FontLoader(family)
         ..addFont(Future.value(ByteData.sublistView(bytes)));
       await loader.load();
-      _user.add(UserFont(family, fileName));
+      final meta = _index[fileName];
+      final t = meta is Map ? meta['t'] : null;
+      _user.add(
+        UserFont(
+          family,
+          fileName,
+          group: meta is Map ? (meta['g'] as String? ?? '') : '',
+          importedAt: t is int ? DateTime.fromMillisecondsSinceEpoch(t) : null,
+        ),
+      );
       TextLayoutCache.instance.clear();
       return family;
     } catch (e) {

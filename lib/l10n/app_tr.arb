@@ -926,5 +926,9 @@
   "bgSideLeft": "Sol",
   "bgSideRight": "Sağ",
   "bgSidesHint": "Bir kenarı büyütmek için sağa, küçültmek için sola kaydırın — tek kelimeye kadar",
-  "fontOwnWeight": "Yazı tipinin"
+  "fontOwnWeight": "Yazı tipinin",
+  "fontsWithoutFolder": "Önceki içe aktarmalar",
+  "deleteFolder": "Klasörü sil",
+  "fontCount": "{n} yazı tipi",
+  "deleteFontFolderTitle": "“{name}” klasörünün {n} yazı tipi silinsin mi?"
 }

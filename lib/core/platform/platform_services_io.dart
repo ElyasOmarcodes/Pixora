@@ -125,7 +125,11 @@ class IoPlatformServices extends PlatformServices {
     return [
       for (final f in files)
         if (_fontExts.contains(f.name.split('.').last.toLowerCase()))
-          PickedFile(f.name, await f.readAsBytes()),
+          PickedFile(
+            f.name,
+            await f.readAsBytes(),
+            folder: pickedFolderOf(f.uri),
+          ),
     ];
   }
 

@@ -926,5 +926,9 @@
   "bgSideLeft": "Gauche",
   "bgSideRight": "Droite",
   "bgSidesHint": "Glissez à droite pour agrandir un côté, à gauche pour le réduire — jusqu’à un seul mot",
-  "fontOwnWeight": "Celle de la police"
+  "fontOwnWeight": "Celle de la police",
+  "fontsWithoutFolder": "Importées avant",
+  "deleteFolder": "Supprimer le dossier",
+  "fontCount": "{n} polices",
+  "deleteFontFolderTitle": "Supprimer les {n} polices de « {name} » ?"
 }

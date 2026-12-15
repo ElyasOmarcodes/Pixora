@@ -228,6 +228,12 @@ class AppSettings extends ChangeNotifier {
   }
 
   static const _kRecentFonts = 'recentFonts';
+  static const _kFontIndex = 'fontIndex';
+
+  /// Imported fonts' folder and import time, as JSON
+  /// `{fileName: {"g": folder, "t": millis}}`.
+  String get fontIndex => _prefs.getString(_kFontIndex) ?? '{}';
+  set fontIndex(String v) => _prefs.setString(_kFontIndex, v);
   static const _kFavoriteFonts = 'favoriteFonts';
 
   /// Most recently used font families, newest first.

@@ -926,5 +926,9 @@
   "bgSideLeft": "اليسار",
   "bgSideRight": "اليمين",
   "bgSidesHint": "اسحب يميناً لتكبير الجانب ويساراً لتقليصه — حتى كلمة واحدة",
-  "fontOwnWeight": "وزن الخط"
+  "fontOwnWeight": "وزن الخط",
+  "fontsWithoutFolder": "المستورد سابقاً",
+  "deleteFolder": "حذف المجلد",
+  "fontCount": "{n} خطوط",
+  "deleteFontFolderTitle": "حذف خطوط «{name}» الـ{n}؟"
 }

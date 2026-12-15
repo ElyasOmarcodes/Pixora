@@ -926,5 +926,9 @@
   "bgSideLeft": "چپ",
   "bgSideRight": "راست",
   "bgSidesHint": "برای بزرگ کردن یک طرف به راست، برای کوچک کردن به چپ — تا یک کلمه",
-  "fontOwnWeight": "خود فونت"
+  "fontOwnWeight": "خود فونت",
+  "fontsWithoutFolder": "واردشده‌های قبلی",
+  "deleteFolder": "حذف پوشه",
+  "fontCount": "{n} فونت",
+  "deleteFontFolderTitle": "همه {n} فونت «{name}» حذف شود؟"
 }

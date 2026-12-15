@@ -926,5 +926,9 @@
   "bgSideLeft": "Izquierda",
   "bgSideRight": "Derecha",
   "bgSidesHint": "Desliza a la derecha para ampliar un lado y a la izquierda para reducirlo, hasta una sola palabra",
-  "fontOwnWeight": "Del tipo"
+  "fontOwnWeight": "Del tipo",
+  "fontsWithoutFolder": "Importados antes",
+  "deleteFolder": "Eliminar carpeta",
+  "fontCount": "{n} fuentes",
+  "deleteFontFolderTitle": "¿Eliminar las {n} fuentes de «{name}»?"
 }

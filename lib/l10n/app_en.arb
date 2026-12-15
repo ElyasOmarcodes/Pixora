@@ -1045,5 +1045,26 @@
   "bgSideLeft": "Left",
   "bgSideRight": "Right",
   "bgSidesHint": "Slide right to grow a side, left to pull it in — down to a single word",
-  "fontOwnWeight": "Font’s own"
+  "fontOwnWeight": "Font’s own",
+  "fontsWithoutFolder": "Earlier imports",
+  "deleteFolder": "Delete folder",
+  "fontCount": "{n} fonts",
+  "@fontCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteFontFolderTitle": "Delete the {n} fonts of “{name}”?",
+  "@deleteFontFolderTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

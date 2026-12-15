@@ -107,6 +107,16 @@ class _FontPickerPageState extends State<_FontPickerPage> {
       builder: (context, _) {
         final families = _families(catalog);
         final showImport = _tab == _Tab.mine;
+        // My fonts: each folder's fonts under its own header.
+        final entries = <Object>[];
+        if (showImport && _query.trim().isEmpty) {
+          for (final g in catalog.groups) {
+            entries.add(g);
+            entries.addAll(g.fonts.map((f) => f.family));
+          }
+        } else {
+          entries.addAll(families);
+        }
         return Scaffold(
           backgroundColor: theme.scaffoldBackgroundColor,
           body: CustomScrollView(
@@ -245,7 +255,7 @@ class _FontPickerPageState extends State<_FontPickerPage> {
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 32),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
-                      childCount: families.length + (showImport ? 1 : 0),
+                      childCount: entries.length + (showImport ? 1 : 0),
                       (context, i) {
                         if (showImport && i == 0) {
                           return _ImportRow(
@@ -259,7 +269,26 @@ class _FontPickerPageState extends State<_FontPickerPage> {
                             },
                           );
                         }
-                        final f = families[i - (showImport ? 1 : 0)];
+                        final entry = entries[i - (showImport ? 1 : 0)];
+                        if (entry is FontGroup) {
+                          return _GroupHeader(
+                            group: entry,
+                            onDelete: () async {
+                              if (await showConfirmDialog(
+                                context,
+                                title: l.deleteFontFolderTitle(
+                                  entry.name.isEmpty
+                                      ? l.fontsWithoutFolder
+                                      : entry.name,
+                                  entry.fonts.length,
+                                ),
+                              )) {
+                                await catalog.removeGroup(entry.name);
+                              }
+                            },
+                          );
+                        }
+                        final f = entry as String;
                         final user = catalog.userFonts
                             .where((u) => u.family == f)
                             .firstOrNull;
@@ -293,6 +322,60 @@ class _FontPickerPageState extends State<_FontPickerPage> {
           ),
         );
       },
+    );
+  }
+}
+
+/// A folder of imported fonts: its name, when it was imported, how many
+/// fonts, and a button to delete them all.
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.group, required this.onDelete});
+  final FontGroup group;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final t = group.importedAt;
+    final date = t == null
+        ? null
+        : MaterialLocalizations.of(context).formatMediumDate(t);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 16, 0, 4),
+      child: Row(
+        children: [
+          Icon(Icons.folder_rounded, color: scheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  group.name.isEmpty ? l.fontsWithoutFolder : group.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  [?date, l.fontCount(group.fonts.length)].join(' · '),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: l.deleteFolder,
+            onPressed: onDelete,
+            icon: const Icon(Icons.delete_sweep_outlined),
+          ),
+        ],
+      ),
     );
   }
 }

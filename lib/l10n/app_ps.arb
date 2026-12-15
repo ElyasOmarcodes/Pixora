@@ -926,5 +926,9 @@
   "bgSideLeft": "کیڼ",
   "bgSideRight": "ښي",
   "bgSidesHint": "یو اړخ اوږدولو لپاره ښي خوا ته، لنډولو لپاره کیڼ خوا ته — تر یوې کلمې پورې",
-  "fontOwnWeight": "د فونټ خپل"
+  "fontOwnWeight": "د فونټ خپل",
+  "fontsWithoutFolder": "پخواني فونټونه",
+  "deleteFolder": "فولډر حذف کړه",
+  "fontCount": "{n} فونټه",
+  "deleteFontFolderTitle": "د «{name}» ټول {n} فونټونه حذف شي؟"
 }
