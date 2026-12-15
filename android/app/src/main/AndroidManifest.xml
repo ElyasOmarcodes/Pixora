@@ -12,6 +12,7 @@
         android:maxSdkVersion="32" />
 
     <application
+        android:enableOnBackInvokedCallback="true"
         android:requestLegacyExternalStorage="true"
         android:largeHeap="true"
         android:label="Pixora"

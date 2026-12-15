@@ -83,7 +83,7 @@ void main() {
     for (var i = 0; i < 10; i++) {
       times.add(await frame(2.0 + i));
     }
-    final out = const String.fromEnvironment('OUT');
+    const out = String.fromEnvironment('OUT');
     if (out.isNotEmpty) {
       final doc = PixDocument(
         name: 'd',

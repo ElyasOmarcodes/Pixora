@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app/app_scope.dart';
 import 'app/pixora_app.dart';
@@ -15,6 +16,9 @@ import 'projects/project_repository.dart';
 /// hand over a double-clicked `.pixora` file.
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Edge to edge, like native Android apps: the app draws behind
+  // transparent status and navigation bars.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge).ignore();
 
   // The blend-mode shader loads alongside the settings (a few ms).
   final shader = BlendShader.load();

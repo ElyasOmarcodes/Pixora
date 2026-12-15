@@ -24,6 +24,7 @@ dependencies:
   gal: ^2.3.3
   characters: ^1.4.0
   http: ^1.2.0
+  dynamic_color: ^2.1.0
 
 dev_dependencies:
   flutter_test:

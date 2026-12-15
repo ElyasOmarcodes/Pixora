@@ -87,6 +87,47 @@ class SettingsPage extends StatelessWidget {
                         spacing: 10,
                         runSpacing: 10,
                         children: [
+                          // Material You: the phone's wallpaper colours.
+                          Tooltip(
+                            message: l.systemColors,
+                            child: Pressable(
+                              scale: 0.88,
+                              onTap: () => settings.useSystemColors = true,
+                              child: AnimatedContainer(
+                                duration: PixTokens.fast,
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  gradient: const SweepGradient(
+                                    colors: [
+                                      Color(0xFFE8618C),
+                                      Color(0xFFF5B342),
+                                      Color(0xFF5CC97B),
+                                      Color(0xFF4C8DF6),
+                                      Color(0xFFA56BF0),
+                                      Color(0xFFE8618C),
+                                    ],
+                                  ),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: settings.useSystemColors
+                                        ? Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                        : Colors.transparent,
+                                    width: 3,
+                                  ),
+                                ),
+                                child: Icon(
+                                  settings.useSystemColors
+                                      ? Icons.check_rounded
+                                      : Icons.wallpaper_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                          ),
                           for (var i = 0; i < kAccentColors.length; i++)
                             Pressable(
                               scale: 0.88,
@@ -99,7 +140,9 @@ class SettingsPage extends StatelessWidget {
                                   color: kAccentColors[i],
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: settings.accentIndex == i
+                                    color:
+                                        !settings.useSystemColors &&
+                                            settings.accentIndex == i
                                         ? Theme.of(context)
                                               .colorScheme
                                               .onSurface
@@ -107,7 +150,9 @@ class SettingsPage extends StatelessWidget {
                                     width: 3,
                                   ),
                                 ),
-                                child: settings.accentIndex == i
+                                child:
+                                    !settings.useSystemColors &&
+                                        settings.accentIndex == i
                                     ? const Icon(
                                         Icons.check_rounded,
                                         color: Colors.white,

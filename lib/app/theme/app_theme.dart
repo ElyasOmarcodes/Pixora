@@ -221,7 +221,9 @@ abstract final class AppTheme {
       // rest of the phone (a custom fade-and-grow felt like a web page).
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          // Android 13+'s predictive back: the page follows the back
+          // gesture, as in native apps (Android 14's fade otherwise).
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
           TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),

@@ -92,6 +92,17 @@ class AppSettings extends ChangeNotifier {
 
   set accentIndex(int value) {
     _prefs.setInt(_kAccent, value);
+    _prefs.setBool(_kSystemColors, false);
+    notifyListeners();
+  }
+
+  static const _kSystemColors = 'systemColors';
+
+  /// Android 12+'s Material You: the app takes its colour from the
+  /// wallpaper, as native apps do (the accent is the fallback).
+  bool get useSystemColors => _prefs.getBool(_kSystemColors) ?? false;
+  set useSystemColors(bool v) {
+    _prefs.setBool(_kSystemColors, v);
     notifyListeners();
   }
 

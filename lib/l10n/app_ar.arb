@@ -950,5 +950,6 @@
   "fxScanlines": "خطوط المسح",
   "fxNoise": "تشويش",
   "selectSubject": "تحديد الموضوع",
-  "refineEdge": "تحسين الحافة"
+  "refineEdge": "تحسين الحافة",
+  "systemColors": "ألوان النظام (Material You)"
 }

@@ -950,5 +950,6 @@
   "fxScanlines": "Tarama çizgileri",
   "fxNoise": "Gürültü",
   "selectSubject": "Özneyi seç",
-  "refineEdge": "Kenarı iyileştir"
+  "refineEdge": "Kenarı iyileştir",
+  "systemColors": "Sistem renkleri (Material You)"
 }

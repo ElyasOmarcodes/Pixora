@@ -1086,5 +1086,6 @@
   "fxScanlines": "Scanlines",
   "fxNoise": "Noise",
   "selectSubject": "Select subject",
-  "refineEdge": "Refine edge"
+  "refineEdge": "Refine edge",
+  "systemColors": "System colours (Material You)"
 }

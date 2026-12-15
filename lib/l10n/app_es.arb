@@ -950,5 +950,6 @@
   "fxScanlines": "Líneas de escaneo",
   "fxNoise": "Ruido",
   "selectSubject": "Seleccionar sujeto",
-  "refineEdge": "Perfeccionar borde"
+  "refineEdge": "Perfeccionar borde",
+  "systemColors": "Colores del sistema (Material You)"
 }

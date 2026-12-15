@@ -950,5 +950,6 @@
   "fxScanlines": "Lignes de balayage",
   "fxNoise": "Bruit",
   "selectSubject": "Sélectionner le sujet",
-  "refineEdge": "Affiner le contour"
+  "refineEdge": "Affiner le contour",
+  "systemColors": "Couleurs du système (Material You)"
 }

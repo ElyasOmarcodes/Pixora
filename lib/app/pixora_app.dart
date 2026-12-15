@@ -1,8 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import '../core/settings/app_settings.dart';
 import '../features/splash/splash_page.dart';
 import '../l10n/app_localizations.dart';
 import '../ui/widgets/rtl_text_keys.dart';
@@ -17,12 +20,24 @@ class PixoraApp extends StatelessWidget {
     final settings = AppScope.of(context).settings;
     return ListenableBuilder(
       listenable: settings,
-      builder: (context, _) => MaterialApp(
+      builder: (context, _) => DynamicColorBuilder(
+        builder: (system, _) {
+          final accent = settings.useSystemColors && system != null
+              ? system.primary
+              : settings.accent;
+          return _app(context, settings, accent);
+        },
+      ),
+    );
+  }
+
+  Widget _app(BuildContext context, AppSettings settings, Color accent) =>
+      MaterialApp(
         title: 'Pixora',
         debugShowCheckedModeBanner: false,
         scrollBehavior: const _PixScrollBehavior(),
-        theme: AppTheme.light(settings.accent),
-        darkTheme: AppTheme.dark(settings.accent),
+        theme: AppTheme.light(accent),
+        darkTheme: AppTheme.dark(accent),
         themeMode: settings.themeMode,
         themeAnimationDuration: PixTokens.medium,
         themeAnimationCurve: PixTokens.curve,
@@ -43,11 +58,29 @@ class PixoraApp extends StatelessWidget {
           return const Locale('en');
         },
         // Arrow keys follow the arrow in right-to-left text fields too.
-        builder: (context, child) => RtlTextKeys(child: child!),
+        builder: (context, child) {
+          // Transparent system bars whose icons follow the theme, as in
+          // native apps drawn edge to edge.
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: const Color(0x00000000),
+              statusBarIconBrightness: dark
+                  ? Brightness.light
+                  : Brightness.dark,
+              statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+              systemNavigationBarColor: const Color(0x00000000),
+              systemNavigationBarDividerColor: const Color(0x00000000),
+              systemNavigationBarIconBrightness: dark
+                  ? Brightness.light
+                  : Brightness.dark,
+              systemNavigationBarContrastEnforced: false,
+            ),
+            child: RtlTextKeys(child: child!),
+          );
+        },
         home: const SplashPage(),
-      ),
-    );
-  }
+      );
 }
 
 /// Flutter ships no Cupertino strings for Pashto; borrow the closest

@@ -950,5 +950,6 @@
   "fxScanlines": "خطوط اسکن",
   "fxNoise": "نویز",
   "selectSubject": "انتخاب سوژه",
-  "refineEdge": "اصلاح لبه"
+  "refineEdge": "اصلاح لبه",
+  "systemColors": "رنگ‌های سیستم (Material You)"
 }
