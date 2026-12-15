@@ -265,6 +265,17 @@ class StrokePanel extends StatelessWidget {
           onChanged: (v) => set(s.copyWith(size: v / k), live: true),
           onChangeEnd: (_) => editor.commit('stroke'),
         ),
+        // Soft or crisp edges, like a brush's hardness.
+        PixSlider(
+          label: l.hardness,
+          value: s.hardness,
+          min: 0,
+          max: 1,
+          defaultValue: 1,
+          format: (v) => '${(v * 100).round()}%',
+          onChanged: (v) => set(visible(s.copyWith(hardness: v)), live: true),
+          onChangeEnd: (_) => editor.commit('stroke'),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
           child: SegmentedButton<StrokePosition>(

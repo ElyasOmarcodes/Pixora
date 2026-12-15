@@ -109,8 +109,11 @@ class _CanvasViewState extends State<CanvasView>
 
   late _DocumentPicture _picture = _DocumentPicture(widget.editor);
 
-  /// Guide being dragged out of a ruler: (vertical?, doc position).
-  final ValueNotifier<(bool, double)?> _pendingGuide = ValueNotifier(null);
+  /// Guides being dragged out of a ruler: (vertical?, doc position) —
+  /// two at once from the rulers' corner.
+  final ValueNotifier<List<(bool, double)>?> _pendingGuide = ValueNotifier(
+    null,
+  );
 
   @override
   void initState() {
@@ -445,9 +448,7 @@ class _CanvasViewState extends State<CanvasView>
                 top: 0,
                 width: _Ruler.thickness,
                 height: _Ruler.thickness,
-                child: ColoredBox(
-                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                ),
+                child: _rulerCorner(),
               ),
               if (widget.rulerLayer)
                 Positioned(
@@ -495,6 +496,52 @@ class _CanvasViewState extends State<CanvasView>
     return r;
   }
 
+  /// Adds the guides being dragged; those dropped off the canvas are
+  /// cancelled.
+  void _dropGuides() {
+    final guides = _pendingGuide.value;
+    _pendingGuide.value = null;
+    if (guides == null) return;
+    final doc = widget.editor.document;
+    final v = <double>[], h = <double>[];
+    for (final (vertical, pos) in guides) {
+      final limit = vertical ? doc.width : doc.height;
+      if (pos < 0 || pos > limit) continue;
+      (vertical ? v : h).add(pos.roundToDouble());
+    }
+    if (v.isEmpty && h.isEmpty) return;
+    widget.editor.updateGuides(
+      (x) => x.copyWith(
+        vertical: [...x.vertical, ...v],
+        horizontal: [...x.horizontal, ...h],
+      ),
+    );
+  }
+
+  /// The rulers' corner: dragging out of it places a vertical and a
+  /// horizontal guide together, crossing at the finger (like Photoshop).
+  Widget _rulerCorner() {
+    void at(Offset local) {
+      final d = _vp.toDoc(local);
+      _pendingGuide.value = [(true, d.dx), (false, d.dy)];
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanStart: (d) => at(d.localPosition),
+      onPanUpdate: (d) => at(d.localPosition),
+      onPanEnd: (_) => _dropGuides(),
+      child: ColoredBox(
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        child: Icon(
+          Icons.add_rounded,
+          size: 14,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
   /// A ruler strip. Dragging out of the top ruler creates a horizontal
   /// guide, out of the left ruler a vertical one (like Photoshop); drop it
   /// outside the canvas to cancel.
@@ -511,23 +558,10 @@ class _CanvasViewState extends State<CanvasView>
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onPanStart: (d) =>
-          _pendingGuide.value = (!horizontal, docPos(d.localPosition)),
+          _pendingGuide.value = [(!horizontal, docPos(d.localPosition))],
       onPanUpdate: (d) =>
-          _pendingGuide.value = (!horizontal, docPos(d.localPosition)),
-      onPanEnd: (_) {
-        final g = _pendingGuide.value;
-        _pendingGuide.value = null;
-        if (g == null) return;
-        final (vertical, pos) = g;
-        final doc = widget.editor.document;
-        final limit = vertical ? doc.width : doc.height;
-        if (pos < 0 || pos > limit) return;
-        widget.editor.updateGuides(
-          (x) => vertical
-              ? x.copyWith(vertical: [...x.vertical, pos.roundToDouble()])
-              : x.copyWith(horizontal: [...x.horizontal, pos.roundToDouble()]),
-        );
-      },
+          _pendingGuide.value = [(!horizontal, docPos(d.localPosition))],
+      onPanEnd: (_) => _dropGuides(),
       child: MouseRegion(
         cursor: horizontal
             ? SystemMouseCursors.resizeUpDown
@@ -969,7 +1003,7 @@ class _OverlayPainter extends CustomPainter {
   final EditorController editor;
   final EditorTool tool;
   final ToolContext ctx;
-  final ValueNotifier<(bool, double)?> pendingGuide;
+  final ValueNotifier<List<(bool, double)>?> pendingGuide;
   final double scale;
   final Offset offset;
 
@@ -977,9 +1011,8 @@ class _OverlayPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final doc = editor.document;
     paintGuides(canvas, doc, ctx.viewport, guideColor: guideColor);
-    final pending = pendingGuide.value;
-    if (pending != null) {
-      final (vertical, pos) = pending;
+    for (final (vertical, pos)
+        in pendingGuide.value ?? const <(bool, double)>[]) {
       final vp = ctx.viewport;
       final inside = vertical
           ? pos >= 0 && pos <= doc.width

@@ -23,6 +23,7 @@ class LayerStroke {
     this.blend = PixBlendMode.normal,
     this.enabled = true,
     this.burst = false,
+    this.hardness = 1,
   });
 
   /// Width of the band in layer pixels.
@@ -39,6 +40,10 @@ class LayerStroke {
   /// the band, from its inner edge (start) to its outer edge (end), so
   /// it follows every curve — metallic rims, neon tubes.
   final bool burst;
+
+  /// How crisp the band's edges are (0..1): 1 = sharp, lower values feather
+  /// them, like a brush's hardness.
+  final double hardness;
 
   /// Shape Burst with a gradient to lay across the band.
   bool get bursts => burst && fill.isGradient;
@@ -67,6 +72,7 @@ class LayerStroke {
     PixBlendMode? blend,
     bool? enabled,
     bool? burst,
+    double? hardness,
   }) => LayerStroke(
     size: size ?? this.size,
     position: position ?? this.position,
@@ -75,6 +81,7 @@ class LayerStroke {
     blend: blend ?? this.blend,
     enabled: enabled ?? this.enabled,
     burst: burst ?? this.burst,
+    hardness: hardness ?? this.hardness,
   );
 
   Json toJson() => {
@@ -85,6 +92,7 @@ class LayerStroke {
     if (blend != PixBlendMode.normal) 'blend': blend.name,
     if (!enabled) 'off': true,
     if (burst) 'burst': true,
+    if (hardness < 1) 'hard': hardness,
   };
 
   static LayerStroke fromJson(Json m) => LayerStroke(
@@ -95,6 +103,7 @@ class LayerStroke {
     blend: readEnum(PixBlendMode.values, m['blend'], PixBlendMode.normal),
     enabled: !readBool(m['off']),
     burst: readBool(m['burst']),
+    hardness: readDouble(m['hard'], 1).clamp(0.0, 1.0),
   );
 
   @override
@@ -106,9 +115,18 @@ class LayerStroke {
       other.opacity == opacity &&
       other.blend == blend &&
       other.enabled == enabled &&
-      other.burst == burst;
+      other.burst == burst &&
+      other.hardness == hardness;
 
   @override
-  int get hashCode =>
-      Object.hash(size, position, fill, opacity, blend, enabled, burst);
+  int get hashCode => Object.hash(
+    size,
+    position,
+    fill,
+    opacity,
+    blend,
+    enabled,
+    burst,
+    hardness,
+  );
 }

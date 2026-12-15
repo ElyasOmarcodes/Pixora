@@ -373,6 +373,39 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   /// Asks what to do with changes made since the project was opened:
   /// save them, throw them away (restoring the project as it was), or keep
   /// editing.
+  /// Back closes what is open first, the way native apps do — the
+  /// layers drawer, a panel, the background menu, a tool, the selected
+  /// layer — and only then the document. Returns whether it closed one.
+  bool _closeTopmost() {
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary != null && primary.context?.widget is EditableText) {
+      primary.unfocus();
+      return true;
+    }
+    if (_ui.showLayers && !ScreenClass.of(context).isWide) {
+      _ui.showLayers = false;
+      return true;
+    }
+    if (_ui.panel != null) {
+      _ui.panel = null;
+      return true;
+    }
+    if (_ui.backgroundMenu) {
+      _ui.backgroundMenu = false;
+      return true;
+    }
+    if (_ui.mode != ToolMode.move) {
+      if (_editor.isPreviewing) _editor.commit('edit');
+      _ui.mode = ToolMode.move;
+      return true;
+    }
+    if (_editor.selectedIds.isNotEmpty) {
+      _editor.deselect();
+      return true;
+    }
+    return false;
+  }
+
   Future<void> _requestClose() async {
     if (_editor.isPreviewing) _editor.commit('edit');
     if (_editor.revision == 0) {
@@ -909,7 +942,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_requestClose());
+        if (didPop || _closeTopmost()) return;
+        unawaited(_requestClose());
       },
       child: EditorScope(
         controller: _editor,

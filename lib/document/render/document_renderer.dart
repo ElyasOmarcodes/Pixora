@@ -704,7 +704,11 @@ class DocumentRenderer {
     // shapes, icons and flat text; otherwise grown from the layer's pixels.
     final band = stroke == null || stamp == null
         ? null
-        : _bandFor(layer, stroke, stamp, local, src, shape, pixelScale);
+        : _soften(
+            _bandFor(layer, stroke, stamp, local, src, shape, pixelScale),
+            stroke,
+            stamp,
+          );
 
     // Outer effects (shadows, glows) follow the layer and its stroke.
     void outerShape(Canvas c) {
@@ -1427,15 +1431,19 @@ class DocumentRenderer {
           : null;
       final band = stamp == null
           ? null
-          : _bandFor(
-              l,
-              stroke!,
+          : _soften(
+              _bandFor(
+                l,
+                stroke!,
+                stamp,
+                layerLocalRect(l),
+                src,
+                shape,
+                pixelScale,
+                now: true,
+              ),
+              stroke,
               stamp,
-              layerLocalRect(l),
-              src,
-              shape,
-              pixelScale,
-              now: true,
             );
       for (final job in _styleJobs(l, pixelScale, shape, band, now: true)) {
         waits.add(MaskJobCache.instance.wait(job.key));
@@ -1491,6 +1499,40 @@ class DocumentRenderer {
   }
 
   static final _strokeEffect = LayerEffect(id: '__stroke__', type: 'stroke');
+
+  /// The band with feathered edges for a stroke's Hardness below 100 %:
+  /// one GPU blur of the finished band (light, whatever the shape). An
+  /// inside stroke stays within the shape.
+  static _Stamp _soften(_Stamp band, LayerStroke s, _Stamp shape) {
+    final soft = (1 - s.hardness).clamp(0.0, 1.0);
+    if (soft <= 0 || s.size <= 0) return band;
+    final sigma = soft * s.size * 0.4;
+    final res = band.image.width / band.rect.width;
+    if (sigma * res < 0.3) return band;
+    final rect = s.position == StrokePosition.inside
+        ? band.rect
+        : band.rect.inflate(sigma * 3);
+    final out = _Stamp._make(rect, res, (c) {
+      c.saveLayer(rect, Paint());
+      band.draw(
+        c,
+        Offset.zero,
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..imageFilter = ui.ImageFilter.blur(
+            sigmaX: sigma,
+            sigmaY: sigma,
+            tileMode: TileMode.decal,
+          ),
+      );
+      if (s.position == StrokePosition.inside) {
+        shape.draw(c, Offset.zero, Paint()..blendMode = BlendMode.dstIn);
+      }
+      c.restore();
+    });
+    band.dispose();
+    return out;
+  }
 
   /// The background job computing [layer]'s stroke band (see [_bandFor]).
   _StyleJob? _strokeJob(
