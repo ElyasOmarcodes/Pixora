@@ -110,6 +110,17 @@ void main() {
     var list = await store.list();
     expect(list.single.id, doc.id);
     expect(list.single.thumbnail, _png);
+    // The listing knows the document's details without loading it.
+    expect(list.single.layerCount, doc.allLayers.length);
+    expect(list.single.dpi, doc.dpi);
+    expect(list.single.print, doc.print);
+    expect(list.single.fileSize, greaterThan(0));
+    await store.save(doc.copyWith(print: 'uncoated', dpi: 300), {
+      'a1': _png,
+    }, _png);
+    final printed = (await store.list()).single;
+    expect(printed.print, 'uncoated');
+    expect(printed.dpi, 300);
     expect(dir.listSync().whereType<File>().single.path, endsWith('.pixora'));
 
     await store.save(doc.copyWith(name: 'Renamed'), {'a1': _png}, _png);

@@ -1053,5 +1053,14 @@
   "importFontFolder": "Klasör içe aktar",
   "importFontFolderHint": "Adını korur",
   "viewFolders": "Klasörler",
-  "viewList": "Liste"
+  "viewList": "Liste",
+  "documentInfo": "Belge bilgisi",
+  "colorModeLabel": "Renk modu",
+  "pixelSize": "Piksel boyutu",
+  "printSize": "Baskı boyutu",
+  "fileSizeLabel": "Dosya boyutu",
+  "modifiedLabel": "Son düzenleme",
+  "layerCountN": "{count, plural, =1{1 katman} other{{count} katman}}",
+  "changeColorMode": "Renk modunu değiştir",
+  "colorModeChanged": "Renk modu değişti"
 }

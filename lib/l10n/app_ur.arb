@@ -1053,5 +1053,14 @@
   "importFontFolder": "فولڈر درآمد کریں",
   "importFontFolderHint": "اپنا نام رکھتا ہے",
   "viewFolders": "فولڈرز",
-  "viewList": "فہرست"
+  "viewList": "فہرست",
+  "documentInfo": "دستاویز کی معلومات",
+  "colorModeLabel": "رنگ موڈ",
+  "pixelSize": "پکسل میں سائز",
+  "printSize": "پرنٹ سائز",
+  "fileSizeLabel": "فائل سائز",
+  "modifiedLabel": "آخری ترمیم",
+  "layerCountN": "{count, plural, =1{1 لیئر} other{{count} لیئرز}}",
+  "changeColorMode": "رنگ موڈ بدلیں",
+  "colorModeChanged": "رنگ موڈ بدل گیا"
 }

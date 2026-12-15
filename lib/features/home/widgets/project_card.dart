@@ -12,9 +12,10 @@ import '../../../projects/project_store.dart';
 import '../../../ui/widgets/checkerboard.dart';
 import '../../../ui/widgets/soft_card.dart';
 import '../../../projects/project_share.dart';
+import 'project_info_sheet.dart';
 import 'text_prompt.dart';
 
-enum _Menu { favorite, rename, duplicate, export, delete }
+enum _Menu { favorite, info, rename, duplicate, export, delete }
 
 class ProjectCard extends StatefulWidget {
   const ProjectCard({
@@ -49,6 +50,8 @@ class _ProjectCardState extends State<ProjectCard> {
     switch (action) {
       case _Menu.favorite:
         AppScope.of(context).settings.toggleFavorite(summary.id);
+      case _Menu.info:
+        await showProjectInfo(context, summary);
       case _Menu.rename:
         final name = await showTextPrompt(
           context,
@@ -129,6 +132,13 @@ class _ProjectCardState extends State<ProjectCard> {
           ),
         ),
         PopupMenuItem(
+          value: _Menu.info,
+          child: ListTile(
+            leading: const Icon(Icons.info_outline_rounded),
+            title: Text(l.documentInfo),
+          ),
+        ),
+        PopupMenuItem(
           value: _Menu.rename,
           child: ListTile(
             leading: const Icon(Icons.edit_rounded),
@@ -185,6 +195,7 @@ class _ProjectCardState extends State<ProjectCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = AppLocalizations.of(context);
     final pix = PixColors.of(context);
     final size = Text(
       '${summary.width.round()} × ${summary.height.round()}',
@@ -221,7 +232,29 @@ class _ProjectCardState extends State<ProjectCard> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    size,
+                    Row(
+                      children: [
+                        ColorModeBadge(summary: summary),
+                        const SizedBox(width: 6),
+                        Flexible(child: size),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      [
+                        '${summary.dpi.round()} DPI',
+                        if (summary.print != null) printSizeOf(summary),
+                        if (summary.layerCount != null)
+                          l.layerCountN(summary.layerCount!),
+                        if (summary.fileSize != null)
+                          formatBytes(summary.fileSize!),
+                      ].map((t) => '\u2068$t\u2069').join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       _date(context),
@@ -254,6 +287,11 @@ class _ProjectCardState extends State<ProjectCard> {
                 children: [
                   _thumb(pix),
                   PositionedDirectional(top: 6, start: 6, child: _star()),
+                  PositionedDirectional(
+                    bottom: 6,
+                    end: 6,
+                    child: ColorModeBadge(summary: summary),
+                  ),
                 ],
               ),
             ),

@@ -40,6 +40,7 @@ class PixoraFileStore implements ProjectStore {
       }
       try {
         final modified = await entity.lastModified();
+        final bytes = await entity.length();
         final cached = _cache[entity.path];
         final summary = cached != null && cached.$1 == modified
             ? cached.$2
@@ -51,6 +52,14 @@ class PixoraFileStore implements ProjectStore {
                   height: readDouble(r.$1['height'], 1080),
                   updatedAt: modified,
                   thumbnail: r.$2,
+                  dpi: readDouble(r.$1['dpi'], 72),
+                  print: r.$1['print'] is String
+                      ? r.$1['print'] as String
+                      : null,
+                  layerCount: r.$1['layerCount'] is int
+                      ? r.$1['layerCount'] as int
+                      : null,
+                  fileSize: bytes,
                 ),
               );
         _cache[entity.path] = (modified, summary);

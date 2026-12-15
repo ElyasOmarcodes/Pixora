@@ -1053,5 +1053,14 @@
   "importFontFolder": "Importer un dossier",
   "importFontFolderHint": "Garde son nom",
   "viewFolders": "Dossiers",
-  "viewList": "Liste"
+  "viewList": "Liste",
+  "documentInfo": "Infos du document",
+  "colorModeLabel": "Mode colorimétrique",
+  "pixelSize": "Taille en pixels",
+  "printSize": "Taille d'impression",
+  "fileSizeLabel": "Taille du fichier",
+  "modifiedLabel": "Dernière modification",
+  "layerCountN": "{count, plural, =1{1 calque} other{{count} calques}}",
+  "changeColorMode": "Changer le mode colorimétrique",
+  "colorModeChanged": "Mode colorimétrique modifié"
 }

@@ -1053,5 +1053,14 @@
   "importFontFolder": "Importar carpeta",
   "importFontFolderHint": "Conserva su nombre",
   "viewFolders": "Carpetas",
-  "viewList": "Lista"
+  "viewList": "Lista",
+  "documentInfo": "Información del documento",
+  "colorModeLabel": "Modo de color",
+  "pixelSize": "Tamaño en píxeles",
+  "printSize": "Tamaño de impresión",
+  "fileSizeLabel": "Tamaño del archivo",
+  "modifiedLabel": "Última edición",
+  "layerCountN": "{count, plural, =1{1 capa} other{{count} capas}}",
+  "changeColorMode": "Cambiar modo de color",
+  "colorModeChanged": "Modo de color cambiado"
 }

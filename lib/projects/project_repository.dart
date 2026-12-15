@@ -50,6 +50,18 @@ class ProjectRepository extends ChangeNotifier {
     await save(p.document.copyWith(name: name), p.assets);
   }
 
+  /// Makes a project a print (CMYK, on paper [print]) or, with null, a
+  /// screen (RGB) document.
+  Future<void> setColorMode(String id, String? print) async {
+    final p = await _store.load(id);
+    if (p == null) return;
+    final d = p.document;
+    await save(
+      print != null ? d.copyWith(print: print) : d.copyWith(screen: true),
+      p.assets,
+    );
+  }
+
   Future<String?> duplicate(String id, {required String nameSuffix}) async {
     final p = await _store.load(id);
     if (p == null) return null;

@@ -12,6 +12,10 @@ class ProjectSummary {
     required this.height,
     required this.updatedAt,
     this.thumbnail,
+    this.dpi = 72,
+    this.print,
+    this.layerCount,
+    this.fileSize,
   });
 
   final String id;
@@ -20,6 +24,18 @@ class ProjectSummary {
   final double height;
   final DateTime updatedAt;
   final Uint8List? thumbnail;
+
+  /// Print resolution (pixels per inch).
+  final double dpi;
+
+  /// The paper profile of a print (CMYK) document; null = screen (RGB).
+  final String? print;
+
+  /// Layers in the project (groups' children included), when known.
+  final int? layerCount;
+
+  /// The project file's size in bytes, when it is a file.
+  final int? fileSize;
 }
 
 /// A project loaded for editing: the document plus its binary assets.
@@ -65,6 +81,9 @@ class MemoryProjectStore implements ProjectStore {
           height: e.$1.height,
           updatedAt: e.$4,
           thumbnail: e.$3,
+          dpi: e.$1.dpi,
+          print: e.$1.print,
+          layerCount: e.$1.allLayers.length,
         ),
     ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return items;

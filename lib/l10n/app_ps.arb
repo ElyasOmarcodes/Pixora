@@ -1053,5 +1053,14 @@
   "importFontFolder": "فولډر راوړل",
   "importFontFolderHint": "خپل نوم ساتي",
   "viewFolders": "فولډرونه",
-  "viewList": "لیست"
+  "viewList": "لیست",
+  "documentInfo": "د سند معلومات",
+  "colorModeLabel": "د رنګ حالت",
+  "pixelSize": "اندازه په پېکسل",
+  "printSize": "د چاپ اندازه",
+  "fileSizeLabel": "د فایل اندازه",
+  "modifiedLabel": "وروستی بدلون",
+  "layerCountN": "{count, plural, =1{1 لایر} other{{count} لایرونه}}",
+  "changeColorMode": "د رنګ حالت بدلول",
+  "colorModeChanged": "د رنګ حالت بدل شو"
 }

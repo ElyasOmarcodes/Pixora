@@ -1053,5 +1053,14 @@
   "importFontFolder": "افزودن پوشه",
   "importFontFolderHint": "نامش حفظ می‌شود",
   "viewFolders": "پوشه‌ها",
-  "viewList": "فهرست"
+  "viewList": "فهرست",
+  "documentInfo": "اطلاعات سند",
+  "colorModeLabel": "حالت رنگ",
+  "pixelSize": "اندازه به پیکسل",
+  "printSize": "اندازه چاپ",
+  "fileSizeLabel": "حجم فایل",
+  "modifiedLabel": "آخرین ویرایش",
+  "layerCountN": "{count, plural, =1{1 لایه} other{{count} لایه}}",
+  "changeColorMode": "تغییر حالت رنگ",
+  "colorModeChanged": "حالت رنگ تغییر کرد"
 }

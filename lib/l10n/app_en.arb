@@ -1231,5 +1231,21 @@
   "importFontFolder": "Import folder",
   "importFontFolderHint": "Keeps its name",
   "viewFolders": "Folders",
-  "viewList": "List"
+  "viewList": "List",
+  "documentInfo": "Document info",
+  "colorModeLabel": "Colour mode",
+  "pixelSize": "Size in pixels",
+  "printSize": "Print size",
+  "fileSizeLabel": "File size",
+  "modifiedLabel": "Last edited",
+  "layerCountN": "{count, plural, =1{1 layer} other{{count} layers}}",
+  "@layerCountN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "changeColorMode": "Change colour mode",
+  "colorModeChanged": "Colour mode changed"
 }

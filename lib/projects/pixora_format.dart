@@ -140,7 +140,10 @@ abstract final class PixoraFormat {
     final root = XmlDocument.parse(utf8.decode(documentXml)).rootElement;
     final doc = root.getElement('document');
     if (doc == null) throw const FormatException('no <document>');
-    return {for (final a in doc.attributes) a.name.local: a.value};
+    return {
+      for (final a in doc.attributes) a.name.local: a.value,
+      'layerCount': doc.findAllElements('layer').length,
+    };
   }
 
   static String? _findAsset(Archive archive, String id) {

@@ -1053,5 +1053,14 @@
   "importFontFolder": "استيراد مجلد",
   "importFontFolderHint": "يحتفظ باسمه",
   "viewFolders": "مجلدات",
-  "viewList": "قائمة"
+  "viewList": "قائمة",
+  "documentInfo": "معلومات المستند",
+  "colorModeLabel": "وضع الألوان",
+  "pixelSize": "الحجم بالبكسل",
+  "printSize": "حجم الطباعة",
+  "fileSizeLabel": "حجم الملف",
+  "modifiedLabel": "آخر تعديل",
+  "layerCountN": "{count, plural, =1{1 طبقة} other{{count} طبقات}}",
+  "changeColorMode": "تغيير وضع الألوان",
+  "colorModeChanged": "تم تغيير وضع الألوان"
 }
