@@ -17,7 +17,7 @@ import '../about/developer_page.dart';
 import '../editor/widgets/export_sheet.dart' show exportFormats;
 import '../intro/intro_page.dart';
 
-const String kAppVersion = '0.35.0';
+const String kAppVersion = '0.36.0';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});

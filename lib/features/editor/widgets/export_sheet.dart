@@ -1015,7 +1015,7 @@ Future<void> showSaveSheet(
                 child: tile(
                   Icons.image_rounded,
                   l.saveImage,
-                  'PNG · JPG · WEBP · PDF · SVG · TIFF · BMP',
+                  'PNG · JPG · WEBP · PDF · SVG · TIFF · BMP · PSD',
                   onSaveImage,
                 ),
               ),
