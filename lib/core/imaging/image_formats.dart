@@ -293,7 +293,12 @@ abstract final class ImageFormats {
       write('\nendobj\n');
     }
 
-    final safeTitle = title.replaceAll(RegExp(r'[()\\]'), '_');
+    // A PDF text string as UTF-16BE hex: any script (Pashto, Persian…)
+    // — Latin-1 text failed for those names and the export did nothing.
+    final safeTitle = StringBuffer('FEFF');
+    for (final u in title.codeUnits) {
+      safeTitle.write(u.toRadixString(16).padLeft(4, '0').toUpperCase());
+    }
     write('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
     obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
     obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
@@ -310,7 +315,7 @@ abstract final class ImageFormats {
       data,
     );
     obj(5, '<< /Length ${content.length} >>', latin1.encode(content));
-    obj(6, '<< /Title ($safeTitle) /Producer (Pixora) >>');
+    obj(6, '<< /Title <$safeTitle> /Producer (Pixora) >>');
     final xref = out.length;
     write('xref\n0 ${offsets.length + 1}\n0000000000 65535 f \n');
     for (final o in offsets) {
