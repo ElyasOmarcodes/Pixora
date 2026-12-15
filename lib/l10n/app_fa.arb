@@ -991,7 +991,7 @@
   "save50": "۵۰٪ تخفیف",
   "bestValue": "بهترین ارزش",
   "perMonth": "ماهانه",
-  "perYear": "سالانه · ماهی ۱۰۰",
+  "perYear": "سالانه · ماهی {monthly}",
   "oneTime": "یک بار پرداخت، برای همیشه",
   "priceAfn": "{price} اف",
   "yourDeviceCode": "کد دستگاه شما",

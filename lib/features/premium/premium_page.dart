@@ -388,7 +388,7 @@ class _PlanCard extends StatelessWidget {
     };
     final per = switch (plan.plan) {
       LicensePlan.monthly => l.perMonth,
-      LicensePlan.yearly => l.perYear,
+      LicensePlan.yearly => l.perYear(l.priceAfn(_grouped((plan.price / 12).round()))),
       _ => l.oneTime,
     };
     return Padding(
@@ -658,10 +658,12 @@ class _ActivateCodePageState extends State<ActivateCodePage> {
             minLines: 3,
             maxLines: 6,
             textDirection: TextDirection.ltr,
+            textAlign: TextAlign.left,
             style: const TextStyle(fontFamily: 'monospace', letterSpacing: 1),
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
               hintText: 'PXR1-…',
+              hintTextDirection: TextDirection.ltr,
               errorText: _error,
               suffixIcon: IconButton(
                 tooltip: l.paste,

@@ -9,7 +9,8 @@ import 'store.dart';
 
 String _date(DateTime? d) => d == null
     ? '—'
-    : '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    // Isolated left-to-right so Pashto text around it can't reorder it.
+    : '\u2066${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}\u2069';
 
 enum _Filter { all, active, expired, unpaid }
 
@@ -160,7 +161,20 @@ class _CustomersPageState extends State<CustomersPage> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    if (rows.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Icon(Icons.swipe_rounded, size: 16, color: scheme.outline),
+                            const SizedBox(width: 6),
+                            Text(
+                              'ټول کالمونه لیدو ته جدول کیڼ/ښي ته کش کړئ · د سمون لپاره پر قطار ټک وکړئ',
+                              style: theme.textTheme.labelSmall?.copyWith(color: scheme.outline),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -215,23 +229,23 @@ class _CustomersPageState extends State<CustomersPage> {
                               ? null
                               : WidgetStatePropertyAll(scheme.errorContainer.withValues(alpha: 0.35)),
                           cells: [
-                            DataCell(Text(c.name.isEmpty ? '—' : c.name)),
-                            DataCell(Text(c.contact, textDirection: TextDirection.ltr)),
+                            DataCell(_cell(c.name.isEmpty ? '—' : c.name)),
+                            DataCell(_cell(c.contact, textDirection: TextDirection.ltr)),
                             DataCell(
-                              Text(
+                              _cell(
                                 c.device,
                                 textDirection: TextDirection.ltr,
                                 style: const TextStyle(fontFamily: 'monospace'),
                               ),
                             ),
-                            DataCell(Text(planLabel(c.plan))),
-                            DataCell(Text('${c.price}')),
-                            DataCell(Text(_date(c.issued))),
-                            DataCell(Text(c.lifetime ? '∞' : '${c.days}')),
-                            DataCell(Text(c.lifetime ? 'هیڅکله' : _date(c.expires))),
-                            DataCell(Text('${c.usedDays(now)}')),
+                            DataCell(_cell(planLabel(c.plan))),
+                            DataCell(_cell('${c.price}')),
+                            DataCell(_cell(_date(c.issued))),
+                            DataCell(_cell(c.lifetime ? '∞' : '${c.days}')),
+                            DataCell(_cell(c.lifetime ? 'هیڅکله' : _date(c.expires))),
+                            DataCell(_cell('${c.usedDays(now)}')),
                             DataCell(
-                              Text(
+                              _cell(
                                 c.lifetime ? '∞' : '${c.leftDays(now)}',
                                 style: TextStyle(
                                   color: c.activeAt(now) ? null : scheme.error,
@@ -258,6 +272,10 @@ class _CustomersPageState extends State<CustomersPage> {
     );
   }
 }
+
+/// One grid cell: a single line, like a spreadsheet.
+Widget _cell(String text, {TextDirection? textDirection, TextStyle? style}) =>
+    Text(text, maxLines: 1, softWrap: false, textDirection: textDirection, style: style);
 
 class _Stat extends StatelessWidget {
   const _Stat({required this.label, required this.value, required this.icon});

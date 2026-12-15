@@ -1134,7 +1134,14 @@
   "save50": "50% off",
   "bestValue": "Best value",
   "perMonth": "per month",
-  "perYear": "per year · 100 a month",
+  "perYear": "per year · {monthly} a month",
+  "@perYear": {
+    "placeholders": {
+      "monthly": {
+        "type": "String"
+      }
+    }
+  },
   "oneTime": "one payment, forever",
   "priceAfn": "{price} AFN",
   "@priceAfn": {

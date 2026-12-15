@@ -991,7 +991,7 @@
   "save50": "۵۰٪ رعایت",
   "bestValue": "بہترین",
   "perMonth": "ماہانہ",
-  "perYear": "سالانہ · ۱۰۰ ماہانہ",
+  "perYear": "سالانہ · {monthly} ماہانہ",
   "oneTime": "ایک بار، ہمیشہ کے لیے",
   "priceAfn": "{price} افغانی",
   "yourDeviceCode": "آپ کا ڈیوائس کوڈ",

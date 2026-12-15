@@ -991,7 +991,7 @@
   "save50": "خصم ٥٠٪",
   "bestValue": "الأفضل قيمة",
   "perMonth": "شهرياً",
-  "perYear": "سنوياً · ١٠٠ شهرياً",
+  "perYear": "سنوياً · {monthly} شهرياً",
   "oneTime": "دفعة واحدة إلى الأبد",
   "priceAfn": "{price} أفغاني",
   "yourDeviceCode": "رمز جهازك",

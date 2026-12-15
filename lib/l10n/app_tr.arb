@@ -991,7 +991,7 @@
   "save50": "%50 indirim",
   "bestValue": "En avantajlı",
   "perMonth": "aylık",
-  "perYear": "yıllık · aylık 100",
+  "perYear": "yıllık · aylık {monthly}",
   "oneTime": "tek ödeme, sonsuza kadar",
   "priceAfn": "{price} AFN",
   "yourDeviceCode": "Cihaz kodunuz",

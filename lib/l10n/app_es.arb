@@ -991,7 +991,7 @@
   "save50": "50 % dto.",
   "bestValue": "Mejor valor",
   "perMonth": "al mes",
-  "perYear": "al año · 100 al mes",
+  "perYear": "al año · {monthly} al mes",
   "oneTime": "un pago, para siempre",
   "priceAfn": "{price} AFN",
   "yourDeviceCode": "Tu código de dispositivo",

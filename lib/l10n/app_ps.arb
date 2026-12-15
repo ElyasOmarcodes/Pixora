@@ -991,7 +991,7 @@
   "save50": "۵۰٪ تخفیف",
   "bestValue": "تر ټولو غوره",
   "perMonth": "هره میاشت",
-  "perYear": "هر کال · میاشت ۱۰۰",
+  "perYear": "هر کال · په میاشت کې {monthly}",
   "oneTime": "یو ځل پیسې، د تل لپاره",
   "priceAfn": "{price} اف",
   "yourDeviceCode": "ستاسو د وسیلې کوډ",
