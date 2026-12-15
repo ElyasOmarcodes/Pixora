@@ -134,6 +134,15 @@ class DocumentRenderer {
   /// changes every frame.
   final bool live;
 
+  /// Frees the memory kept for speed: filter results, background style
+  /// results and [cache]'s bitmaps. Called when Android warns that memory
+  /// is short, so the app (its toolbar icons too) keeps drawing.
+  static void trimMemory([LayerRasterCache? cache]) {
+    cache?.clear();
+    _ShapeSource.trim();
+    MaskJobCache.instance.trim();
+  }
+
   bool get _live => live || cache != null;
 
   /// When set, expensive layers are drawn from cached bitmaps (on-screen
@@ -1348,21 +1357,30 @@ class DocumentRenderer {
 
   /// What a bevel's shape depends on: the layer without its placement and
   /// its other effects.
-  Layer _bevelShape(Layer l, bool withStroke) => l.withProps(
-    l.props.copyWith(
-      transform: const LayerTransform(),
-      opacity: 1,
-      blendMode: PixBlendMode.normal,
-      clip: false,
-      // Pixel filters change the shape; styles do not.
-      effects: [
-        for (final e in l.props.effects)
-          if (e.enabled && _fx[e.type]?.filter != null) e,
-      ],
-      fillOpacity: 1,
-      clearStroke: !withStroke,
-    ),
-  );
+  Layer _bevelShape(Layer l, bool withStroke) {
+    final filters = [
+      for (final e in l.props.effects)
+        if (e.enabled && _fx[e.type]?.filter != null) e,
+    ];
+    final t = l.props.transform;
+    return l.withProps(
+      l.props.copyWith(
+        // Pixel filters work in document pixels (a blur of 20 px stays 20 px
+        // when the layer is scaled), so their shape depends on the scale,
+        // rotation and skew — only the position never matters.
+        transform: filters.isEmpty
+            ? const LayerTransform()
+            : t.copyWith(x: 0, y: 0),
+        opacity: 1,
+        blendMode: PixBlendMode.normal,
+        clip: false,
+        // Pixel filters change the shape; styles do not.
+        effects: filters,
+        fillOpacity: 1,
+        clearStroke: !withStroke,
+      ),
+    );
+  }
 
   /// Computes every background style (bevels, precise glows…) [layers]
   /// need at [pixelScale] (export awaits this so nothing is missing).
@@ -1722,6 +1740,7 @@ class DocumentRenderer {
       pixelScale: s,
       live: true,
     );
+    final staleBefore = _ShapeSource.staleServed;
     final plan = r._plan(base, const {});
     ui.Image render(void Function(Canvas c) draw) {
       final recorder = ui.PictureRecorder();
@@ -1777,6 +1796,16 @@ class DocumentRenderer {
     }
     plan.dispose();
     final entry = CachedLayer(images, rect, s);
+    // Built from a filter result kept from earlier settings (still
+    // catching up): good for this frame only, never cached — or the old
+    // look (a stroke apart from its text) would stay after the filter
+    // caught up.
+    if (_ShapeSource.staleServed != staleBefore) {
+      for (final part in images) {
+        part.image.dispose();
+      }
+      return null; // painted directly this frame
+    }
     cache!.put(key, entry);
     return entry;
   }
@@ -3232,13 +3261,21 @@ class _ShapeSource {
     final recent = key == null ? null : _recent[layer.id];
     if (key != null && r._live && recent != null) {
       final sameContent = recent.content == key.$1;
+      // Busy = the settings changed recently. Repaints with the same
+      // settings (other background work landing) must not count, or the
+      // stale result is kept forever and never catches up.
+      if (recent.lastKey != key) {
+        recent
+          ..lastKey = key
+          ..requested = now;
+      }
       final busy = now.difference(recent.requested) < _busyWindow;
       final pace = Duration(milliseconds: math.max(120, recent.costMs * 3));
-      recent.requested = now;
       if (busy &&
           (sameContent ||
               (recent.costMs > 30 && now.difference(recent.computed) < pace))) {
         _settle(layer.id);
+        staleServed++;
         return _ShapeSource._(
           r,
           layer,
@@ -3305,7 +3342,7 @@ class _ShapeSource {
         reach + 2,
         watch.elapsedMilliseconds,
         now,
-      );
+      )..lastKey = key;
       while (_recent.length > 8) {
         _recent.remove(_recent.keys.first);
       }
@@ -3332,6 +3369,18 @@ class _ShapeSource {
 
   /// Requests closer together than this mean the layer is being changed.
   static const _busyWindow = Duration(milliseconds: 450);
+
+  /// Counts filter results served from earlier settings (see the layer
+  /// cache, which must not keep a bitmap made from one).
+  static int staleServed = 0;
+
+  /// Lets go of the kept filter results (the system is short of memory).
+  static void trim() {
+    _filteredCache.clear();
+    _plainCache.clear();
+    _recent.clear();
+  }
+
   static final Map<String, Timer> _settleTimers = {};
 
   /// Repaints once [id] has stopped changing, so its filters catch up.
@@ -3538,7 +3587,10 @@ class _RecentFilter {
   final double reach;
   final int costMs;
   final DateTime computed;
+
+  /// When the settings last changed, and to what.
   DateTime requested;
+  Object? lastKey;
 }
 
 /// Identifies a shader-blended result: the same layer objects (compared

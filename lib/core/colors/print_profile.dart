@@ -199,6 +199,22 @@ class PrintProfile {
     return dr * dr + dg * dg + db * db > 18 * 18;
   }
 
+  /// Share (0..1) of the visible pixels of [rgba] that the press can't
+  /// print (Photoshop's gamut warning).
+  double outOfGamutShare(Uint8List rgba, int count) {
+    var seen = 0, out = 0;
+    for (var i = 0; i < count; i++) {
+      final j = i * 4;
+      if (rgba[j + 3] < 128) continue;
+      seen++;
+      final r = rgba[j] / 255, g = rgba[j + 1] / 255, b = rgba[j + 2] / 255;
+      final p = _rgbLookup(_proof, 3, r, g, b);
+      final dr = (p[0] - r) * 255, dg = (p[1] - g) * 255, db = (p[2] - b) * 255;
+      if (dr * dr + dg * dg + db * db > 18 * 18) out++;
+    }
+    return seen == 0 ? 0 : out / seen;
+  }
+
   // ------------------------------------------------------------- images
 
   /// [src] as it will print (GPU), or null if the shader is unavailable.

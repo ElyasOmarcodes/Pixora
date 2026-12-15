@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../core/settings/app_settings.dart';
 import '../features/splash/splash_page.dart';
 import '../l10n/app_localizations.dart';
+import '../ui/widgets/keyboard_inset_guard.dart';
 import '../ui/widgets/rtl_text_keys.dart';
 import 'app_scope.dart';
 import 'theme/app_theme.dart';
@@ -76,7 +77,7 @@ class PixoraApp extends StatelessWidget {
                   : Brightness.dark,
               systemNavigationBarContrastEnforced: false,
             ),
-            child: RtlTextKeys(child: child!),
+            child: KeyboardInsetGuard(child: RtlTextKeys(child: child!)),
           );
         },
         home: const SplashPage(),

@@ -39,6 +39,21 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
+     * Back from another screen (a file picker…), re-send the window
+     * insets: if the keyboard closed while that screen was in front,
+     * Flutter was never told and the app stayed squeezed above where the
+     * keyboard had been.
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            window.decorView.post {
+                window.decorView.requestApplyInsets()
+            }
+        }
+    }
+
+    /**
      * The panel's fastest refresh rate (90 / 120 Hz) at its current
      * resolution: some phones keep apps that don't ask at 60 Hz, which is
      * the jerky "not native" feel people notice in Flutter apps.

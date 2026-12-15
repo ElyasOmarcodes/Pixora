@@ -10,6 +10,7 @@ import '../../core/colors/print_profile.dart';
 import '../home/widgets/color_mode_sheet.dart';
 import '../../app/app_scope.dart';
 import '../../app/theme/app_theme.dart';
+import '../../document/render/document_renderer.dart';
 import '../../document/model/document.dart';
 import '../../document/model/layer.dart';
 import '../../document/model/text_span_style.dart';
@@ -65,7 +66,7 @@ class EditorPage extends StatefulWidget {
   State<EditorPage> createState() => _EditorPageState();
 }
 
-class _EditorPageState extends State<EditorPage> {
+class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   late final AppServices _services = AppScope.of(context);
   late final EditorController _editor;
   final EditorUiState _ui = EditorUiState();
@@ -268,6 +269,7 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _editor = EditorController(document: widget.project.document)
       ..assets.addAll(widget.project.assets)
       ..addListener(_onEditorChanged);
@@ -294,6 +296,7 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     Eyedropper.capture = null;
     PrintProfile.activePaper.value = null;
     _saveTimer?.cancel();
@@ -519,18 +522,57 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
+  /// Android is short of memory: free the bitmaps kept for speed (they
+  /// are drawn again as needed) before the system starts failing to draw
+  /// — first visible as toolbar icons vanishing.
+  @override
+  void didHaveMemoryPressure() {
+    DocumentRenderer.trimMemory(_editor.rasterCache);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _changeColorMode() async {
+    final doc = _editor.document;
+    final from = PrintPaper.of(doc.print);
     final mode = await showColorModeSheet(
       context,
-      printLikely: _editor.document.isPrint,
+      printLikely: doc.isPrint,
+      current: from ?? 'screen',
     );
     if (mode == false || !mounted) return;
+    final to = mode is PrintPaper ? mode : null;
+    if (to == from) return;
+    final go = await confirmColorModeChange(
+      context,
+      from: from,
+      to: to,
+      gamut: _gamutShare,
+    );
+    if (!go || !mounted) return;
     _editor.apply(
       'color_mode',
-      (d) => mode is PrintPaper
-          ? d.copyWith(print: mode.id)
-          : d.copyWith(screen: true),
+      (d) => to != null ? d.copyWith(print: to.id) : d.copyWith(screen: true),
     );
+  }
+
+  /// How much of the design [paper] can't print (a small render).
+  Future<double?> _gamutShare(PrintPaper paper) async {
+    try {
+      final profile = await PrintProfile.load(paper);
+      if (profile == null) return null;
+      final img = await _editor.renderer.renderImage(
+        _editor.document,
+        maxSide: 220,
+      );
+      final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final n = img.width * img.height;
+      img.dispose();
+      if (data == null) return null;
+      return profile.outOfGamutShare(data.buffer.asUint8List(), n);
+    } catch (e) {
+      debugPrint('Pixora: gamut check failed: $e');
+      return null;
+    }
   }
 
   Future<void> _resizeCanvas() async {

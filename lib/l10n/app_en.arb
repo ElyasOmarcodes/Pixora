@@ -1182,5 +1182,24 @@
   "premiumFRefine": "Refine edge",
   "premiumFPrint": "Print documents (CMYK)",
   "premiumFHighRes": "High-resolution export",
-  "premiumFContour": "Contour editor"
+  "premiumFContour": "Contour editor",
+  "cmChangeTitle": "Change colour mode?",
+  "cmToPrint1": "Bright screen colours (neon, pure blue, green, orange) can't be printed: they will look duller, as on paper.",
+  "cmToPrint2": "Colour pickers work in C/M/Y/K and warn about unprintable colours.",
+  "cmToPrint3": "Exports use print colours; PDF is saved as real CMYK for the press.",
+  "cmToScreen1": "Colours return to the full screen range: brighter, but the print preview is turned off.",
+  "cmToScreen2": "If you print it later, colours may come out different from what you see.",
+  "cmPaper1": "Uncoated paper soaks up ink: colours print darker and less saturated than on coated (glossy) paper.",
+  "cmKeep": "Your layers are not changed: you can switch back at any time without loss.",
+  "cmGamut": "About {percent}% of this design is outside what the press can print.",
+  "@cmGamut": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "cmGamutOk": "All colours of this design can be printed.",
+  "cmConvert": "Convert",
+  "currentMode": "Current"
 }

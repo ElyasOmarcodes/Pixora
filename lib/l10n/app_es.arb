@@ -1018,5 +1018,17 @@
   "premiumFRefine": "Perfeccionar borde",
   "premiumFPrint": "Documentos de imprenta (CMYK)",
   "premiumFHighRes": "Exportación en alta resolución",
-  "premiumFContour": "Editor de contornos"
+  "premiumFContour": "Editor de contornos",
+  "cmChangeTitle": "¿Cambiar el modo de color?",
+  "cmToPrint1": "Los colores brillantes de pantalla (neón, azul, verde o naranja puros) no se imprimen: se verán más apagados, como en papel.",
+  "cmToPrint2": "Los selectores de color usan C/M/Y/K y avisan de colores no imprimibles.",
+  "cmToPrint3": "Las exportaciones usan colores de impresión; el PDF se guarda en CMYK real.",
+  "cmToScreen1": "Los colores vuelven a la gama completa de pantalla: más vivos, pero sin vista previa de impresión.",
+  "cmToScreen2": "Si lo imprimes después, los colores pueden salir distintos a lo que ves.",
+  "cmPaper1": "El papel no estucado absorbe tinta: los colores salen más oscuros y menos saturados que en estucado.",
+  "cmKeep": "Tus capas no cambian: puedes volver en cualquier momento sin pérdidas.",
+  "cmGamut": "Cerca del {percent}% del diseño queda fuera de lo que se puede imprimir.",
+  "cmGamutOk": "Todos los colores del diseño se pueden imprimir.",
+  "cmConvert": "Convertir",
+  "currentMode": "Actual"
 }

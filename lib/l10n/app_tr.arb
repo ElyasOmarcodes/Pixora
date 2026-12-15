@@ -1018,5 +1018,17 @@
   "premiumFRefine": "Kenar iyileştirme",
   "premiumFPrint": "Baskı belgeleri (CMYK)",
   "premiumFHighRes": "Yüksek çözünürlüklü dışa aktarma",
-  "premiumFContour": "Kontur düzenleyici"
+  "premiumFContour": "Kontur düzenleyici",
+  "cmChangeTitle": "Renk modu değiştirilsin mi?",
+  "cmToPrint1": "Parlak ekran renkleri (neon, saf mavi, yeşil, turuncu) basılamaz: kağıttaki gibi daha mat görünür.",
+  "cmToPrint2": "Renk seçiciler C/M/Y/K ile çalışır ve basılamayan renkleri uyarır.",
+  "cmToPrint3": "Dışa aktarımlar baskı renklerini kullanır; PDF gerçek CMYK olarak kaydedilir.",
+  "cmToScreen1": "Renkler tam ekran aralığına döner: daha parlak, ancak baskı önizlemesi kapanır.",
+  "cmToScreen2": "Daha sonra basarsanız renkler gördüğünüzden farklı çıkabilir.",
+  "cmPaper1": "Kuşesiz kağıt mürekkebi emer: renkler kuşe kağıda göre daha koyu ve soluk basılır.",
+  "cmKeep": "Katmanlarınız değişmez: istediğiniz zaman kayıpsız geri dönebilirsiniz.",
+  "cmGamut": "Bu tasarımın yaklaşık %{percent} kadarı baskı aralığının dışında.",
+  "cmGamutOk": "Bu tasarımın tüm renkleri basılabilir.",
+  "cmConvert": "Dönüştür",
+  "currentMode": "Geçerli"
 }

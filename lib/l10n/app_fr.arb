@@ -1018,5 +1018,17 @@
   "premiumFRefine": "Affiner le contour",
   "premiumFPrint": "Documents d’impression (CMJN)",
   "premiumFHighRes": "Export haute résolution",
-  "premiumFContour": "Éditeur de contour"
+  "premiumFContour": "Éditeur de contour",
+  "cmChangeTitle": "Changer le mode colorimétrique ?",
+  "cmToPrint1": "Les couleurs vives d'écran (néon, bleu, vert, orange purs) ne s'impriment pas : elles paraîtront plus ternes, comme sur papier.",
+  "cmToPrint2": "Les sélecteurs de couleur passent en C/M/Y/K et signalent les couleurs non imprimables.",
+  "cmToPrint3": "Les exports utilisent les couleurs d'impression ; le PDF est enregistré en vrai CMJN.",
+  "cmToScreen1": "Les couleurs retrouvent toute la gamme écran : plus vives, mais l'aperçu d'impression est désactivé.",
+  "cmToScreen2": "Si vous l'imprimez plus tard, les couleurs peuvent différer de l'écran.",
+  "cmPaper1": "Le papier non couché absorbe l'encre : les couleurs sont plus sombres et moins saturées que sur papier couché.",
+  "cmKeep": "Vos calques ne changent pas : vous pouvez revenir à tout moment sans perte.",
+  "cmGamut": "Environ {percent} % du design sort de ce que la presse peut imprimer.",
+  "cmGamutOk": "Toutes les couleurs du design sont imprimables.",
+  "cmConvert": "Convertir",
+  "currentMode": "Actuel"
 }

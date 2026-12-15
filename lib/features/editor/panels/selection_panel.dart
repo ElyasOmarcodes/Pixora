@@ -72,15 +72,29 @@ class SelectionPanel extends StatelessWidget {
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
           title: Text(title),
-          contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
-          content: PixSlider(
-            label: '',
-            value: v,
-            min: 0,
-            max: max,
-            defaultValue: initial,
-            format: (x) => '${x.round()} px',
-            onChanged: (x) => setState(() => v = x),
+          contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          // A sized body: a slider straight in a dialog has no width to
+          // fill and its layout falls apart.
+          content: SizedBox(
+            width: 320,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${v.round()} px',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                Slider(
+                  value: v.clamp(0, max),
+                  min: 0,
+                  max: max,
+                  onChanged: (x) => setState(() => v = x.roundToDouble()),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(

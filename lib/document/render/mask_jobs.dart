@@ -80,6 +80,19 @@ class MaskJobCache extends ChangeNotifier {
 
   static const _maxEntries = 16;
 
+  /// Graphics memory the finished results may hold (pixels, 4 bytes
+  /// each): big strokes and bevels of a large design zoomed in filled it
+  /// until even the toolbar's icons could not be drawn.
+  static const _maxPixels = 16 * 1024 * 1024;
+
+  static int _pixelsOf(MaskResult r) {
+    var n = 0;
+    for (final m in r.masks) {
+      n += m.width * m.height;
+    }
+    return n;
+  }
+
   final LinkedHashMap<Object, MaskResult> _done = LinkedHashMap();
   final Map<Object, _Req> _waiting = {}; // by key: queued or running
   final Map<(Object, MaskLane), _Req> _running = {};
@@ -87,6 +100,17 @@ class MaskJobCache extends ChangeNotifier {
   final Map<Object, Timer> _timers = {};
   final Map<Object, (int, MaskResult)> _latest = {};
   int _seq = 0;
+
+  /// Frees every finished result (the system is short of memory); what
+  /// is on screen is computed again as needed.
+  void trim() {
+    final keep = _latest.values.map((l) => l.$2).toSet();
+    for (final k in _done.keys.toList()) {
+      final r = _done.remove(k)!;
+      if (!keep.contains(r)) _release(r);
+    }
+    notifyListeners();
+  }
 
   /// Asks listeners (the canvas) to repaint: background work elsewhere
   /// has something newer to show.
@@ -158,9 +182,15 @@ class MaskJobCache extends ChangeNotifier {
         if (identical(_waiting[req.key], req)) _waiting.remove(req.key);
         if (result != null) {
           _done[req.key] = result;
-          while (_done.length > _maxEntries) {
+          var pixels = 0;
+          for (final d in _done.values) {
+            pixels += _pixelsOf(d);
+          }
+          while (_done.length > _maxEntries ||
+              (pixels > _maxPixels && _done.length > 1)) {
             final k = _done.keys.first;
             final evicted = _done.remove(k)!;
+            pixels -= _pixelsOf(evicted);
             _release(evicted);
           }
           final prev = _latest[req.slot];
