@@ -920,5 +920,11 @@
   "shapeBurst": "Explosión de forma",
   "shapeBurstHint": "El degradado cruza el trazo siguiendo sus curvas (bordes metálicos)",
   "useGlobalLight": "Usar luz global",
-  "useGlobalLightHint": "Una luz para todo el diseño: moverla aquí la mueve en todos los efectos"
+  "useGlobalLightHint": "Una luz para todo el diseño: moverla aquí la mueve en todos los efectos",
+  "bgSideTop": "Arriba",
+  "bgSideBottom": "Abajo",
+  "bgSideLeft": "Izquierda",
+  "bgSideRight": "Derecha",
+  "bgSidesHint": "Desliza a la derecha para ampliar un lado y a la izquierda para reducirlo, hasta una sola palabra",
+  "fontOwnWeight": "Del tipo"
 }

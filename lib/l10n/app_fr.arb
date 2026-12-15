@@ -920,5 +920,11 @@
   "shapeBurst": "Éclat de forme",
   "shapeBurstHint": "Le dégradé traverse le contour en suivant ses courbes (bords métalliques)",
   "useGlobalLight": "Utiliser l’éclairage global",
-  "useGlobalLightHint": "Un éclairage pour tout le design : le déplacer ici le déplace partout"
+  "useGlobalLightHint": "Un éclairage pour tout le design : le déplacer ici le déplace partout",
+  "bgSideTop": "Haut",
+  "bgSideBottom": "Bas",
+  "bgSideLeft": "Gauche",
+  "bgSideRight": "Droite",
+  "bgSidesHint": "Glissez à droite pour agrandir un côté, à gauche pour le réduire — jusqu’à un seul mot",
+  "fontOwnWeight": "Celle de la police"
 }

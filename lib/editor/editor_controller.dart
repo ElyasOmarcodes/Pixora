@@ -312,6 +312,8 @@ class EditorController extends ChangeNotifier {
       ),
       text: text,
       fontFamily: fontFamily ?? 'Vazirmatn',
+      // The font's own weight: no synthetic bold until the user asks.
+      fontWeight: 0,
       fontSize: (_unit * 0.09).roundToDouble(),
       fill: color == null ? null : PixFill.color(color),
     );

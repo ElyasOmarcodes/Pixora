@@ -920,5 +920,11 @@
   "shapeBurst": "Şekil patlaması",
   "shapeBurstHint": "Gradyan konturu boyunca kıvrımları izler (metal kenarlar)",
   "useGlobalLight": "Genel ışığı kullan",
-  "useGlobalLightHint": "Tüm tasarım için tek ışık: burada değiştirmek tüm efektlerde değiştirir"
+  "useGlobalLightHint": "Tüm tasarım için tek ışık: burada değiştirmek tüm efektlerde değiştirir",
+  "bgSideTop": "Üst",
+  "bgSideBottom": "Alt",
+  "bgSideLeft": "Sol",
+  "bgSideRight": "Sağ",
+  "bgSidesHint": "Bir kenarı büyütmek için sağa, küçültmek için sola kaydırın — tek kelimeye kadar",
+  "fontOwnWeight": "Yazı tipinin"
 }

@@ -56,8 +56,7 @@ class TextStylePanel extends StatelessWidget {
                 l.bold,
                 layer.fontWeight >= 700,
                 () => edit(
-                  (t) =>
-                      t.copyWith(fontWeight: t.fontWeight >= 700 ? 400 : 700),
+                  (t) => t.copyWith(fontWeight: t.fontWeight >= 700 ? 0 : 700),
                 ),
               ),
               toggle(
@@ -106,9 +105,12 @@ class TextStylePanel extends StatelessWidget {
         PixSlider(
           label: l.weight,
           value: layer.fontWeight.toDouble(),
-          min: 100,
+          min: 0,
           max: 900,
-          format: (v) => ((v / 100).round() * 100).toString(),
+          defaultValue: 0,
+          // 0: the font exactly as designed (no synthetic bold).
+          format: (v) =>
+              v < 50 ? l.fontOwnWeight : ((v / 100).round() * 100).toString(),
           onChanged: (v) => edit(
             (t) => t.copyWith(fontWeight: (v / 100).round() * 100),
             live: true,
@@ -185,6 +187,9 @@ class TextBackgroundPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final bg = layer.background;
+    // How far a side can pull in: across the whole text.
+    final laid = TextLayoutCache.instance.fill(layer);
+    final textBox = Size(laid.width, laid.height);
     void edit(TextLayer Function(TextLayer t) f, {bool live = false}) =>
         _edit(editor, f, live: live);
     void commit([_]) => editor.commit('text');
@@ -225,26 +230,56 @@ class TextBackgroundPanel extends StatelessWidget {
               }
             },
           ),
-          PixSlider(
-            label: l.paddingH,
-            value: layer.bgPadX,
-            min: 0,
-            max: 2,
-            defaultValue: 0.3,
-            format: (v) => '${(v * 100).round()}%',
-            onChanged: (v) => edit((t) => t.copyWith(bgPadX: v), live: true),
-            onChangeEnd: commit,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            child: Text(
+              l.bgSidesHint,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
-          PixSlider(
-            label: l.paddingV,
-            value: layer.bgPadY,
-            min: 0,
-            max: 2,
-            defaultValue: 0.15,
-            format: (v) => '${(v * 100).round()}%',
-            onChanged: (v) => edit((t) => t.copyWith(bgPadY: v), live: true),
-            onChangeEnd: commit,
-          ),
+          // Each side from the text's edge, in % of the font size: past 0
+          // it grows, below 0 it pulls in, as far as the text's middle.
+          for (final (label, value, inward, set)
+              in <
+                (String, double, double, TextLayer Function(TextLayer, double))
+              >[
+                (
+                  l.bgSideTop,
+                  layer.bgTopSide,
+                  textBox.height,
+                  (t, v) => t.copyWith(bgTop: v),
+                ),
+                (
+                  l.bgSideBottom,
+                  layer.bgBottomSide,
+                  textBox.height,
+                  (t, v) => t.copyWith(bgBottom: v),
+                ),
+                (
+                  l.bgSideLeft,
+                  layer.bgLeftSide,
+                  textBox.width,
+                  (t, v) => t.copyWith(bgLeft: v),
+                ),
+                (
+                  l.bgSideRight,
+                  layer.bgRightSide,
+                  textBox.width,
+                  (t, v) => t.copyWith(bgRight: v),
+                ),
+              ])
+            PixSlider(
+              label: label,
+              value: value.clamp(-inward / layer.fontSize, 2.0).toDouble(),
+              min: -inward / layer.fontSize,
+              max: 2,
+              defaultValue: 0.2,
+              format: (v) => '${(v * 100).round()}%',
+              onChanged: (v) => edit((t) => set(t, v), live: true),
+              onChangeEnd: commit,
+            ),
           PixSlider(
             label: l.corners,
             value: layer.bgRadius,

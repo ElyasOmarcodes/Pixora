@@ -91,6 +91,7 @@ class TextLayoutCache {
       l.bgPadX,
       l.bgPadY,
       l.bgRadius,
+      Object.hash(l.bgTop, l.bgRight, l.bgBottom, l.bgLeft),
       l.kashida,
       Object.hashAll(l.spans),
     );
@@ -453,8 +454,14 @@ class TextLayoutEntry {
       // Letters missing from the chosen font (Pashto ګ ښ ځ ډ …).
       fontFamilyFallback: const ['Vazirmatn', 'Noto Naskh Arabic'],
       fontSize: l.fontSize,
-      fontWeight: FontWeight.values[((l.fontWeight ~/ 100) - 1).clamp(0, 8)],
-      fontVariations: [FontVariation('wght', l.fontWeight.toDouble())],
+      // Weight 0: the font file as designed — no synthetic bold, no
+      // variable-font axis forced.
+      fontWeight: l.fontWeight <= 0
+          ? FontWeight.w400
+          : FontWeight.values[((l.fontWeight ~/ 100) - 1).clamp(0, 8)],
+      fontVariations: l.fontWeight <= 0
+          ? null
+          : [FontVariation('wght', l.fontWeight.toDouble())],
       fontStyle: l.italic ? FontStyle.italic : FontStyle.normal,
       letterSpacing: l.letterSpacing,
       wordSpacing: l.wordSpacing,
@@ -546,9 +553,13 @@ class TextLayoutEntry {
     }
 
     final pad = TextLayoutCache.paddingFor(l);
+    // The box holds the background's furthest side (it is drawn centred).
     final bgPad = l.background == null
         ? Size.zero
-        : Size(l.bgPadX * l.fontSize, l.bgPadY * l.fontSize);
+        : Size(
+            math.max(0, math.max(l.bgLeftSide, l.bgRightSide)) * l.fontSize,
+            math.max(0, math.max(l.bgTopSide, l.bgBottomSide)) * l.fontSize,
+          );
 
     if (l.curve.abs() < 0.5 || fill.width <= 0) {
       final w = fill.width + 2 * math.max(pad, bgPad.width);
@@ -636,10 +647,22 @@ class TextLayoutEntry {
     final l = layer;
     final bg = l.background;
     if (bg != null) {
-      final rect = Rect.fromCenter(
+      // Each side from the text's edge (negative = inside the text).
+      final f = l.fontSize;
+      final text = Rect.fromCenter(
         center: Offset.zero,
-        width: size.width,
-        height: size.height,
+        width: fill.width,
+        height: fill.height,
+      );
+      final left = text.left - l.bgLeftSide * f;
+      final right = text.right + l.bgRightSide * f;
+      final top = text.top - l.bgTopSide * f;
+      final bottom = text.bottom + l.bgBottomSide * f;
+      final rect = Rect.fromLTRB(
+        left,
+        top,
+        math.max(left, right),
+        math.max(top, bottom),
       );
       final radius = math.min(l.bgRadius * l.fontSize, rect.shortestSide / 2);
       canvas.drawRRect(

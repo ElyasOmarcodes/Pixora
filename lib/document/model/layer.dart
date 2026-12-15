@@ -565,6 +565,10 @@ final class TextLayer extends Layer {
     this.bgPadX = 0.3,
     this.bgPadY = 0.15,
     this.bgRadius = 0.2,
+    this.bgTop,
+    this.bgRight,
+    this.bgBottom,
+    this.bgLeft,
     this.kashida = PixKashida.medium,
     List<TextSpanStyle> spans = const [],
   }) : fill = fill ?? PixFill.white,
@@ -612,6 +616,17 @@ final class TextLayer extends Layer {
   final double bgPadY;
   final double bgRadius;
 
+  /// Each side of the background on its own (null = [bgPadX] / [bgPadY]),
+  /// as fractions of the font size from the text's edge: positive grows
+  /// it outwards, negative pulls it in — down to one word in the middle
+  /// of a long paragraph.
+  final double? bgTop, bgRight, bgBottom, bgLeft;
+
+  double get bgTopSide => bgTop ?? bgPadY;
+  double get bgBottomSide => bgBottom ?? bgPadY;
+  double get bgLeftSide => bgLeft ?? bgPadX;
+  double get bgRightSide => bgRight ?? bgPadX;
+
   /// Fonts / colours for parts of the text (sorted, non-overlapping).
   final List<TextSpanStyle> spans;
 
@@ -657,6 +672,10 @@ final class TextLayer extends Layer {
     double? bgPadX,
     double? bgPadY,
     double? bgRadius,
+    double? bgTop,
+    double? bgRight,
+    double? bgBottom,
+    double? bgLeft,
     PixKashida? kashida,
     List<TextSpanStyle>? spans,
   }) => TextLayer(
@@ -682,6 +701,10 @@ final class TextLayer extends Layer {
     bgPadX: bgPadX ?? this.bgPadX,
     bgPadY: bgPadY ?? this.bgPadY,
     bgRadius: bgRadius ?? this.bgRadius,
+    bgTop: bgTop ?? this.bgTop,
+    bgRight: bgRight ?? this.bgRight,
+    bgBottom: bgBottom ?? this.bgBottom,
+    bgLeft: bgLeft ?? this.bgLeft,
     kashida: kashida ?? this.kashida,
     spans: spans ?? this.spans,
   );
@@ -711,6 +734,10 @@ final class TextLayer extends Layer {
       'bgPadX': bgPadX,
       'bgPadY': bgPadY,
       'bgRadius': bgRadius,
+      'bgTop': ?bgTop,
+      'bgRight': ?bgRight,
+      'bgBottom': ?bgBottom,
+      'bgLeft': ?bgLeft,
     },
     if (spans.isNotEmpty) 'spans': [for (final s in spans) s.toJson()],
   };
@@ -720,7 +747,11 @@ final class TextLayer extends Layer {
     text: readString(m['text']),
     fontFamily: readString(m['font'], 'Vazirmatn'),
     fontSize: readDouble(m['size'], 96).clamp(1, 4000).toDouble(),
-    fontWeight: readInt(m['weight'], 700).clamp(100, 900),
+    // 0 = the font's own weight (no synthetic bold).
+    fontWeight: () {
+      final w = readInt(m['weight'], 700).clamp(0, 900);
+      return w < 100 ? 0 : w;
+    }(),
     italic: readBool(m['italic']),
     fill: PixFill.fromJson(m['fill']),
     align: readEnum(PixTextAlign.values, m['align'], PixTextAlign.center),
@@ -741,6 +772,10 @@ final class TextLayer extends Layer {
     bgPadX: readDouble(m['bgPadX'], 0.3),
     bgPadY: readDouble(m['bgPadY'], 0.15),
     bgRadius: readDouble(m['bgRadius'], 0.2),
+    bgTop: m['bgTop'] == null ? null : readDouble(m['bgTop']),
+    bgRight: m['bgRight'] == null ? null : readDouble(m['bgRight']),
+    bgBottom: m['bgBottom'] == null ? null : readDouble(m['bgBottom']),
+    bgLeft: m['bgLeft'] == null ? null : readDouble(m['bgLeft']),
     spans: [
       for (final s in readList(m['spans']))
         if (s is Map) TextSpanStyle.fromJson(readMap(s)),
@@ -772,6 +807,10 @@ final class TextLayer extends Layer {
       other.bgPadX == bgPadX &&
       other.bgPadY == bgPadY &&
       other.bgRadius == bgRadius &&
+      other.bgTop == bgTop &&
+      other.bgRight == bgRight &&
+      other.bgBottom == bgBottom &&
+      other.bgLeft == bgLeft &&
       other.kashida == kashida &&
       listEquals(other.spans, spans);
 
@@ -800,6 +839,7 @@ final class TextLayer extends Layer {
       bgPadX,
       bgPadY,
       bgRadius,
+      Object.hash(bgTop, bgRight, bgBottom, bgLeft),
       kashida,
       Object.hashAll(spans),
     ),

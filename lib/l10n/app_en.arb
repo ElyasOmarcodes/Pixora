@@ -1039,5 +1039,11 @@
   "shapeBurst": "Shape burst",
   "shapeBurstHint": "The gradient runs across the stroke, following its curves (metal rims)",
   "useGlobalLight": "Use global light",
-  "useGlobalLightHint": "One light for the whole design: moving it here moves it in every effect that uses it"
+  "useGlobalLightHint": "One light for the whole design: moving it here moves it in every effect that uses it",
+  "bgSideTop": "Top",
+  "bgSideBottom": "Bottom",
+  "bgSideLeft": "Left",
+  "bgSideRight": "Right",
+  "bgSidesHint": "Slide right to grow a side, left to pull it in — down to a single word",
+  "fontOwnWeight": "Font’s own"
 }
