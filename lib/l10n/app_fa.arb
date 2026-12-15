@@ -951,5 +951,16 @@
   "fxNoise": "نویز",
   "selectSubject": "انتخاب سوژه",
   "refineEdge": "اصلاح لبه",
-  "systemColors": "رنگ‌های سیستم (Material You)"
+  "systemColors": "رنگ‌های سیستم (Material You)",
+  "colorModeTitle": "برای چیست؟",
+  "colorModeHint": "اسناد چاپی از CMYK استفاده می‌کنند (مانند فتوشاپ): صفحه رنگ‌ها را همان‌طور که چاپ می‌شوند نشان می‌دهد.",
+  "colorModeScreen": "صفحه نمایش (RGB)",
+  "colorModeScreenHint": "شبکه‌های اجتماعی، موبایل، وب",
+  "colorModePrintCoated": "چاپ — کاغذ گلاسه (CMYK)",
+  "colorModePrintCoatedHint": "پوستر، تابلو، مجله، بروشور (FOGRA39)",
+  "colorModePrintUncoated": "چاپ — کاغذ معمولی (CMYK)",
+  "colorModePrintUncoatedHint": "سربرگ، کتاب، کاغذ اداری (FOGRA29)",
+  "outOfGamut": "این رنگ همان‌طور که دیده می‌شود چاپ نمی‌شود (چپ: صفحه، راست: چاپ)",
+  "usePrintable": "رنگ قابل چاپ",
+  "colorModeMenu": "حالت رنگ (صفحه / چاپ)"
 }

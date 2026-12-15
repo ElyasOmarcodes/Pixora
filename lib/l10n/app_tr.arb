@@ -951,5 +951,16 @@
   "fxNoise": "Gürültü",
   "selectSubject": "Özneyi seç",
   "refineEdge": "Kenarı iyileştir",
-  "systemColors": "Sistem renkleri (Material You)"
+  "systemColors": "Sistem renkleri (Material You)",
+  "colorModeTitle": "Ne için?",
+  "colorModeHint": "Baskı belgeleri CMYK kullanır (Photoshop gibi): ekran renkleri basılacakları gibi gösterir.",
+  "colorModeScreen": "Ekran (RGB)",
+  "colorModeScreenHint": "Sosyal medya, telefon, web",
+  "colorModePrintCoated": "Baskı — kuşe kağıt (CMYK)",
+  "colorModePrintCoatedHint": "Afiş, dergi, broşür (FOGRA39)",
+  "colorModePrintUncoated": "Baskı — kuşe olmayan kağıt (CMYK)",
+  "colorModePrintUncoatedHint": "Antetli kağıt, kitaplar (FOGRA29)",
+  "outOfGamut": "Bu renk göründüğü gibi basılamaz (sol: ekran, sağ: baskı)",
+  "usePrintable": "Basılabilir",
+  "colorModeMenu": "Renk modu (ekran / baskı)"
 }

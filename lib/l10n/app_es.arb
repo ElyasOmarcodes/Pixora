@@ -951,5 +951,16 @@
   "fxNoise": "Ruido",
   "selectSubject": "Seleccionar sujeto",
   "refineEdge": "Perfeccionar borde",
-  "systemColors": "Colores del sistema (Material You)"
+  "systemColors": "Colores del sistema (Material You)",
+  "colorModeTitle": "¿Para qué es?",
+  "colorModeHint": "Los documentos para imprenta usan CMYK (como Photoshop): la pantalla muestra los colores tal como se imprimirán.",
+  "colorModeScreen": "Pantalla (RGB)",
+  "colorModeScreenHint": "Redes sociales, móviles, web",
+  "colorModePrintCoated": "Imprenta — papel estucado (CMYK)",
+  "colorModePrintCoatedHint": "Carteles, revistas, folletos (FOGRA39)",
+  "colorModePrintUncoated": "Imprenta — papel no estucado (CMYK)",
+  "colorModePrintUncoatedHint": "Papel carta, libros (FOGRA29)",
+  "outOfGamut": "Este color no se imprime como se ve (izq.: pantalla, der.: impresión)",
+  "usePrintable": "Usar imprimible",
+  "colorModeMenu": "Modo de color (pantalla / impresión)"
 }

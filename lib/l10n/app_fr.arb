@@ -951,5 +951,16 @@
   "fxNoise": "Bruit",
   "selectSubject": "Sélectionner le sujet",
   "refineEdge": "Affiner le contour",
-  "systemColors": "Couleurs du système (Material You)"
+  "systemColors": "Couleurs du système (Material You)",
+  "colorModeTitle": "À quoi sert-il ?",
+  "colorModeHint": "Les documents d’impression utilisent le CMJN (comme Photoshop) : l’écran montre les couleurs telles qu’elles seront imprimées.",
+  "colorModeScreen": "Écran (RVB)",
+  "colorModeScreenHint": "Réseaux sociaux, téléphones, web",
+  "colorModePrintCoated": "Impression — papier couché (CMJN)",
+  "colorModePrintCoatedHint": "Affiches, magazines, brochures (FOGRA39)",
+  "colorModePrintUncoated": "Impression — papier non couché (CMJN)",
+  "colorModePrintUncoatedHint": "Papier à en-tête, livres (FOGRA29)",
+  "outOfGamut": "Cette couleur ne s’imprime pas telle quelle (gauche : écran, droite : impression)",
+  "usePrintable": "Imprimable",
+  "colorModeMenu": "Mode colorimétrique (écran / impression)"
 }

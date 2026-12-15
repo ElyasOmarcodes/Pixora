@@ -951,5 +951,16 @@
   "fxNoise": "شور",
   "selectSubject": "موضوع منتخب کریں",
   "refineEdge": "کنارے بہتر کریں",
-  "systemColors": "سسٹم کے رنگ (Material You)"
+  "systemColors": "سسٹم کے رنگ (Material You)",
+  "colorModeTitle": "یہ کس لیے ہے؟",
+  "colorModeHint": "پرنٹ دستاویزات CMYK استعمال کرتی ہیں (فوٹوشاپ کی طرح): اسکرین رنگ ویسے دکھاتی ہے جیسے چھپیں گے۔",
+  "colorModeScreen": "اسکرین (RGB)",
+  "colorModeScreenHint": "سوشل میڈیا، موبائل، ویب",
+  "colorModePrintCoated": "پرنٹ — چمکدار کاغذ (CMYK)",
+  "colorModePrintCoatedHint": "پوسٹر، بورڈ، رسالے (FOGRA39)",
+  "colorModePrintUncoated": "پرنٹ — سادہ کاغذ (CMYK)",
+  "colorModePrintUncoatedHint": "لیٹر ہیڈ، کتابیں (FOGRA29)",
+  "outOfGamut": "یہ رنگ ویسا نہیں چھپے گا جیسا دکھتا ہے (بائیں: اسکرین، دائیں: پرنٹ)",
+  "usePrintable": "پرنٹ کے قابل",
+  "colorModeMenu": "رنگ موڈ (اسکرین / پرنٹ)"
 }

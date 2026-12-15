@@ -951,5 +951,16 @@
   "fxNoise": "شور",
   "selectSubject": "اصلي موضوع وټاکه",
   "refineEdge": "څنډې ښه کړه",
-  "systemColors": "د سیسټم رنګونه (Material You)"
+  "systemColors": "د سیسټم رنګونه (Material You)",
+  "colorModeTitle": "دا د څه لپاره دی؟",
+  "colorModeHint": "د چاپ سندونه CMYK کاروي (لکه فوټوشاپ): سکرین رنګونه هماغسې ښيي لکه چې چاپ کیږي، او خروجي فایلونه ریښتیني رنګي ارزښتونه لري.",
+  "colorModeScreen": "سکرین (RGB)",
+  "colorModeScreenHint": "ټولنیزې رسنۍ، موبایل، ویب",
+  "colorModePrintCoated": "چاپ — ځلانده کاغذ (CMYK)",
+  "colorModePrintCoatedHint": "پوسټرونه، تابلو ګانې، مجلې، بروشرونه (FOGRA39)",
+  "colorModePrintUncoated": "چاپ — عادي کاغذ (CMYK)",
+  "colorModePrintUncoatedHint": "لیک پاڼې، کتابونه، دفتري کاغذ (FOGRA29)",
+  "outOfGamut": "دا رنګ هماغسې نه چاپیږي لکه چې ښکاري (کیڼ: سکرین، ښي: چاپ)",
+  "usePrintable": "چاپي رنګ وکاروه",
+  "colorModeMenu": "د رنګ حالت (سکرین / چاپ)"
 }

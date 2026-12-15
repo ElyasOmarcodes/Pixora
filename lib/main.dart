@@ -8,6 +8,7 @@ import 'core/fonts/font_catalog.dart';
 import 'core/patterns/pattern_library.dart';
 import 'core/platform/platform_services.dart';
 import 'core/settings/app_settings.dart';
+import 'core/colors/print_profile.dart';
 import 'document/render/blend_shader.dart';
 import 'editor/actions/action_registry.dart';
 import 'projects/project_repository.dart';
@@ -22,6 +23,7 @@ Future<void> main(List<String> args) async {
 
   // The blend-mode shader loads alongside the settings (a few ms).
   final shader = BlendShader.load();
+  final proofShader = PrintProfile.loadShader();
   final platform = PlatformServices.create();
   final settings = await AppSettings.load();
   final store = await platform.openProjectStore(
@@ -35,6 +37,7 @@ Future<void> main(List<String> args) async {
   PatternLibrary.instance.load().ignore();
 
   await shader;
+  await proofShader;
 
   final services = AppServices(
     settings: settings,

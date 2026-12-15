@@ -12,7 +12,9 @@ import '../../document/model/document.dart';
 import '../../document/model/fill.dart';
 import '../../document/model/layer.dart';
 import '../../document/model/layer_transform.dart';
+import '../../core/colors/print_profile.dart';
 import '../../l10n/app_localizations.dart';
+import 'widgets/color_mode_sheet.dart';
 import '../../projects/canvas_presets.dart';
 import '../../projects/project_store.dart';
 import '../../ui/widgets/pixora_logo.dart';
@@ -113,20 +115,25 @@ class _HomePageState extends State<HomePage> {
     _editorOpen = false;
   }
 
-  void _createBlank(
+  Future<void> _createBlank(
     double w,
     double h, {
     PixFill? background,
     bool transparent = false,
     double dpi = 72,
-  }) {
+  }) async {
     final l = AppLocalizations.of(context);
+    // Screen (RGB) or print (CMYK), as Photoshop asks: print documents
+    // show and export colours as the press will print them.
+    final mode = await showColorModeSheet(context, printLikely: dpi >= 150);
+    if (mode == false || !mounted) return;
     final doc = PixDocument(
       name: l.untitled,
       width: w,
       height: h,
       background: transparent ? null : (background ?? PixFill.white),
       dpi: dpi,
+      print: mode is PrintPaper ? mode.id : null,
     );
     unawaited(_openEditor(StoredProject(doc, const {})));
   }
@@ -174,7 +181,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _custom() async {
     final result = await showNewCanvasDialog(context);
     if (result == null) return;
-    _createBlank(
+    await _createBlank(
       result.width,
       result.height,
       transparent: result.transparent,
@@ -274,8 +281,9 @@ class _HomePageState extends State<HomePage> {
                         preset: p,
                         compact: compact,
                         label: presetLabel(l, p.id),
-                        onTap: () =>
-                            _createBlank(p.width, p.height, dpi: p.dpi),
+                        onTap: () => unawaited(
+                          _createBlank(p.width, p.height, dpi: p.dpi),
+                        ),
                       ),
                     CustomSizeCard(
                       label: l.customSize,

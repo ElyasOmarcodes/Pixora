@@ -28,6 +28,7 @@ class PixDocument {
     this.exportName,
     this.lightAngle = 120,
     this.lightAltitude = 30,
+    this.print,
   }) : id = id ?? newId('doc'),
        layers = List.unmodifiable(layers),
        backgroundEffects = List.unmodifiable(backgroundEffects),
@@ -69,6 +70,14 @@ class PixDocument {
   final double lightAngle;
   final double lightAltitude;
 
+  /// Print documents (Photoshop's CMYK mode): the paper's profile id
+  /// (`coated` / `uncoated`); null = a screen (RGB) document. Print
+  /// documents show their colours as they will print and export real
+  /// CMYK.
+  final String? print;
+
+  bool get isPrint => print != null;
+
   /// The file name (without extension) exports get now.
   String get exportFileName {
     final n = exportName;
@@ -108,6 +117,8 @@ class PixDocument {
     bool clearExportName = false,
     double? lightAngle,
     double? lightAltitude,
+    String? print,
+    bool screen = false,
   }) => PixDocument(
     id: id,
     name: name ?? this.name,
@@ -121,6 +132,7 @@ class PixDocument {
     exportName: clearExportName ? null : (exportName ?? this.exportName),
     lightAngle: lightAngle ?? this.lightAngle,
     lightAltitude: lightAltitude ?? this.lightAltitude,
+    print: screen ? null : (print ?? this.print),
   );
 
   // ---------------------------------------------------------------- queries
@@ -300,6 +312,7 @@ class PixDocument {
     if (exportName != null) 'exportName': exportName,
     if (lightAngle != 120) 'lightAngle': lightAngle,
     if (lightAltitude != 30) 'lightAltitude': lightAltitude,
+    'print': ?print,
   };
 
   static PixDocument fromJson(Json m) => PixDocument(
@@ -323,6 +336,7 @@ class PixDocument {
     exportName: m['exportName'] is String ? m['exportName'] as String : null,
     lightAngle: readDouble(m['lightAngle'], 120),
     lightAltitude: readDouble(m['lightAltitude'], 30).clamp(0, 90).toDouble(),
+    print: m['print'] is String ? m['print'] as String : null,
   );
 
   @override
@@ -338,6 +352,7 @@ class PixDocument {
       other.exportName == exportName &&
       other.lightAngle == lightAngle &&
       other.lightAltitude == lightAltitude &&
+      other.print == print &&
       listEquals(other.backgroundEffects, backgroundEffects) &&
       listEquals(other.layers, layers);
 

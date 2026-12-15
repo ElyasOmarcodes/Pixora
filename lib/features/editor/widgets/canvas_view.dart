@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/colors/print_profile.dart';
+
 import '../../../app/theme/app_theme.dart';
 import '../../../document/render/document_renderer.dart';
 import '../../../document/render/text_layout.dart';
@@ -850,7 +852,7 @@ class _DocumentPainter extends CustomPainter {
     required this.pasteboard,
     required this.pattern,
     required this.pasteboardLayers,
-  }) : super(repaint: editor);
+  }) : super(repaint: Listenable.merge([editor, PrintProfile.loaded]));
 
   final double devicePixelRatio;
   final Color pasteboard;
@@ -893,16 +895,46 @@ class _DocumentPainter extends CustomPainter {
       paintCheckerboard(canvas, screenRect, checkerA, checkerB, cell: 10);
     }
 
+    final pic = picture.pictureAt(
+      scale * devicePixelRatio,
+      pasteboard: pasteboardLayers,
+    );
+    // A print document shows its colours as they will print (Photoshop's
+    // soft proof): the visible canvas through the paper's profile.
+    final paper = PrintPaper.of(doc.print);
+    final profile = paper == null ? null : PrintProfile.get(paper);
+    final area = profile == null || pasteboardLayers
+        ? null
+        : screenRect.intersect(view);
+    if (profile != null && area != null && !area.isEmpty) {
+      final dpr = devicePixelRatio;
+      final w = (area.width * dpr).ceil(), h = (area.height * dpr).ceil();
+      final rec = ui.PictureRecorder();
+      Canvas(rec)
+        ..scale(dpr)
+        ..translate(-area.left, -area.top)
+        ..translate(offset.dx, offset.dy)
+        ..scale(scale)
+        ..drawPicture(pic);
+      final recorded = rec.endRecording();
+      final img = recorded.toImageSync(w, h);
+      recorded.dispose();
+      final proofed = profile.proofImage(img);
+      canvas.drawImageRect(
+        proofed ?? img,
+        Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+        Rect.fromLTWH(area.left, area.top, w / dpr, h / dpr),
+        Paint()..filterQuality = FilterQuality.low,
+      );
+      proofed?.dispose();
+      img.dispose();
+      return;
+    }
     canvas
       ..save()
       ..translate(offset.dx, offset.dy)
       ..scale(scale)
-      ..drawPicture(
-        picture.pictureAt(
-          scale * devicePixelRatio,
-          pasteboard: pasteboardLayers,
-        ),
-      )
+      ..drawPicture(pic)
       ..restore();
   }
 

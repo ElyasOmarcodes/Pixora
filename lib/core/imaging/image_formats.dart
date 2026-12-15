@@ -10,6 +10,7 @@ import 'package:image/image.dart' as img;
 import 'package:xml/xml.dart';
 
 import '../../document/render/svg_path.dart';
+import '../colors/print_profile.dart';
 
 /// Picture formats Pixora reads and writes beyond what the platform's own
 /// decoder handles.
@@ -248,13 +249,20 @@ abstract final class ImageFormats {
     required double dpi,
     bool cmyk = false,
     String title = 'Pixora',
-  }) => compute(_pdf, (rgba, w, h, dpi, cmyk, title));
+    Uint8List? cmykTable,
+  }) => compute(_pdf, (rgba, w, h, dpi, cmyk, title, cmykTable));
 
-  static Uint8List _pdf((Uint8List, int, int, double, bool, String) job) {
-    final (rgba, w, h, dpi, cmyk, title) = job;
+  static Uint8List _pdf(
+    (Uint8List, int, int, double, bool, String, Uint8List?) job,
+  ) {
+    final (rgba, w, h, dpi, cmyk, title, table) = job;
     final comps = cmyk ? 4 : 3;
-    final raw = Uint8List(w * h * comps);
-    for (var i = 0, o = 0; i < w * h; i++) {
+    // CMYK through the print profile's table when given (real ink values
+    // for the paper), else a plain conversion.
+    final raw = cmyk && table != null
+        ? PrintProfile.cmykPixels(table, rgba, w * h)
+        : Uint8List(w * h * comps);
+    for (var i = 0, o = 0; i < w * h && !(cmyk && table != null); i++) {
       final a = rgba[i * 4 + 3] / 255;
       // On white.
       final r = rgba[i * 4] / 255 * a + (1 - a);

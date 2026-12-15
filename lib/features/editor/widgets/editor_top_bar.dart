@@ -16,6 +16,7 @@ class TopBarActions {
     required this.save,
     required this.exportImage,
     required this.resizeCanvas,
+    required this.colorMode,
     required this.exportProject,
     required this.editLayer,
     required this.deleteSelection,
@@ -35,6 +36,9 @@ class TopBarActions {
   final VoidCallback save;
   final VoidCallback exportImage;
   final VoidCallback resizeCanvas;
+
+  /// Screen (RGB) or print (CMYK) — Photoshop's Image ▸ Mode.
+  final VoidCallback colorMode;
   final VoidCallback exportProject;
 }
 
@@ -45,6 +49,7 @@ enum _More {
   gridSettings,
   snapSettings,
   canvasSize,
+  colorMode,
   exportProject,
 }
 
@@ -252,6 +257,7 @@ class EditorTopBar extends StatelessWidget {
           _More.gridSettings => _openPanel(ToolPanel.grid),
           _More.snapSettings => _openPanel(ToolPanel.snap),
           _More.canvasSize => actions.resizeCanvas(),
+          _More.colorMode => actions.colorMode(),
           _More.exportProject => actions.exportProject(),
         },
         itemBuilder: (_) => [
@@ -297,6 +303,13 @@ class EditorTopBar extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.aspect_ratio_rounded),
               title: Text(l.canvasSize),
+            ),
+          ),
+          PopupMenuItem(
+            value: _More.colorMode,
+            child: ListTile(
+              leading: const Icon(Icons.print_rounded),
+              title: Text(l.colorModeMenu),
             ),
           ),
           PopupMenuItem(

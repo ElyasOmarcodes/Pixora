@@ -1087,5 +1087,16 @@
   "fxNoise": "Noise",
   "selectSubject": "Select subject",
   "refineEdge": "Refine edge",
-  "systemColors": "System colours (Material You)"
+  "systemColors": "System colours (Material You)",
+  "colorModeTitle": "What is it for?",
+  "colorModeHint": "Print documents use CMYK (like Photoshop): the screen shows colours as they will print, and exports carry real ink values.",
+  "colorModeScreen": "Screen (RGB)",
+  "colorModeScreenHint": "Social media, phones, web",
+  "colorModePrintCoated": "Print — coated paper (CMYK)",
+  "colorModePrintCoatedHint": "Posters, boards, magazines, brochures (FOGRA39)",
+  "colorModePrintUncoated": "Print — uncoated paper (CMYK)",
+  "colorModePrintUncoatedHint": "Letterheads, books, office paper (FOGRA29)",
+  "outOfGamut": "This colour can’t be printed as it looks (left: screen, right: print)",
+  "usePrintable": "Use printable",
+  "colorModeMenu": "Colour mode (screen / print)"
 }

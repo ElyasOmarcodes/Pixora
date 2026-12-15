@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
+import '../../core/colors/print_profile.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../app/theme/app_theme.dart';
@@ -249,7 +252,7 @@ Future<Color?> showPixColorPicker(
   );
 }
 
-enum _Model { rgb, hsv, hsl }
+enum _Model { cmyk, rgb, hsv, hsl }
 
 class _PickerSheet extends StatefulWidget {
   const _PickerSheet({required this.initial, this.onLive});
@@ -265,9 +268,15 @@ class _PickerSheetState extends State<_PickerSheet> {
   late final TextEditingController _hex = TextEditingController(
     text: hexOf(widget.initial),
   );
-  _Model _model = _Model.rgb;
+  // Print documents pick in ink (CMYK), as Photoshop does in CMYK mode.
+  late _Model _model = PrintProfile.active != null ? _Model.cmyk : _Model.rgb;
 
-  void _set(HSVColor hsv, {bool updateHex = true}) {
+  /// The ink values being edited (kept, so dragging one slider doesn't
+  /// nudge the others through the round trip to RGB).
+  (double, double, double, double)? _ink;
+
+  void _set(HSVColor hsv, {bool updateHex = true, bool keepInk = false}) {
+    if (!keepInk) _ink = null;
     setState(() => _hsv = hsv);
     if (updateHex) _hex.text = hexOf(hsv.toColor());
     widget.onLive?.call(hsv.toColor());
@@ -295,8 +304,58 @@ class _PickerSheetState extends State<_PickerSheet> {
     final pix = PixColors.of(context);
     final color = _hsv.toColor();
 
+    final profile = PrintProfile.active;
     Widget sliders() {
       switch (_model) {
+        case _Model.cmyk:
+          final p = profile;
+          if (p == null) return const SizedBox.shrink();
+          final ink = _ink ?? p.toCmyk(color);
+          void setInk(double c, double m, double y, double k) {
+            _ink = (c, m, y, k);
+            _set(
+              HSVColor.fromColor(p.fromCmyk(c, m, y, k)).withAlpha(_hsv.alpha),
+              keepInk: true,
+            );
+          }
+
+          String pct(double v) => '${(v * 100).round()}%';
+          return Column(
+            children: [
+              PixSlider(
+                label: 'C',
+                value: ink.$1,
+                min: 0,
+                max: 1,
+                format: pct,
+                onChanged: (v) => setInk(v, ink.$2, ink.$3, ink.$4),
+              ),
+              PixSlider(
+                label: 'M',
+                value: ink.$2,
+                min: 0,
+                max: 1,
+                format: pct,
+                onChanged: (v) => setInk(ink.$1, v, ink.$3, ink.$4),
+              ),
+              PixSlider(
+                label: 'Y',
+                value: ink.$3,
+                min: 0,
+                max: 1,
+                format: pct,
+                onChanged: (v) => setInk(ink.$1, ink.$2, v, ink.$4),
+              ),
+              PixSlider(
+                label: 'K',
+                value: ink.$4,
+                min: 0,
+                max: 1,
+                format: pct,
+                onChanged: (v) => setInk(ink.$1, ink.$2, ink.$3, v),
+              ),
+            ],
+          );
         case _Model.rgb:
           final r = (color.r * 255).round(),
               g = (color.g * 255).round(),
@@ -535,15 +594,27 @@ class _PickerSheetState extends State<_PickerSheet> {
             SegmentedButton<_Model>(
               showSelectedIcon: false,
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: const [
-                ButtonSegment(value: _Model.rgb, label: Text('RGB')),
-                ButtonSegment(value: _Model.hsv, label: Text('HSB')),
-                ButtonSegment(value: _Model.hsl, label: Text('HSL')),
+              segments: [
+                if (profile != null)
+                  const ButtonSegment(value: _Model.cmyk, label: Text('CMYK')),
+                const ButtonSegment(value: _Model.rgb, label: Text('RGB')),
+                const ButtonSegment(value: _Model.hsv, label: Text('HSB')),
+                const ButtonSegment(value: _Model.hsl, label: Text('HSL')),
               ],
               selected: {_model},
               onSelectionChanged: (s) => setState(() => _model = s.first),
             ),
             const SizedBox(height: 4),
+            // Photoshop's gamut warning: this colour can't be printed as
+            // it looks; one tap moves it to the closest printable colour.
+            if (profile != null && profile.outOfGamut(color))
+              _GamutWarning(
+                screen: color,
+                print: profile.proof(color),
+                label: l.outOfGamut,
+                fix: l.usePrintable,
+                onFix: () => _setColor(profile.proof(color)),
+              ),
             sliders(),
             PixSlider(
               label: l.opacity,
@@ -1011,6 +1082,53 @@ class _AlphaBar extends StatelessWidget {
               gradient: LinearGradient(colors: [c.withValues(alpha: 0), c]),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shows that a colour falls outside what the press can print: the colour
+/// on screen, as it will print, and a button to use the printable one.
+class _GamutWarning extends StatelessWidget {
+  const _GamutWarning({
+    required this.screen,
+    required this.print,
+    required this.label,
+    required this.fix,
+    required this.onFix,
+  });
+  final Color screen, print;
+  final String label, fix;
+  final VoidCallback onFix;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: scheme.onErrorContainer),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onErrorContainer,
+              ),
+            ),
+          ),
+          SizedBox(width: 22, height: 30, child: ColoredBox(color: screen)),
+          SizedBox(width: 22, height: 30, child: ColoredBox(color: print)),
+          const SizedBox(width: 6),
+          TextButton(onPressed: onFix, child: Text(fix)),
         ],
       ),
     );

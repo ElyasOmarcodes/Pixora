@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/colors/print_profile.dart';
+import '../home/widgets/color_mode_sheet.dart';
 import '../../app/app_scope.dart';
 import '../../app/theme/app_theme.dart';
 import '../../document/model/document.dart';
@@ -270,6 +272,9 @@ class _EditorPageState extends State<EditorPage> {
       ..assets.addAll(widget.project.assets)
       ..addListener(_onEditorChanged);
     _ui.addListener(_syncPen);
+    PrintProfile.activePaper.value = PrintPaper.of(
+      widget.project.document.print,
+    );
     // The colour pickers' eyedropper samples the current design.
     Eyedropper.capture = () =>
         _editor.renderer.renderImage(_editor.document, maxSide: 1600);
@@ -290,6 +295,7 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void dispose() {
     Eyedropper.capture = null;
+    PrintProfile.activePaper.value = null;
     _saveTimer?.cancel();
     _editor.removeListener(_onEditorChanged);
     _ui.removeListener(_syncPen);
@@ -307,6 +313,8 @@ class _EditorPageState extends State<EditorPage> {
   bool get _dirty => _editor.revision != _savedRevision;
 
   void _onEditorChanged() {
+    // Colour pickers work in ink for print documents.
+    PrintProfile.activePaper.value = PrintPaper.of(_editor.document.print);
     if (_editor.selectedId != _lastSelection) {
       _lastSelection = _editor.selectedId;
       final p = _ui.panel;
@@ -509,6 +517,20 @@ class _EditorPageState extends State<EditorPage> {
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l.imageOpenFailed)));
     }
+  }
+
+  Future<void> _changeColorMode() async {
+    final mode = await showColorModeSheet(
+      context,
+      printLikely: _editor.document.isPrint,
+    );
+    if (mode == false || !mounted) return;
+    _editor.apply(
+      'color_mode',
+      (d) => mode is PrintPaper
+          ? d.copyWith(print: mode.id)
+          : d.copyWith(screen: true),
+    );
   }
 
   Future<void> _resizeCanvas() async {
@@ -945,6 +967,7 @@ class _EditorPageState extends State<EditorPage> {
     save: _openSaveSheet,
     exportImage: () => unawaited(showExportSheet(context, _editor)),
     resizeCanvas: () => unawaited(_resizeCanvas()),
+    colorMode: () => unawaited(_changeColorMode()),
     exportProject: () => unawaited(_exportProject()),
     editLayer: _editSelected,
     deleteSelection: () =>

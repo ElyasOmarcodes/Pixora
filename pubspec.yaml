@@ -39,9 +39,11 @@ flutter:
     - shaders/blend.frag
     - shaders/lut.frag
     - shaders/arith.frag
+    - shaders/cmyk_proof.frag
   assets:
     - assets/icons/
     - assets/images/
+    - assets/color/
   fonts:
     - family: Vazirmatn
       fonts:

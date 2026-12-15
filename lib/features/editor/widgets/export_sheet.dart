@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 
+import '../../../core/colors/print_profile.dart';
 import '../../../ui/widgets/pix_slider.dart';
 
 import 'package:flutter/services.dart';
@@ -46,8 +47,26 @@ Future<Uint8List> encodeDocument(
   PlatformServices? platform,
 }) async {
   final renderer = editor.renderer;
+  // Print documents: pictures carry the colours as they will print (what
+  // the canvas shows); PDFs real CMYK from the paper's profile.
+  final paper = PrintPaper.of(doc.print);
+  final profile = paper == null ? null : await PrintProfile.load(paper);
+  Future<ui.Image> render({Color? matte}) async {
+    final img = await renderer.renderImage(
+      doc,
+      width: width,
+      height: height,
+      matte: matte,
+    );
+    if (profile == null || format == 'pdf') return img;
+    final proofed = profile.proofImage(img);
+    if (proofed == null) return img;
+    img.dispose();
+    return proofed;
+  }
+
   if (format == 'png') {
-    final image = await renderer.renderImage(doc, width: width, height: height);
+    final image = await render();
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     return data!.buffer.asUint8List();
@@ -57,12 +76,7 @@ Future<Uint8List> encodeDocument(
     return Uint8List.fromList(utf8.encode(svg));
   }
   final opaque = format == 'jpg' || format == 'pdf';
-  final image = await renderer.renderImage(
-    doc,
-    width: width,
-    height: height,
-    matte: opaque ? const Color(0xFFFFFFFF) : null,
-  );
+  final image = await render(matte: opaque ? const Color(0xFFFFFFFF) : null);
   // The system's encoder where there is one (Android, browsers): encoding
   // big pictures in Dart took long and, at high sizes, ran out of memory.
   if (format == 'webp' || format == 'jpg') {
@@ -98,6 +112,7 @@ Future<Uint8List> encodeDocument(
         dpi: doc.dpi * w / doc.width,
         cmyk: cmyk,
         title: doc.name,
+        cmykTable: profile?.rgbToCmykTable,
       );
     default:
       return ImageFormats.encodeRaster(
@@ -163,7 +178,8 @@ class _ExportSheetState extends State<_ExportSheet> {
       : 'png';
   late int _quality = _services.settings.exportQuality;
   bool _lossless = true;
-  bool _cmyk = false;
+  // Print documents export real CMYK by default.
+  late bool _cmyk = _doc.isPrint;
   late final _customName = TextEditingController(
     text: _isCustomName ? _doc.exportName! : _doc.name,
   );

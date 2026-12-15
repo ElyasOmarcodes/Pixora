@@ -951,5 +951,16 @@
   "fxNoise": "تشويش",
   "selectSubject": "تحديد الموضوع",
   "refineEdge": "تحسين الحافة",
-  "systemColors": "ألوان النظام (Material You)"
+  "systemColors": "ألوان النظام (Material You)",
+  "colorModeTitle": "لأي غرض؟",
+  "colorModeHint": "مستندات الطباعة تستخدم CMYK (مثل فوتوشوب): تعرض الشاشة الألوان كما ستُطبع.",
+  "colorModeScreen": "الشاشة (RGB)",
+  "colorModeScreenHint": "التواصل الاجتماعي، الهاتف، الويب",
+  "colorModePrintCoated": "طباعة — ورق مطلي (CMYK)",
+  "colorModePrintCoatedHint": "ملصقات، لوحات، مجلات (FOGRA39)",
+  "colorModePrintUncoated": "طباعة — ورق غير مطلي (CMYK)",
+  "colorModePrintUncoatedHint": "أوراق رسمية، كتب (FOGRA29)",
+  "outOfGamut": "لا يُطبع هذا اللون كما يظهر (يسار: الشاشة، يمين: الطباعة)",
+  "usePrintable": "استخدم القابل للطباعة",
+  "colorModeMenu": "وضع اللون (شاشة / طباعة)"
 }
