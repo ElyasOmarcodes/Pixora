@@ -193,6 +193,10 @@ class _PsdParser {
               final dir = data.u8();
               psd.guides.add((dir == 0, pos));
             }
+          case 1037: // Global light angle
+            psd.globalAngle = data.i32().toDouble();
+          case 1049: // Global altitude
+            psd.globalAltitude = data.i32().toDouble();
           case 1039:
             psd.iccProfile = Uint8List.fromList(data.take(data.remaining));
         }
@@ -332,9 +336,8 @@ class _PsdParser {
         }
         s.offset = math.min(start + c.length, s.end);
       }
-      if (opt.layerPixels &&
-          !layer.isGroup &&
-          layer.section != PsdSection.divider) {
+      // Groups have no pixels but may have a mask.
+      if (opt.layerPixels && layer.section != PsdSection.divider) {
         try {
           _decodeLayer(layer, channels, realMask);
         } on Object catch (e) {
@@ -732,7 +735,9 @@ class _PsdParser {
     }
     final warp = desc.obj('warp');
     final style = warp?.enumValue('warpStyle');
-    p.hasWarp = (style != null && style != 'warpNone') || desc.has('quiltWarp');
+    p.hasWarp =
+        (style != null && style != 'warpNone' && !_identityWarp(warp!)) ||
+        desc.has('quiltWarp');
     final na = desc.list('nonAffineTransform');
     if (na != null && na.length == 8 && corners.length == 8) {
       for (var i = 0; i < 8; i++) {
@@ -745,6 +750,26 @@ class _PsdParser {
     final fx = desc.obj('filterFX');
     p.hasFilters = (fx?.list('filterFXList')?.isNotEmpty ?? false);
     l.placed = p;
+  }
+
+  /// A custom warp whose mesh was never moved.
+  static bool _identityWarp(PsdDescriptor warp) {
+    if (warp.enumValue('warpStyle') != 'warpCustom') return false;
+    final raw = warp.obj('customEnvelopeWarp')?.raw('meshPoints');
+    if (raw == null) return true;
+    final pts = readObjectArray(raw);
+    final hs = pts['Hrzn'], vs = pts['Vrtc'];
+    final b = warp.obj('bounds');
+    if (hs == null || vs == null || hs.length != 16 || vs.length != 16) {
+      return true;
+    }
+    final l = b?.number('Left') ?? 0, t = b?.number('Top ') ?? 0;
+    final w = (b?.number('Rght') ?? 1) - l, h = (b?.number('Btom') ?? 1) - t;
+    for (var i = 0; i < 16; i++) {
+      final ex = l + w * (i % 4) / 3, ey = t + h * (i ~/ 4) / 3;
+      if ((hs[i] - ex).abs() > 0.01 || (vs[i] - ey).abs() > 0.01) return false;
+    }
+    return true;
   }
 
   void _readPlLd(PsdLayer l, PsdReader d) {

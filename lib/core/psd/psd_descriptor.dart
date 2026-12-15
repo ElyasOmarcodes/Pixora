@@ -334,3 +334,27 @@ void _writeValue(PsdWriter w, PsdItem item) {
       throw PsdFormatException('cannot write descriptor type ${item.type}');
   }
 }
+
+/// Decodes an `ObAr` value (kept raw by [readDescriptor]): Photoshop's
+/// "rational point" arrays such as a custom warp's `meshPoints`, as
+/// `{'Hrzn': [...], 'Vrtc': [...]}`.
+Map<String, List<double>> readObjectArray(Uint8List raw) {
+  final r = PsdReader(raw);
+  final out = <String, List<double>>{};
+  try {
+    r.i32(); // version 16
+    r.unicode();
+    _idOrString(r);
+    final n = r.i32();
+    for (var i = 0; i < n; i++) {
+      final key = _idOrString(r);
+      r.sig(); // UnFl
+      r.sig(); // #Pxl
+      final count = r.i32();
+      out[key] = [for (var j = 0; j < count; j++) r.f64()];
+    }
+  } on PsdFormatException {
+    // Truncated: keep what was read.
+  }
+  return out;
+}

@@ -46,6 +46,10 @@ class PsdFile {
 
   double dpi = 72;
 
+  /// Global light for layer styles (resources 1037 / 1049), degrees.
+  double globalAngle = 120;
+  double globalAltitude = 30;
+
   /// Guides: `(vertical, position in px)`.
   final List<(bool, double)> guides = [];
   Uint8List? iccProfile;
