@@ -1084,5 +1084,7 @@
   "fxWrapAround": "Wrap around",
   "fxBlocks": "Blocks",
   "fxScanlines": "Scanlines",
-  "fxNoise": "Noise"
+  "fxNoise": "Noise",
+  "selectSubject": "Select subject",
+  "refineEdge": "Refine edge"
 }

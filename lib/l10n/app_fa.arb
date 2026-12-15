@@ -948,5 +948,7 @@
   "fxWrapAround": "برگشت از سمت دیگر",
   "fxBlocks": "بلوک‌ها",
   "fxScanlines": "خطوط اسکن",
-  "fxNoise": "نویز"
+  "fxNoise": "نویز",
+  "selectSubject": "انتخاب سوژه",
+  "refineEdge": "اصلاح لبه"
 }

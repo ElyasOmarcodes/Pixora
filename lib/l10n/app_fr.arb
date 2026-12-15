@@ -948,5 +948,7 @@
   "fxWrapAround": "Bouclage",
   "fxBlocks": "Blocs",
   "fxScanlines": "Lignes de balayage",
-  "fxNoise": "Bruit"
+  "fxNoise": "Bruit",
+  "selectSubject": "Sélectionner le sujet",
+  "refineEdge": "Affiner le contour"
 }

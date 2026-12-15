@@ -13,8 +13,19 @@ enum SelectionMode { replace, add, subtract, intersect }
 /// fast to edit. Every operation returns a new value; selections are
 /// immutable so undo is just a list of them.
 class PixelSelection {
-  PixelSelection(this.width, this.height, this.scale, this.data)
+  PixelSelection(this.width, this.height, this.scale, this.data, {this.vector})
     : assert(data.length == width * height);
+
+  /// The exact outline (document space) when the selection was made only
+  /// from shapes — marquee, ellipse, lasso, pen — and their combinations.
+  /// Cuts and masks use it instead of the grid, so their edges stay
+  /// smooth at any zoom (as in Photoshop). Null once pixel-based work
+  /// (magic wand, colour range, feather…) is involved.
+  final Path? vector;
+
+  /// This selection with an exact outline.
+  PixelSelection withVector(Path? v) =>
+      PixelSelection(width, height, scale, data, vector: v);
 
   /// An empty selection sized for a [docWidth] × [docHeight] canvas.
   factory PixelSelection.empty(double docWidth, double docHeight) {
@@ -25,7 +36,7 @@ class PixelSelection {
   }
 
   /// Longest grid side. Keeps pixel operations interactive on phones.
-  static const int maxSide = 1600;
+  static const int maxSide = 2400;
 
   /// Grid cells per document pixel for a canvas of that size.
   static double gridScale(double docWidth, double docHeight) =>
@@ -110,18 +121,49 @@ class PixelSelection {
           out[i] = (a[i] * b[i] + 127) ~/ 255;
         }
     }
-    return _with(out);
+    final va = vector, vb = next.vector;
+    return _with(out).withVector(
+      va == null || vb == null
+          ? null
+          : switch (mode) {
+              SelectionMode.replace => vb,
+              SelectionMode.add => Path.combine(PathOperation.union, va, vb),
+              SelectionMode.subtract => Path.combine(
+                PathOperation.difference,
+                va,
+                vb,
+              ),
+              SelectionMode.intersect => Path.combine(
+                PathOperation.intersect,
+                va,
+                vb,
+              ),
+            },
+    );
   }
 
+  /// The grid's document rectangle.
+  Rect get _docRect => Rect.fromLTWH(0, 0, width / scale, height / scale);
+
   PixelSelection all() =>
-      _with(Uint8List(data.length)..fillRange(0, data.length, 255));
+      _with(Uint8List(data.length)..fillRange(0, data.length, 255))
+          .withVector(Path()..addRect(_docRect));
 
   PixelSelection inverted() {
     final out = Uint8List(data.length);
     for (var i = 0; i < out.length; i++) {
       out[i] = 255 - data[i];
     }
-    return _with(out);
+    final v = vector;
+    return _with(out).withVector(
+      v == null
+          ? null
+          : Path.combine(
+              PathOperation.difference,
+              Path()..addRect(_docRect),
+              v,
+            ),
+    );
   }
 
   /// Converts a document-pixel distance to grid cells (at least 1).
@@ -243,33 +285,77 @@ class PixelSelection {
     return _with(out);
   }
 
-  /// Photoshop's Color Range: cells close to [color] are selected, fading
-  /// out as the difference approaches [fuzziness] (0..255).
+  /// Photoshop's Color Range: cells whose colour looks close to [color]
+  /// are selected, fading out smoothly as the difference approaches
+  /// [fuzziness] (0..255). Closeness is judged like the eye does — the
+  /// perceptual difference in CIE Lab (ΔE) — so dark and saturated
+  /// colours select as evenly as light ones.
   PixelSelection colorRange(Uint8List rgba, Color color, {int fuzziness = 40}) {
     final out = Uint8List(data.length);
-    final r0 = (color.r * 255).round(), g0 = (color.g * 255).round();
-    final b0 = (color.b * 255).round();
-    final f = math.max(1, fuzziness);
+    final (l0, a0, b0) = _lab(
+      (color.r * 255).round(),
+      (color.g * 255).round(),
+      (color.b * 255).round(),
+    );
+    // Fuzziness 0..255 → ΔE 0..~100 (Photoshop's 0..200 scale halved).
+    final f = math.max(0.6, fuzziness * 0.42);
+    final full = f * 0.35;
     for (var i = 0; i < out.length; i++) {
       final j = i * 4;
       final a = rgba[j + 3];
       if (a == 0) continue;
-      final d = math.max(
-        (rgba[j] - r0).abs(),
-        math.max((rgba[j + 1] - g0).abs(), (rgba[j + 2] - b0).abs()),
-      );
+      final (l, aa, bb) = _lab(rgba[j], rgba[j + 1], rgba[j + 2]);
+      final dl = l - l0, da = aa - a0, db = bb - b0;
+      final d = math.sqrt(dl * dl + da * da + db * db);
       double v;
-      if (d <= f / 2) {
+      if (d <= full) {
         v = 1;
       } else if (d >= f) {
         v = 0;
       } else {
-        v = 1 - (d - f / 2) / (f / 2);
+        final t = 1 - (d - full) / (f - full);
+        v = t * t * (3 - 2 * t);
       }
       out[i] = (v * a).round();
     }
     return _with(out);
   }
+
+  /// sRGB 0..255 → CIE L*a*b* (D65), with lookup tables for speed.
+  static (double, double, double) _lab(int r, int g, int b) {
+    final lin = _linear;
+    final lr = lin[r], lg = lin[g], lb = lin[b];
+    final x = (0.4124 * lr + 0.3576 * lg + 0.1805 * lb) / 0.95047;
+    final y = 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+    final z = (0.0193 * lr + 0.1192 * lg + 0.9505 * lb) / 1.08883;
+    final fx = _f(x), fy = _f(y), fz = _f(z);
+    return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz));
+  }
+
+  static double _f(double t) {
+    final i = (t.clamp(0.0, 1.0) * 4095).round();
+    return _cbrt[i];
+  }
+
+  static final Float64List _linear = Float64List.fromList([
+    for (var i = 0; i < 256; i++)
+      () {
+        final c = i / 255;
+        return c <= 0.04045
+            ? c / 12.92
+            : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+      }(),
+  ]);
+
+  static final Float64List _cbrt = Float64List.fromList([
+    for (var i = 0; i < 4096; i++)
+      () {
+        final t = i / 4095;
+        return t > 0.008856
+            ? math.pow(t, 1 / 3).toDouble()
+            : 7.787 * t + 16 / 116;
+      }(),
+  ]);
 
   /// Selects by brightness: full inside [from]..[to] (0..1 luminance),
   /// fading over [softness] on both sides. Shadows ≈ 0..0.3,

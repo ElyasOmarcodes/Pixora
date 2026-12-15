@@ -149,6 +149,15 @@ abstract class PlatformServices {
     bool lossless = false,
   }) async => null;
 
+  /// Select Subject with the system's on-device model (Android: Google
+  /// ML Kit): a confidence byte per pixel of the [width] × [height] RGBA
+  /// picture, or null where there is none (or it is still downloading).
+  Future<Uint8List?> segmentSubject(
+    Uint8List rgba,
+    int width,
+    int height,
+  ) async => null;
+
   /// Lets the user choose where to save a file (save dialog / document
   /// picker / download).
   Future<SaveOutcome> saveFileAs(

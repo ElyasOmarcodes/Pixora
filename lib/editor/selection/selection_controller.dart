@@ -8,6 +8,11 @@ import '../../document/model/document.dart';
 import '../editor_controller.dart';
 import 'pixel_selection.dart';
 
+import 'dart:math' as math;
+
+import '../../core/platform/platform_services.dart';
+import 'subject_select.dart';
+
 /// The canvas tools of the Select menu.
 enum SelectToolKind {
   rectangle,
@@ -316,7 +321,8 @@ class SelectionController extends ChangeNotifier {
         );
         img.dispose();
         if (data == null) return;
-        combine(g.fromAlpha(data.buffer.asUint8List()));
+        // Keeps the exact outline too (smooth cuts at any zoom).
+        combine(g.fromAlpha(data.buffer.asUint8List()).withVector(docPath));
         return;
       });
 
@@ -444,6 +450,43 @@ class SelectionController extends ChangeNotifier {
 
   /// Photoshop's Ctrl+click on a layer thumbnail: the layer's pixels
   /// (alpha) become the selection.
+  /// Photoshop's Select Subject: the main subject of the picture, from
+  /// the phone's own model where there is one (Android: Google ML Kit),
+  /// else from colour models of subject and background; its edge then
+  /// follows the picture (Refine Edge).
+  Future<void> subject(EditorController editor, PlatformServices platform) =>
+      _run(() async {
+        final px = await sample(editor);
+        if (px == null) return;
+        final g = grid(editor.document);
+        final w = g.width, h = g.height;
+        final Uint8List mask =
+            await platform.segmentSubject(px, w, h) ??
+            await compute(_guess, (px, w, h));
+        final r = math.max(2, (math.max(w, h) * 0.004).round());
+        final refined = await compute(_refine, (mask, px, w, h, r));
+        combine(PixelSelection(w, h, g.scale, refined));
+      });
+
+  /// Refine Edge on the current selection: its edge follows the picture's
+  /// own edges (hair, fur, soft outlines) within [radius] document pixels.
+  Future<void> refineEdge(EditorController editor, double radius) =>
+      _run(() async {
+        final c = _current;
+        if (c == null) return;
+        final px = await sample(editor);
+        if (px == null || px.length != c.data.length * 4) return;
+        final r = math.max(1, (radius * c.scale).round());
+        final out = await compute(_refine, (c.data, px, c.width, c.height, r));
+        set(PixelSelection(c.width, c.height, c.scale, out));
+      });
+
+  static Uint8List _guess((Uint8List, int, int) job) =>
+      SubjectSelect.guessSubject(job.$1, job.$2, job.$3);
+
+  static Uint8List _refine((Uint8List, Uint8List, int, int, int) job) =>
+      SubjectSelect.refineEdges(job.$1, job.$2, job.$3, job.$4, radius: job.$5);
+
   Future<void> layerPixels(EditorController editor, String layerId) =>
       _run(() async {
         final doc = editor.document;

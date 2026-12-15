@@ -948,5 +948,7 @@
   "fxWrapAround": "Sarmala",
   "fxBlocks": "Bloklar",
   "fxScanlines": "Tarama çizgileri",
-  "fxNoise": "Gürültü"
+  "fxNoise": "Gürültü",
+  "selectSubject": "Özneyi seç",
+  "refineEdge": "Kenarı iyileştir"
 }

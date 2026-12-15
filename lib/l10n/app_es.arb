@@ -948,5 +948,7 @@
   "fxWrapAround": "Envolver",
   "fxBlocks": "Bloques",
   "fxScanlines": "Líneas de escaneo",
-  "fxNoise": "Ruido"
+  "fxNoise": "Ruido",
+  "selectSubject": "Seleccionar sujeto",
+  "refineEdge": "Perfeccionar borde"
 }

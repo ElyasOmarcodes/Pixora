@@ -8,6 +8,11 @@ import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import com.google.android.gms.common.moduleinstall.ModuleInstall
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 
@@ -67,7 +72,68 @@ class MainActivity : FlutterActivity() {
                     }
                 }.start()
             }
+        // Select Subject: Google's on-device subject segmentation (ML Kit,
+        // from Play services) → a confidence mask, one byte per pixel.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pixora/subject")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "segment") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val rgba = call.argument<ByteArray>("rgba")
+                val width = call.argument<Int>("width") ?: 0
+                val height = call.argument<Int>("height") ?: 0
+                if (rgba == null || width <= 0 || height <= 0 || rgba.size < width * height * 4) {
+                    result.error("segment", "bad arguments", null)
+                    return@setMethodCallHandler
+                }
+                segmentSubject(rgba, width, height, result)
+            }
         handleIntent(intent)
+    }
+
+    private fun segmentSubject(rgba: ByteArray, width: Int, height: Int, result: MethodChannel.Result) {
+        val bitmap = try {
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+                it.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
+            }
+        } catch (e: Throwable) {
+            result.error("segment", e.toString(), null)
+            return
+        }
+        val segmenter = SubjectSegmentation.getClient(
+            SubjectSegmenterOptions.Builder().enableForegroundConfidenceMask().build(),
+        )
+        segmenter.process(InputImage.fromBitmap(bitmap, 0))
+            .addOnSuccessListener { r ->
+                val mask = r.foregroundConfidenceMask
+                if (mask == null) {
+                    result.error("segment", "no mask", null)
+                } else {
+                    mask.rewind()
+                    val n = width * height
+                    val out = ByteArray(n)
+                    for (i in 0 until minOf(n, mask.remaining())) {
+                        val v = (mask.get() * 255f + 0.5f).toInt()
+                        out[i] = v.coerceIn(0, 255).toByte()
+                    }
+                    result.success(out)
+                }
+                bitmap.recycle()
+                segmenter.close()
+            }
+            .addOnFailureListener { e ->
+                // Usually the model isn't on the phone yet: ask Play
+                // services for it, so the next try works.
+                try {
+                    ModuleInstall.getClient(this).installModules(
+                        ModuleInstallRequest.newBuilder().addApi(segmenter).build(),
+                    )
+                } catch (_: Throwable) {
+                }
+                result.error("unavailable", e.toString(), null)
+                bitmap.recycle()
+            }
     }
 
     @Suppress("DEPRECATION")

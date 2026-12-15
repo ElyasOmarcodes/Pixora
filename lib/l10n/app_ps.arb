@@ -948,5 +948,7 @@
   "fxWrapAround": "له بلې خوا راګرځېدل",
   "fxBlocks": "بلاکونه",
   "fxScanlines": "د سکرین کرښې",
-  "fxNoise": "شور"
+  "fxNoise": "شور",
+  "selectSubject": "اصلي موضوع وټاکه",
+  "refineEdge": "څنډې ښه کړه"
 }

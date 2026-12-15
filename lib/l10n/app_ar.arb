@@ -948,5 +948,7 @@
   "fxWrapAround": "الالتفاف",
   "fxBlocks": "كتل",
   "fxScanlines": "خطوط المسح",
-  "fxNoise": "تشويش"
+  "fxNoise": "تشويش",
+  "selectSubject": "تحديد الموضوع",
+  "refineEdge": "تحسين الحافة"
 }

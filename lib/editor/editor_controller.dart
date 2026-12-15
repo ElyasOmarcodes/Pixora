@@ -1625,6 +1625,34 @@ class EditorController extends ChangeNotifier {
     return done.future;
   }
 
+  /// Draws [sel] onto [c] (document space) with [paint]: its exact outline
+  /// when it has one, else the coverage grid [img] (smoothly scaled).
+  static void _drawSelection(
+    Canvas c,
+    PixelSelection sel,
+    Image? img,
+    Rect docBounds,
+    Paint paint,
+  ) {
+    final v = sel.vector;
+    if (v != null) {
+      c.drawPath(
+        v,
+        paint
+          ..isAntiAlias = true
+          ..color = const Color(0xFFFFFFFF),
+      );
+      return;
+    }
+    if (img == null) return;
+    c.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      docBounds,
+      paint..filterQuality = FilterQuality.medium,
+    );
+  }
+
   static Future<Uint8List> _png(Picture picture, int w, int h) async {
     final img = await picture.toImage(w, h);
     picture.dispose();
@@ -1655,12 +1683,19 @@ class EditorController extends ChangeNotifier {
   }) async {
     final lr = layerLocalRect(l);
     if (lr.isEmpty || !lr.isFinite) return null;
-    final k = math.min(1.0, 2048 / math.max(lr.width, lr.height));
+    // At the layer's own detail: a photo keeps its full resolution (up to
+    // 4096 px), so a cut edge is as fine as the picture when zoomed in.
+    final t = l.props.transform;
+    final native = l is RasterLayer
+        ? 1.0
+        : math.max(1.0, math.max(t.scaleX.abs(), t.scaleY.abs()));
+    final k = math.min(native, 4096 / math.max(lr.width, lr.height));
     final w = math.max(1, (lr.width * k).ceil());
     final h = math.max(1, (lr.height * k).ceil());
     final inv = _invert3(l.props.transform.homography);
     if (inv == null) return null;
-    final img = await _selectionImage(sel);
+    final vector = sel.vector;
+    final img = vector == null ? await _selectionImage(sel) : null;
     final recorder = PictureRecorder();
     final c = Canvas(recorder)
       ..scale(w / lr.width, h / lr.height)
@@ -1675,17 +1710,29 @@ class EditorController extends ChangeNotifier {
           0, 0, 1, 0, //
           inv[2], inv[5], 0, inv[8], //
         ]),
-      )
-      ..drawImageRect(
-        img,
+      );
+    final blend = reveal ? BlendMode.dstOut : BlendMode.srcOver;
+    if (vector != null) {
+      // The exact outline, anti-aliased at the mask's own resolution.
+      c.drawPath(
+        vector,
+        Paint()
+          ..isAntiAlias = true
+          ..color = const Color(0xFFFFFFFF)
+          ..blendMode = blend,
+      );
+    } else {
+      c.drawImageRect(
+        img!,
         Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
         _document.bounds,
         Paint()
           ..filterQuality = FilterQuality.medium
-          ..blendMode = reveal ? BlendMode.dstOut : BlendMode.srcOver,
-      )
-      ..restore();
-    img.dispose();
+          ..blendMode = blend,
+      );
+    }
+    c.restore();
+    img?.dispose();
     final png = await _png(recorder.endRecording(), w, h);
     final assetId = assets.add(png);
     await assets.decode(assetId);
@@ -1758,8 +1805,16 @@ class EditorController extends ChangeNotifier {
       src = src.copyWith(clearBackground: true, layers: [source]);
     }
     await assets.decodeAll(src.referencedAssets);
-    final img = await _selectionImage(sel);
-    final k = math.min(1.0, 8192 / math.max(b.width, b.height));
+    final img = sel.vector == null ? await _selectionImage(sel) : null;
+    // A photo is copied at its own resolution, not the canvas's.
+    final st = source?.props.transform;
+    final native = source is RasterLayer && st != null
+        ? 1 / math.max(1e-3, math.min(st.scaleX.abs(), st.scaleY.abs()))
+        : 1.0;
+    final k = math.min(
+      math.max(1.0, native),
+      8192 / math.max(b.width, b.height),
+    );
     final w = math.max(1, (b.width * k).round());
     final h = math.max(1, (b.height * k).round());
     final recorder = PictureRecorder();
@@ -1767,18 +1822,20 @@ class EditorController extends ChangeNotifier {
       ..scale(k)
       ..translate(-b.left, -b.top)
       ..saveLayer(b, Paint());
-    renderer.paint(c, src);
-    c
-      ..drawImageRect(
-        img,
-        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-        _document.bounds,
-        Paint()
-          ..filterQuality = FilterQuality.medium
-          ..blendMode = BlendMode.dstIn,
-      )
-      ..restore();
-    img.dispose();
+    DocumentRenderer(
+      assets,
+      effects: renderer.effects,
+      pixelScale: k,
+    ).paint(c, src);
+    _drawSelection(
+      c,
+      sel,
+      img,
+      _document.bounds,
+      Paint()..blendMode = BlendMode.dstIn,
+    );
+    c.restore();
+    img?.dispose();
     final png = await _png(recorder.endRecording(), w, h);
     final raster = _rasterFrom(
       (png, b),
@@ -1825,7 +1882,7 @@ class EditorController extends ChangeNotifier {
       src = src.copyWith(clearBackground: true, layers: [l]);
     }
     await assets.decodeAll(src.referencedAssets);
-    final img = await _selectionImage(sel);
+    final img = sel.vector == null ? await _selectionImage(sel) : null;
     final k = math.min(1.0, 2048 / math.max(b.width, b.height));
     final w = math.max(1, (b.width * k).round());
     final h = math.max(1, (b.height * k).round());
@@ -1835,17 +1892,15 @@ class EditorController extends ChangeNotifier {
       ..translate(-b.left, -b.top)
       ..saveLayer(b, Paint());
     renderer.paint(c, src);
-    c
-      ..drawImageRect(
-        img,
-        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-        _document.bounds,
-        Paint()
-          ..filterQuality = FilterQuality.medium
-          ..blendMode = BlendMode.dstIn,
-      )
-      ..restore();
-    img.dispose();
+    _drawSelection(
+      c,
+      sel,
+      img,
+      _document.bounds,
+      Paint()..blendMode = BlendMode.dstIn,
+    );
+    c.restore();
+    img?.dispose();
     return _png(recorder.endRecording(), w, h);
   }
 
@@ -1865,23 +1920,22 @@ class EditorController extends ChangeNotifier {
   }) async {
     final b = _selectionRect(sel);
     if (b == null) return null;
-    final img = await _selectionImage(sel);
+    final img = sel.vector == null ? await _selectionImage(sel) : null;
     final k = math.min(1.0, 8192 / math.max(b.width, b.height));
     final w = math.max(1, (b.width * k).round());
     final h = math.max(1, (b.height * k).round());
     final recorder = PictureRecorder();
-    Canvas(recorder)
+    final c = Canvas(recorder)
       ..scale(k)
-      ..translate(-b.left, -b.top)
-      ..drawImageRect(
-        img,
-        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-        _document.bounds,
-        Paint()
-          ..filterQuality = FilterQuality.medium
-          ..colorFilter = ColorFilter.mode(color, BlendMode.srcIn),
-      );
-    img.dispose();
+      ..translate(-b.left, -b.top);
+    _drawSelection(
+      c,
+      sel,
+      img,
+      _document.bounds,
+      Paint()..colorFilter = ColorFilter.mode(color, BlendMode.srcIn),
+    );
+    img?.dispose();
     final png = await _png(recorder.endRecording(), w, h);
     final raster = _rasterFrom(
       (png, b),

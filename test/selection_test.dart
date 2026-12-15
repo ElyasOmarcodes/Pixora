@@ -42,7 +42,7 @@ void main() {
   test('empty grid scales big canvases down', () {
     final s = PixelSelection.empty(4000, 2000);
     expect(s.width, PixelSelection.maxSide);
-    expect(s.height, 800);
+    expect(s.height, PixelSelection.maxSide ~/ 2);
     expect(s.isEmpty, isTrue);
     expect(PixelSelection.empty(800, 600).scale, 1);
   });

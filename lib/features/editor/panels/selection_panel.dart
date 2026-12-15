@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../app/app_scope.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../document/model/layer.dart';
 import '../../../document/render/document_renderer.dart';
@@ -299,6 +300,25 @@ class SelectionPanel extends StatelessWidget {
                   icon: Icons.flip_rounded,
                   label: l.invert,
                   onTap: () => sel.invert(editor.document),
+                ),
+                PanelTile(
+                  icon: Icons.person_search_rounded,
+                  label: l.selectSubject,
+                  onTap: () =>
+                      sel.subject(editor, AppScope.of(context).platform),
+                ),
+                PanelTile(
+                  icon: Icons.auto_fix_high_rounded,
+                  label: l.refineEdge,
+                  onTap: has
+                      ? () => _amount(
+                          context,
+                          title: l.refineEdge,
+                          initial: 8,
+                          max: 60,
+                          apply: (v) => sel.refineEdge(editor, v),
+                        )
+                      : null,
                 ),
                 PanelTile(
                   icon: Icons.layers_rounded,

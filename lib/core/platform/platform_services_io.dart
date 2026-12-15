@@ -319,6 +319,27 @@ class IoPlatformServices extends PlatformServices {
     }
   }
 
+  static const _subject = MethodChannel('pixora/subject');
+
+  @override
+  Future<Uint8List?> segmentSubject(
+    Uint8List rgba,
+    int width,
+    int height,
+  ) async {
+    if (!info.isAndroid) return null;
+    try {
+      return await _subject.invokeMethod<Uint8List>('segment', {
+        'rgba': rgba,
+        'width': width,
+        'height': height,
+      });
+    } catch (e) {
+      debugPrint('Pixora: subject segmentation unavailable: $e');
+      return null;
+    }
+  }
+
   Future<File> _unique(Directory dir, String fileName) async {
     final dot = fileName.lastIndexOf('.');
     final base = dot > 0 ? fileName.substring(0, dot) : fileName;

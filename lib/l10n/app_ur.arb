@@ -948,5 +948,7 @@
   "fxWrapAround": "دوسری طرف سے واپس",
   "fxBlocks": "بلاکس",
   "fxScanlines": "اسکین لائنز",
-  "fxNoise": "شور"
+  "fxNoise": "شور",
+  "selectSubject": "موضوع منتخب کریں",
+  "refineEdge": "کنارے بہتر کریں"
 }
