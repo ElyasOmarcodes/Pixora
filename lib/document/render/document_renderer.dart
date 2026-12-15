@@ -28,6 +28,7 @@ import 'glow_engine.dart';
 import 'extrude_engine.dart';
 import 'layer_cache.dart';
 import 'shape_paths.dart';
+import 'stroke_engine.dart';
 import 'text_layout.dart';
 import 'vector_paths.dart';
 
@@ -694,8 +695,7 @@ class DocumentRenderer {
     // shapes, icons and flat text; otherwise grown from the layer's pixels.
     final band = stroke == null || stamp == null
         ? null
-        : ((src.reach > 0 ? null : _vectorBand(layer, stroke, stamp, local)) ??
-              stamp.strokeBand(stroke, local));
+        : _bandFor(layer, stroke, stamp, local, src, shape, pixelScale);
 
     // Outer effects (shadows, glows) follow the layer and its stroke.
     void outerShape(Canvas c) {
@@ -1247,6 +1247,7 @@ class DocumentRenderer {
     required MaskCompute Function(double res) compute,
     required bool start,
     required bool now,
+    double maxSide = 1536,
   }) {
     if (box.isEmpty || !box.isFinite) return null;
     final t = layer.props.transform;
@@ -1262,7 +1263,7 @@ class DocumentRenderer {
         .pow(2, (math.log(want) / math.ln2 * 4).ceil() / 4)
         .toDouble();
     final longest = math.max(capBox.width, capBox.height);
-    res = math.min(res, 1536 / longest);
+    res = math.min(res, maxSide / longest);
     final key = (effect.type, shapeKey, computeKey, res);
     final cache = MaskJobCache.instance;
     final slot = (effect.type, layer.id, effect.id);
@@ -1366,47 +1367,160 @@ class DocumentRenderer {
   /// Computes every background style (bevels, precise glows…) [layers]
   /// need at [pixelScale] (export awaits this so nothing is missing).
   Future<void> prepareStyles(Iterable<Layer> layers, double pixelScale) async {
-    final waits = <Future<void>>[];
+    final leaves = <Layer>[];
     void walk(Iterable<Layer> list) {
       for (final l in list) {
-        if (l is GroupLayer) {
-          walk(l.children);
-          continue;
-        }
-        if (!l.props.effects.any((e) => e.enabled && _isSlowStyle(e))) {
-          continue;
-        }
-        final src = _ShapeSource.of(this, l, const {});
-        final maskAfter = l.props.maskHidesEffects && l.props.hasMask;
-        void shape(Canvas c) => maskAfter
-            ? src.draw(c)
-            : _paintMasked(c, l, const {}, null, content: src.draw);
-        final stamp = l.props.stroke?.visible ?? false
-            ? _Stamp.of(l, shape, pixelScale, extra: src.reach)
-            : null;
-        final band = stamp == null
-            ? null
-            : ((src.reach > 0
-                      ? null
-                      : _vectorBand(
-                          l,
-                          l.props.stroke!,
-                          stamp,
-                          layerLocalRect(l),
-                        )) ??
-                  stamp.strokeBand(l.props.stroke!, layerLocalRect(l)));
-        for (final job in _styleJobs(l, pixelScale, shape, band, now: true)) {
-          waits.add(MaskJobCache.instance.wait(job.key));
-        }
-        band?.dispose();
-        stamp?.dispose();
-        src.dispose();
+        l is GroupLayer ? walk(l.children) : leaves.add(l);
       }
     }
 
     walk(layers);
+    // Strokes first: other styles (Stroke Emboss…) start from their band.
+    final strokes = <Future<void>>[];
+    for (final l in leaves) {
+      final s = l.props.stroke;
+      if (s == null || !s.visible || s.bursts) continue;
+      final src = _ShapeSource.of(this, l, const {});
+      final maskAfter = l.props.maskHidesEffects && l.props.hasMask;
+      void shape(Canvas c) => maskAfter
+          ? src.draw(c)
+          : _paintMasked(c, l, const {}, null, content: src.draw);
+      if (src.reach > 0 || !_hasVectorOutline(l)) {
+        final job = _strokeJob(l, s, shape, pixelScale, now: true);
+        if (job != null) strokes.add(MaskJobCache.instance.wait(job.key));
+      }
+      src.dispose();
+    }
+    await Future.wait(strokes);
+
+    final waits = <Future<void>>[];
+    for (final l in leaves) {
+      if (!l.props.effects.any((e) => e.enabled && _isSlowStyle(e))) {
+        continue;
+      }
+      final src = _ShapeSource.of(this, l, const {});
+      final maskAfter = l.props.maskHidesEffects && l.props.hasMask;
+      void shape(Canvas c) => maskAfter
+          ? src.draw(c)
+          : _paintMasked(c, l, const {}, null, content: src.draw);
+      final stroke = l.props.stroke?.visible ?? false ? l.props.stroke : null;
+      final stamp = stroke != null
+          ? _Stamp.of(l, shape, pixelScale, extra: src.reach)
+          : null;
+      final band = stamp == null
+          ? null
+          : _bandFor(
+              l,
+              stroke!,
+              stamp,
+              layerLocalRect(l),
+              src,
+              shape,
+              pixelScale,
+              now: true,
+            );
+      for (final job in _styleJobs(l, pixelScale, shape, band, now: true)) {
+        waits.add(MaskJobCache.instance.wait(job.key));
+      }
+      band?.dispose();
+      stamp?.dispose();
+      src.dispose();
+    }
     await Future.wait(waits);
   }
+
+  /// The stroke as a coloured band: exact vector outlines for shapes,
+  /// icons and flat text; otherwise from the distance to the layer's
+  /// pixels, computed in the background (a quick, light version shows
+  /// meanwhile — rebuilding a full-size band every frame froze the app
+  /// on photos and on layers with blur or warp).
+  _Stamp _bandFor(
+    Layer layer,
+    LayerStroke stroke,
+    _Stamp stamp,
+    Rect local,
+    _ShapeSource src,
+    void Function(Canvas) shape,
+    double pixelScale, {
+    bool now = false,
+  }) {
+    if (src.reach <= 0) {
+      final vector = _vectorBand(layer, stroke, stamp, local);
+      if (vector != null) return vector;
+    }
+    if (stroke.bursts) return stamp.strokeBand(stroke, local);
+    final job = _strokeJob(layer, stroke, shape, pixelScale, now: now);
+    final r = job?.result;
+    if (r == null) return stamp.strokeBand(stroke, local, quick: true);
+    final mask = r.masks.first;
+    final res = mask.width / r.rect.width;
+    return _Stamp._make(r.rect, res, (c) {
+      c
+        ..saveLayer(r.rect, Paint())
+        ..drawImageRect(
+          mask,
+          Rect.fromLTWH(0, 0, mask.width.toDouble(), mask.height.toDouble()),
+          r.rect,
+          Paint()..filterQuality = FilterQuality.medium,
+        )
+        ..drawRect(
+          r.rect,
+          stroke.fill.applyTo(Paint(), local.inflate(stroke.outside))
+            ..blendMode = BlendMode.srcIn,
+        )
+        ..restore();
+    });
+  }
+
+  static final _strokeEffect = LayerEffect(id: '__stroke__', type: 'stroke');
+
+  /// The background job computing [layer]'s stroke band (see [_bandFor]).
+  _StyleJob? _strokeJob(
+    Layer layer,
+    LayerStroke stroke,
+    void Function(Canvas) shape,
+    double pixelScale, {
+    bool now = false,
+    bool start = true,
+  }) {
+    final local = layerLocalRect(layer);
+    final box = local.inflate(stroke.outside + _reachOf(this, layer) + 4);
+    return _job(
+      layer: layer,
+      effect: _strokeEffect,
+      box: box,
+      capBox: box,
+      pixelScale: pixelScale,
+      shapeKey: _bevelShape(layer, false),
+      computeKey: ('stroke', stroke.outside, stroke.inside),
+      draw: shape,
+      compute: (res) => StrokeEngine.job(stroke.outside, stroke.inside, res),
+      start: start,
+      now: now,
+      maxSide: 3072,
+    );
+  }
+
+  /// How far [layer]'s pixel filters (blur, warp…) spread its pixels.
+  static double _reachOf(DocumentRenderer r, Layer layer) {
+    final filters = _ShapeSource._filters(r, layer, layerLocalRect(layer));
+    if (filters.isEmpty) return 0;
+    final space = _ShapeSource._space(layer);
+    var reach = 0.0;
+    for (final f in filters) {
+      reach += f.filter.reachIn(space);
+    }
+    return reach;
+  }
+
+  /// Whether [_vectorBand] can draw [l]'s stroke from its outline.
+  static bool _hasVectorOutline(Layer l) =>
+      !l.props.hasMask &&
+      switch (l) {
+        ShapeLayer() || IconLayer() => true,
+        TextLayer t => t.background == null && t.curve.abs() < 0.5,
+        _ => false,
+      };
 
   /// Whether [e] may need background work.
   static bool _isSlowStyle(LayerEffect e) =>
@@ -1582,6 +1696,15 @@ class DocumentRenderer {
     if (layer.props.effects.any((e) => e.enabled && _isSlowStyle(e))) {
       final jobs = _styleJobs(base, s, (_) {}, null, start: false);
       if (jobs.any((j) => !j.exact)) return null;
+    }
+    // Likewise a stroke band still computing.
+    final st = base.props.stroke;
+    if (st != null &&
+        st.visible &&
+        !st.bursts &&
+        (!_hasVectorOutline(base) || _reachOf(this, base) > 0)) {
+      final job = _strokeJob(base, st, (_) {}, s, start: false);
+      if (job != null && !job.exact) return null;
     }
     // Zoomed in past the bitmap's size limit: curved text with nothing
     // else costly is drawn directly — it keeps its own sharp bitmap of the
@@ -2899,8 +3022,9 @@ class _Stamp {
   /// width, take away the shape shrunk by the inside width, and colour
   /// the band with the stroke's fill (laid out over [layerBox] grown by
   /// the outside width).
-  _Stamp strokeBand(LayerStroke s, Rect layerBox) {
-    final res = _res;
+  _Stamp strokeBand(LayerStroke s, Rect layerBox, {bool quick = false}) {
+    // Quick: a light stand-in while the exact band computes.
+    final res = quick ? math.min(_res, 0.6 * _res) : _res;
     final outR = s.outside, inR = s.inside;
     final box = rect.inflate(outR + 2);
     // Grown and shrunk shapes as true morphology — the maximum (or
