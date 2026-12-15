@@ -238,6 +238,23 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ------------------------------------------------------------ premium
+
+  /// The activated gift code (checked again at every start).
+  String? get premiumCode => _prefs.getString('premiumCode');
+  set premiumCode(String? v) => v == null
+      ? _prefs.remove('premiumCode')
+      : _prefs.setString('premiumCode', v);
+
+  /// A random id for phones without an Android ID (web, desktop).
+  String? get installId => _prefs.getString('installId');
+  set installId(String? v) => _prefs.setString('installId', v ?? '');
+
+  /// The latest time the app has seen, so setting the clock back does
+  /// not stretch a plan.
+  int get premiumLastSeen => _prefs.getInt('premiumLastSeen') ?? 0;
+  set premiumLastSeen(int v) => _prefs.setInt('premiumLastSeen', v);
+
   static const _kRecentFonts = 'recentFonts';
   static const _kFontIndex = 'fontIndex';
 

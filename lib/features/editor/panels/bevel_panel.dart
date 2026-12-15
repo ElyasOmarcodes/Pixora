@@ -1,3 +1,6 @@
+import '../../premium/premium_page.dart';
+import '../../../core/premium/premium.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -582,11 +585,20 @@ class ContourRow extends StatelessWidget {
                   color: scheme.primary,
                 ),
               ),
-              onTap: () => showContourEditor(
-                context,
-                initial: curve ?? ContourCurve.of(value),
-                onChanged: onCurve!,
-              ),
+              onTap: () async {
+                if (!await requirePremium(
+                      context,
+                      PremiumFeature.contourEditor,
+                    ) ||
+                    !context.mounted) {
+                  return;
+                }
+                await showContourEditor(
+                  context,
+                  initial: curve ?? ContourCurve.of(value),
+                  onChanged: onCurve!,
+                );
+              },
             ),
           for (final c in ContourPreset.values)
             tile(

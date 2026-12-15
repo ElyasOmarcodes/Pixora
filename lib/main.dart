@@ -47,5 +47,8 @@ Future<void> main(List<String> args) async {
     fonts: fonts,
   );
 
+  // Premium checks its code in the background (a few ms).
+  services.premium.init().ignore();
+
   runApp(AppScope(services: services, child: const PixoraApp()));
 }

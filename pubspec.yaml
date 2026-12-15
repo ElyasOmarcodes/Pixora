@@ -7,6 +7,8 @@ environment:
   sdk: ^3.13.4
 
 dependencies:
+  pixora_license:
+    path: packages/pixora_license
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -25,6 +27,7 @@ dependencies:
   characters: ^1.4.0
   http: ^1.2.0
   dynamic_color: ^2.1.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

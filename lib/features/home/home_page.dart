@@ -1,3 +1,5 @@
+import '../premium/premium_page.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -228,6 +230,20 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     const Spacer(),
+                    // Premium: a crown, filled once active.
+                    ListenableBuilder(
+                      listenable: _services.premium,
+                      builder: (context, _) => IconButton(
+                        tooltip: l.premiumTitle,
+                        onPressed: () => unawaited(openPremium(context)),
+                        icon: Icon(
+                          _services.premium.isPremium
+                              ? Icons.workspace_premium_rounded
+                              : Icons.workspace_premium_outlined,
+                          color: const Color(0xFFE0A100),
+                        ),
+                      ),
+                    ),
                     IconButton(
                       tooltip: l.importProject,
                       onPressed: _importProject,

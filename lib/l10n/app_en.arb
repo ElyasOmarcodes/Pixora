@@ -1098,5 +1098,82 @@
   "colorModePrintUncoatedHint": "Letterheads, books, office paper (FOGRA29)",
   "outOfGamut": "This colour can’t be printed as it looks (left: screen, right: print)",
   "usePrintable": "Use printable",
-  "colorModeMenu": "Colour mode (screen / print)"
+  "colorModeMenu": "Colour mode (screen / print)",
+  "premiumTitle": "Pixora Premium",
+  "premiumTagline": "Unlock every pro tool",
+  "premiumSub": "Activated with a gift code — no payment inside the app",
+  "premiumActive": "Premium is active",
+  "premiumWhatYouGet": "What you get",
+  "premiumPlans": "Plans",
+  "premiumHowTo": "How to get it",
+  "premiumStep1": "Choose a plan above.",
+  "premiumStep2": "Send us your device code on Telegram or WhatsApp (the buttons below copy a ready message).",
+  "premiumStep3": "Pay as we agree with you.",
+  "premiumStep4": "Enter the gift code we send you — Premium opens on this phone.",
+  "sendTelegram": "Send on Telegram",
+  "sendWhatsApp": "Send on WhatsApp",
+  "haveGiftCode": "I have a gift code",
+  "premiumNote": "A code works only on the phone it was made for.",
+  "requestCopied": "Request copied — paste it in the chat",
+  "openAppFailed": "Couldn’t open the app — the request is copied",
+  "myPlan": "My plan",
+  "activatedOn": "Made on",
+  "expiresOn": "Ends on",
+  "neverExpires": "Never ends (lifetime)",
+  "daysLeft": "{n} days left",
+  "@daysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "removePremiumTitle": "Remove from this phone",
+  "removePremiumHint": "Premium stops on this phone. The same code can be entered again later.",
+  "remove": "Remove",
+  "save50": "50% off",
+  "bestValue": "Best value",
+  "perMonth": "per month",
+  "perYear": "per year · 100 a month",
+  "oneTime": "one payment, forever",
+  "priceAfn": "{price} AFN",
+  "@priceAfn": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDeviceCode": "Your device code",
+  "copied": "Copied",
+  "enterGiftCode": "Enter gift code",
+  "enterGiftCodeHint": "Paste the code (it starts with PXR1). A Pixora activation link works too.",
+  "activate": "Activate",
+  "codeMalformed": "That doesn’t look like a Pixora code — check it was copied whole.",
+  "codeInvalid": "This code isn’t valid.",
+  "codeOtherDevice": "This code was made for another phone. Send your own device code to get one.",
+  "codeExpired": "This code has ended. Ask for a new one to renew.",
+  "premiumActivated": "Premium activated",
+  "premiumFeatureTitle": "{name} is Premium",
+  "@premiumFeatureTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumFeatureHint": "Activate Premium with a gift code to use it.",
+  "seePlans": "See plans",
+  "planMonthly": "Monthly",
+  "planYearly": "Yearly",
+  "planLifetime": "Lifetime",
+  "planCustom": "Custom",
+  "premiumF3d": "3D extrusion",
+  "premiumFGlitch": "Glitch effects",
+  "premiumFDispersion": "Dispersion",
+  "premiumFSubject": "Select subject (AI)",
+  "premiumFRefine": "Refine edge",
+  "premiumFPrint": "Print documents (CMYK)",
+  "premiumFHighRes": "High-resolution export",
+  "premiumFContour": "Contour editor"
 }

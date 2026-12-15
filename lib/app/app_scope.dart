@@ -1,3 +1,5 @@
+import '../core/premium/premium.dart';
+
 import 'package:flutter/widgets.dart';
 
 import '../core/fonts/font_catalog.dart';
@@ -14,13 +16,17 @@ class AppServices {
     required this.projects,
     required this.actions,
     required this.fonts,
-  });
+    Premium? premium,
+  }) : premium = premium ?? Premium(settings);
 
   final AppSettings settings;
   final PlatformServices platform;
   final ProjectRepository projects;
   final ActionRegistry actions;
   final FontCatalog fonts;
+
+  /// Pixora Premium (gift codes).
+  final Premium premium;
 }
 
 class AppScope extends InheritedWidget {

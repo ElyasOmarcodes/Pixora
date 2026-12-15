@@ -1,3 +1,5 @@
+import '../premium/premium_page.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../ui/widgets/pix_slider.dart';
@@ -35,6 +37,42 @@ class SettingsPage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
+                // Pixora Premium: status and the way in.
+                ListenableBuilder(
+                  listenable: AppScope.of(context).premium,
+                  builder: (context, _) {
+                    final premium = AppScope.of(context).premium;
+                    final scheme = Theme.of(context).colorScheme;
+                    return Card.filled(
+                      color: scheme.primaryContainer,
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
+                        leading: const Icon(
+                          Icons.workspace_premium_rounded,
+                          color: Color(0xFFE0A100),
+                          size: 32,
+                        ),
+                        title: Text(
+                          l.premiumTitle,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          premium.isPremium
+                              ? (premium.daysLeft == null
+                                    ? l.neverExpires
+                                    : l.daysLeft(premium.daysLeft!))
+                              : l.premiumTagline,
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => openPremium(context),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
                 _Section(
                   title: l.language,
                   children: [_LanguagePicker(settings: settings)],

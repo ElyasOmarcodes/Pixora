@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/premium/premium.dart';
+import '../../premium/premium_page.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../document/effects/effect_registry.dart';
 import '../../../document/model/effect.dart';
@@ -66,7 +69,12 @@ class _EffectsPage extends StatelessWidget {
     };
   }
 
-  void _pick(BuildContext context, Layer layer, FxEntry entry) {
+  Future<void> _pick(BuildContext context, Layer layer, FxEntry entry) async {
+    final feature =
+        Premium.featureOfEffect(entry.key) ??
+        (entry.panel == ToolPanel.extrude ? PremiumFeature.extrude3d : null);
+    if (feature != null && !await requirePremium(context, feature)) return;
+    if (!context.mounted) return;
     final nav = Navigator.of(context);
     final size = layerLocalSize(layer);
     if (entry.isFilter) {
@@ -244,7 +252,8 @@ class _EffectsPage extends StatelessWidget {
                                   : _previewLayer(layer, entry.key),
                               base: layer,
                               assets: editor,
-                              onTap: () => _pick(context, layer, entry),
+                              onTap: () =>
+                                  unawaited(_pick(context, layer, entry)),
                             ),
                       ],
                     );

@@ -1,3 +1,6 @@
+import '../../premium/premium_page.dart';
+import '../../../core/premium/premium.dart';
+
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -246,7 +249,16 @@ class _ExportSheetState extends State<_ExportSheet> {
     _SizePreset.max => l.sizeMax,
   };
 
+  /// Exports longer than this (px) are Premium.
+  static const _freeMaxSide = 2560;
+
   Future<void> _run(String mode) async {
+    final (pw, ph) = _size;
+    if (math.max(pw, ph) > _freeMaxSide &&
+        !await requirePremium(context, PremiumFeature.highResExport)) {
+      return;
+    }
+    if (!mounted) return;
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);

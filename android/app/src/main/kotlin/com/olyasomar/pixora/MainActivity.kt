@@ -105,6 +105,21 @@ class MainActivity : FlutterActivity() {
                     }
                 }.start()
             }
+        // Premium: the phone's Android ID (stable for this app across
+        // reinstalls), from which the device code is made.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pixora/device")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "id" -> result.success(
+                        android.provider.Settings.Secure.getString(
+                            contentResolver,
+                            android.provider.Settings.Secure.ANDROID_ID,
+                        ),
+                    )
+                    "model" -> result.success("${Build.MANUFACTURER} ${Build.MODEL}")
+                    else -> result.notImplemented()
+                }
+            }
         // Select Subject: Google's on-device subject segmentation (ML Kit,
         // from Play services) → a confidence mask, one byte per pixel.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pixora/subject")

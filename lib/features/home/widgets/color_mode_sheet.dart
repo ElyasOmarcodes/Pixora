@@ -1,3 +1,6 @@
+import '../../premium/premium_page.dart';
+import '../../../core/premium/premium.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/colors/print_profile.dart';
@@ -41,7 +44,14 @@ class _ColorModeSheet extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () => Navigator.pop(context, value),
+          onTap: () async {
+            // Print documents are part of Premium.
+            if (value is PrintPaper &&
+                !await requirePremium(context, PremiumFeature.printMode)) {
+              return;
+            }
+            if (context.mounted) Navigator.pop(context, value);
+          },
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(

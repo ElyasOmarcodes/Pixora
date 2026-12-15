@@ -1,0 +1,13 @@
+name: pixora_license
+description: Pixora Premium gift codes — device codes, signed licences (shared by Pixora and Pixora Admin).
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  cryptography: ^2.7.0
+
+dev_dependencies:
+  test: ^1.25.0

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/premium/premium.dart';
+import '../../premium/premium_page.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../document/model/layer.dart';
 import '../../../editor/editor_controller.dart';
@@ -358,9 +360,18 @@ class ContextDock extends StatelessWidget {
           selected: item.panel != null && ui.panel == item.panel,
           onTap: !item.enabled
               ? null
-              : () {
-                  if (item.panel != null) {
-                    ui.togglePanel(item.panel!);
+              : () async {
+                  final panel = item.panel;
+                  if (panel == ToolPanel.extrude &&
+                      ui.panel != panel &&
+                      !await requirePremium(
+                        context,
+                        PremiumFeature.extrude3d,
+                      )) {
+                    return;
+                  }
+                  if (panel != null) {
+                    ui.togglePanel(panel);
                   } else {
                     item.onTap?.call();
                   }

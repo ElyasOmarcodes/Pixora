@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/premium/premium.dart';
+import '../../premium/premium_page.dart';
 import '../../../app/app_scope.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../document/model/layer.dart';
@@ -304,20 +306,36 @@ class SelectionPanel extends StatelessWidget {
                 PanelTile(
                   icon: Icons.person_search_rounded,
                   label: l.selectSubject,
-                  onTap: () =>
-                      sel.subject(editor, AppScope.of(context).platform),
+                  onTap: () async {
+                    final platform = AppScope.of(context).platform;
+                    if (await requirePremium(
+                      context,
+                      PremiumFeature.selectSubject,
+                    )) {
+                      await sel.subject(editor, platform);
+                    }
+                  },
                 ),
                 PanelTile(
                   icon: Icons.auto_fix_high_rounded,
                   label: l.refineEdge,
                   onTap: has
-                      ? () => _amount(
-                          context,
-                          title: l.refineEdge,
-                          initial: 8,
-                          max: 60,
-                          apply: (v) => sel.refineEdge(editor, v),
-                        )
+                      ? () async {
+                          if (!await requirePremium(
+                                context,
+                                PremiumFeature.refineEdge,
+                              ) ||
+                              !context.mounted) {
+                            return;
+                          }
+                          await _amount(
+                            context,
+                            title: l.refineEdge,
+                            initial: 8,
+                            max: 60,
+                            apply: (v) => sel.refineEdge(editor, v),
+                          );
+                        }
                       : null,
                 ),
                 PanelTile(
