@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import '../../core/psd/psd_descriptor.dart';
 import '../../core/psd/psd_reader.dart' show CmykToRgb;
+import '../model/blend.dart';
 import '../model/effect.dart';
 import '../model/fill.dart';
 import '../model/layer_stroke.dart';
@@ -254,6 +255,230 @@ class PsdStyles {
       );
     }
     return PsdStyles(effects, stroke, unsupported);
+  }
+
+  /// Effect types [write] can express.
+  static bool canWrite(LayerEffect e) => switch (e.type) {
+    'shadow' || 'innerShadow' || 'glow' || 'innerGlow' => true,
+    'bevel' || 'satin' => true,
+    'colorFill' => e.number('mode', 0).round() == 0,
+    _ => false,
+  };
+
+  /// Pixora styles as an `lfx2` descriptor (null when there are none).
+  static PsdDescriptor? write(
+    List<LayerEffect> effects,
+    LayerStroke? stroke, {
+    required double globalAngle,
+    required double globalAltitude,
+  }) {
+    final items = <String, PsdItem>{
+      'Scl ': PsdItem.unit('#Prc', 100),
+      'masterFXSwitch': PsdItem.boolean(true),
+    };
+    PsdItem color(Color c) => PsdItem.obj(PsdMapping.colorDescriptor(c));
+    PsdItem blend(LayerEffect e, String key, int def) => PsdItem.enumv(
+      'BlnM',
+      PsdMapping.enumOfBlend(
+        PixBlendMode.values[e
+            .number(key, def.toDouble())
+            .round()
+            .clamp(0, PixBlendMode.values.length - 1)],
+      ),
+    );
+    PsdItem pct(double v) => PsdItem.unit('#Prc', (v * 100).clamp(0, 100));
+    PsdItem px(double v) => PsdItem.unit('#Pxl', v);
+    PsdItem ang(double v) => PsdItem.unit('#Ang', v);
+    PsdItem contour() => PsdItem.obj(
+      PsdDescriptor('ShpC', {
+        'Nm  ': PsdItem.text('Linear'),
+        'Crv ': PsdItem.list([
+          for (final v in const [0.0, 255.0])
+            PsdItem.obj(
+              PsdDescriptor('CrPt', {
+                'Hrzn': PsdItem.doub(v),
+                'Vrtc': PsdItem.doub(v),
+              }),
+            ),
+        ]),
+      }),
+    );
+    Map<String, PsdItem> head(LayerEffect e) => {
+      'enab': PsdItem.boolean(e.enabled),
+      'present': PsdItem.boolean(true),
+      'showInDialog': PsdItem.boolean(true),
+    };
+    bool global(LayerEffect e) => e.number('global', 0) >= 1;
+
+    final shadows = <PsdItem>[], inner = <PsdItem>[], fills = <PsdItem>[];
+    for (final e in effects) {
+      if (!canWrite(e)) continue;
+      switch (e.type) {
+        case 'shadow':
+          final dx = e.number('dx', 12), dy = e.number('dy', 12);
+          final g = global(e);
+          final a = g ? globalAngle : math.atan2(dy, -dx) * 180 / math.pi;
+          shadows.add(
+            PsdItem.obj(
+              PsdDescriptor('DrSh', {
+                ...head(e),
+                'Md  ': blend(e, 'blend', 0),
+                'Clr ': color(e.color('color', const Color(0xFF000000))),
+                'Opct': pct(e.number('opacity', 0.55)),
+                'uglg': PsdItem.boolean(g),
+                'lagl': ang(_r(a)),
+                'Dstn': px(_r(math.sqrt(dx * dx + dy * dy))),
+                'Ckmt': px(e.number('spread', 0)),
+                'blur': px(e.number('blur', 16)),
+                'Nose': pct(0),
+                'AntA': PsdItem.boolean(false),
+                'TrnS': contour(),
+                'layerConceals': PsdItem.boolean(true),
+              }),
+            ),
+          );
+        case 'innerShadow':
+          final g = global(e);
+          inner.add(
+            PsdItem.obj(
+              PsdDescriptor('IrSh', {
+                ...head(e),
+                'Md  ': blend(e, 'blend', 0),
+                'Clr ': color(e.color('color', const Color(0xFF000000))),
+                'Opct': pct(e.number('opacity', 0.6)),
+                'uglg': PsdItem.boolean(g),
+                'lagl': ang(g ? globalAngle : e.number('angle', 45)),
+                'Dstn': px(e.number('distance', 8)),
+                'Ckmt': px(e.number('spread', 0)),
+                'blur': px(e.number('blur', 10)),
+                'Nose': pct(0),
+                'AntA': PsdItem.boolean(false),
+                'TrnS': contour(),
+              }),
+            ),
+          );
+        case 'glow' || 'innerGlow':
+          final isInner = e.type == 'innerGlow';
+          items[isInner ? 'IrGl' : 'OrGl'] = PsdItem.obj(
+            PsdDescriptor(isInner ? 'IrGl' : 'OrGl', {
+              ...head(e),
+              'Md  ': blend(e, 'blend', 5),
+              'Clr ': color(e.color('color', const Color(0xFFFFFFBE))),
+              'Opct': pct(e.number('opacity', 0.75)),
+              'GlwT': PsdItem.enumv(
+                'BETE',
+                e.number('technique', 0) >= 1 ? 'PrBL' : 'SfBL',
+              ),
+              'Ckmt': px(e.number('spread', 0)),
+              'blur': px(e.number('size', 5)),
+              'Nose': PsdItem.unit('#Prc', e.number('noise', 0)),
+              'ShdN': PsdItem.unit('#Prc', e.number('jitter', 0)),
+              'AntA': PsdItem.boolean(false),
+              'TrnS': contour(),
+              'Inpr': PsdItem.unit('#Prc', e.number('range', 50)),
+              if (isInner)
+                'glwS': PsdItem.enumv(
+                  'IGSr',
+                  e.number('source', 0) >= 1 ? 'SrcC' : 'SrcE',
+                ),
+            }),
+          );
+        case 'bevel':
+          final g = global(e);
+          items['ebbl'] = PsdItem.obj(
+            PsdDescriptor('ebbl', {
+              ...head(e),
+              'hglM': blend(e, 'highlightMode', 5),
+              'hglC': color(e.color('highlight', const Color(0xFFFFFFFF))),
+              'hglO': pct(e.number('highlightOpacity', 0.75)),
+              'sdwM': blend(e, 'shadowMode', 2),
+              'sdwC': color(e.color('shadowColor', const Color(0xFF000000))),
+              'sdwO': pct(e.number('shadowOpacity', 0.75)),
+              'bvlT': PsdItem.enumv(
+                'bvlT',
+                const ['SfBL', 'PrBL', 'Slmt'][e
+                    .number('technique', 0)
+                    .round()
+                    .clamp(0, 2)],
+              ),
+              'bvlS': PsdItem.enumv(
+                'BESl',
+                const ['InrB', 'OtrB', 'Embs', 'PlEb', 'strokeEmboss'][e
+                    .number('style', 0)
+                    .round()
+                    .clamp(0, 4)],
+              ),
+              'uglg': PsdItem.boolean(g),
+              'lagl': ang(g ? globalAngle : e.number('angle', 120)),
+              'Lald': ang(g ? globalAltitude : e.number('altitude', 30)),
+              'srgR': PsdItem.unit('#Prc', e.number('depth', 100)),
+              'blur': px(e.number('size', 5)),
+              'bvlD': PsdItem.enumv(
+                'BESs',
+                e.number('direction', 0) >= 1 ? 'Out ' : 'In  ',
+              ),
+              'TrnS': contour(),
+              'antialiasGloss': PsdItem.boolean(false),
+              'Sftn': px(e.number('soften', 0)),
+              'useShape': PsdItem.boolean(false),
+              'useTexture': PsdItem.boolean(false),
+            }),
+          );
+        case 'satin':
+          items['ChFX'] = PsdItem.obj(
+            PsdDescriptor('ChFX', {
+              ...head(e),
+              'Md  ': blend(e, 'blend', 2),
+              'Clr ': color(e.color('color', const Color(0xFF000000))),
+              'AntA': PsdItem.boolean(true),
+              'Invr': PsdItem.boolean(e.number('invert', 1) >= 1),
+              'Opct': pct(e.number('opacity', 0.5)),
+              'lagl': ang(e.number('angle', 19)),
+              'Dstn': px(e.number('distance', 11)),
+              'blur': px(e.number('size', 14)),
+              'MpgS': contour(),
+            }),
+          );
+        case 'colorFill':
+          fills.add(
+            PsdItem.obj(
+              PsdDescriptor('SoFi', {
+                ...head(e),
+                'Md  ': PsdItem.enumv('BlnM', 'Nrml'),
+                'Opct': pct(e.number('amount', 1)),
+                'Clr ': color(e.color('color', const Color(0xFFFF4D6D))),
+              }),
+            ),
+          );
+      }
+    }
+    if (shadows.isNotEmpty) items['dropShadowMulti'] = PsdItem.list(shadows);
+    if (inner.isNotEmpty) items['innerShadowMulti'] = PsdItem.list(inner);
+    if (fills.isNotEmpty) items['solidFillMulti'] = PsdItem.list(fills);
+    final st = stroke;
+    if (st != null) {
+      items['frameFXMulti'] = PsdItem.list([
+        PsdItem.obj(
+          PsdDescriptor('FrFX', {
+            'enab': PsdItem.boolean(st.enabled),
+            'present': PsdItem.boolean(true),
+            'showInDialog': PsdItem.boolean(true),
+            'Styl': PsdItem.enumv('FStl', switch (st.position) {
+              StrokePosition.inside => 'InsF',
+              StrokePosition.center => 'CtrF',
+              StrokePosition.outside => 'OutF',
+            }),
+            'PntT': PsdItem.enumv('FrFl', 'SClr'),
+            'Md  ': PsdItem.enumv('BlnM', PsdMapping.enumOfBlend(st.blend)),
+            'Opct': pct(st.opacity),
+            'Sz  ': px(st.size),
+            'Clr ': color(st.fill.primary),
+          }),
+        ),
+      ]);
+    }
+    if (items.length == 2) return null;
+    return PsdDescriptor('null', items);
   }
 
   static double _r(double v) => double.parse(v.toStringAsFixed(2));

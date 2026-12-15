@@ -3012,6 +3012,43 @@ class DocumentRenderer {
     return (data!.buffer.asUint8List(), bounds);
   }
 
+  /// [layers] painted at 1:1 as straight RGBA over their visual bounds,
+  /// limited to [clip] (document pixels); null when nothing shows. Used by
+  /// the PSD export.
+  Future<(Uint8List, Rect)?> rasterizeRgba(
+    List<Layer> layers, {
+    required Rect clip,
+  }) async {
+    final visible = [
+      for (final l in layers)
+        if (l.props.visible) l,
+    ];
+    if (visible.isEmpty) return null;
+    await assets.decodeAll({for (final l in visible) ...assetsOf(l)});
+    var bounds = unionBounds(visible).inflate(_effectSpill(visible));
+    bounds = bounds.intersect(clip);
+    if (bounds.width < 1 || bounds.height < 1) return null;
+    bounds = Rect.fromLTRB(
+      bounds.left.floorToDouble(),
+      bounds.top.floorToDouble(),
+      bounds.right.ceilToDouble(),
+      bounds.bottom.ceilToDouble(),
+    );
+    await prepareStyles(visible, 1);
+    final w = bounds.width.round(), h = bounds.height.round();
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..translate(-bounds.left, -bounds.top);
+    paintLayers(canvas, visible);
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(w, h);
+    picture.dispose();
+    final data = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    );
+    image.dispose();
+    return (data!.buffer.asUint8List(), bounds);
+  }
+
   /// How far effects (blur, shadows, glow) can paint outside layer bounds.
   double _effectSpill(Iterable<Layer> layers) {
     var spill = 0.0;

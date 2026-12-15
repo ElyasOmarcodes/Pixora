@@ -368,7 +368,9 @@ class _PsdEncoder {
   Uint8List _linkedFiles() {
     final b = PsdWriter(1 << 16);
     for (final f in doc.linkedFiles) {
-      final size = b.lengthSlot(wide: true, round: 4);
+      // The length excludes the padding to 4 that follows the item.
+      final size = b.lengthSlot(wide: true);
+      final start = b.length;
       b
         ..sig('liFD')
         ..i32(2)
@@ -380,6 +382,7 @@ class _PsdEncoder {
         ..u8(0) // no file-open descriptor
         ..bytes(f.data);
       size();
+      b.padTo(4, start);
     }
     return b.toBytes();
   }
@@ -719,10 +722,12 @@ abstract final class PsdBlocks {
     required String text,
     required List<PsdTextRun> runs,
     required int justification,
-    required double boxWidth,
-    required double boxHeight,
+    List<double>? boxBounds,
     bool rtl = false,
   }) {
+    // Box (paragraph) text wraps inside [l, t, r, b] around the layer
+    // origin; point text grows from its baseline origin.
+    final shape = boxBounds == null ? 0 : 1;
     final t = '${text.replaceAll('\r\n', '\r').replaceAll('\n', '\r')}\r';
     final fonts = <String>['AdobeInvisFont'];
     int font(String ps) {
@@ -935,20 +940,18 @@ abstract final class PsdBlocks {
             'WritingDirection': 0,
             'Children': [
               {
-                'ShapeType': 1,
+                'ShapeType': shape,
                 'Procession': 0,
                 'Lines': {'WritingDirection': 0, 'Children': <Object?>[]},
                 'Cookie': {
                   'Photoshop': {
-                    'ShapeType': 1,
-                    'BoxBounds': [
-                      -boxWidth / 2,
-                      -boxHeight / 2,
-                      boxWidth / 2,
-                      boxHeight / 2,
-                    ],
+                    'ShapeType': shape,
+                    if (boxBounds == null)
+                      'PointBase': [0.0, 0.0]
+                    else
+                      'BoxBounds': boxBounds,
                     'Base': {
-                      'ShapeType': 1,
+                      'ShapeType': shape,
                       'TransformPoint0': [1.0, 0.0],
                       'TransformPoint1': [0.0, 1.0],
                       'TransformPoint2': [0.0, 0.0],

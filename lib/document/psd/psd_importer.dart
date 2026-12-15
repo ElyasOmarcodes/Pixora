@@ -623,6 +623,24 @@ class _PsdImporter {
       cx = tx;
       cy = ty;
     }
+    // Photoshop's text frame (line boxes, not ink): its centre is where
+    // the layout is centred, whatever the glyphs reach.
+    final frame = t.textDescriptor.obj('bounds');
+    final fl = frame?.number('Left'), ft = frame?.number('Top ');
+    final fr = frame?.number('Rght'), fb = frame?.number('Btom');
+    // (A paragraph's frame is usually its whole box, which says nothing
+    // about where the lines end; only a tighter one is used.)
+    if (fl != null &&
+        ft != null &&
+        fr != null &&
+        fb != null &&
+        fb > ft &&
+        (box == null || fb - ft < box[3] - box[1] - 0.5)) {
+      final bx = box != null ? (box[0] + box[2]) / 2 : (fl + fr) / 2;
+      final by = (ft + fb) / 2;
+      cx = xx * bx + yx * by + tx;
+      cy = xy * bx + yy * by + ty;
+    }
     final leading = main.autoLeading || main.leading == null
         ? 1.2
         : (main.leading! / (main.size ?? 12)).clamp(0.5, 5.0);
