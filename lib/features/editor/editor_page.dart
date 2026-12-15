@@ -56,11 +56,25 @@ import 'widgets/editor_top_bar.dart';
 import 'widgets/export_sheet.dart';
 import 'widgets/layer_actions.dart';
 import 'widgets/layers_panel.dart';
+import 'widgets/smart_edit_banner.dart';
+
+/// What a nested editor ("Edit contents" of a smart object) hands back.
+class SmartEditResult {
+  const SmartEditResult(this.document, this.assets);
+  final PixDocument document;
+  final Map<String, Uint8List> assets;
+}
 
 class EditorPage extends StatefulWidget {
-  const EditorPage({super.key, required this.project});
+  const EditorPage({super.key, required this.project, this.smartName});
 
   final StoredProject project;
+
+  /// Set when editing the contents of a smart object: nothing is saved to
+  /// the library; closing pops a [SmartEditResult] (or null to discard).
+  final String? smartName;
+
+  bool get nested => smartName != null;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
@@ -266,6 +280,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   /// (decides what "don't save" means when closing).
   bool? _existedBefore;
 
+  // Restored when a nested editor closes (they're app-wide hooks).
+  PrintPaper? _outerPaper;
+  Future<ui.Image?> Function()? _outerCapture;
+
   @override
   void initState() {
     super.initState();
@@ -274,6 +292,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       ..assets.addAll(widget.project.assets)
       ..addListener(_onEditorChanged);
     _ui.addListener(_syncPen);
+    _outerPaper = PrintProfile.activePaper.value;
+    _outerCapture = Eyedropper.capture;
     PrintProfile.activePaper.value = PrintPaper.of(
       widget.project.document.print,
     );
@@ -286,6 +306,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       unawaited(_editor.assets.decode(id));
     }
     // Fonts the project carries (plain ones join the user's fonts).
+    if (widget.nested) return;
     unawaited(_services.fonts.useProjectFonts(widget.project.assets));
     unawaited(
       _services.projects
@@ -297,8 +318,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    Eyedropper.capture = null;
-    PrintProfile.activePaper.value = null;
+    Eyedropper.capture = widget.nested ? _outerCapture : null;
+    PrintProfile.activePaper.value = widget.nested ? _outerPaper : null;
     _saveTimer?.cancel();
     _editor.removeListener(_onEditorChanged);
     _ui.removeListener(_syncPen);
@@ -331,7 +352,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       if (!keep) _ui.panel = null;
       if (_editor.selectedId != null) _ui.backgroundMenu = false;
     }
-    if (_services.settings.autosave && _dirty && !_editor.isPreviewing) {
+    if (!widget.nested &&
+        _services.settings.autosave &&
+        _dirty &&
+        !_editor.isPreviewing) {
       _saveTimer?.cancel();
       _saveTimer = Timer(const Duration(milliseconds: 1400), _save);
     }
@@ -343,6 +367,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   }
 
   Future<void> _save() async {
+    if (widget.nested) return;
     if (_saving) {
       _pendingSave = true;
       return;
@@ -408,6 +433,18 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
 
   Future<void> _requestClose() async {
     if (_editor.isPreviewing) _editor.commit('edit');
+    if (widget.nested) {
+      if (_editor.revision == 0) {
+        Navigator.of(context).pop();
+        return;
+      }
+      final choice = await showApplySmartDialog(context);
+      if (!mounted || choice == null) return;
+      choice == CloseChoice.save
+          ? await _saveAndExit()
+          : await _discardAndExit();
+      return;
+    }
     if (_editor.revision == 0) {
       await _saveAndExit();
       return;
@@ -425,6 +462,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   Future<void> _discardAndExit() async {
     _saveTimer?.cancel();
     final nav = Navigator.of(context);
+    if (widget.nested) {
+      nav.pop();
+      return;
+    }
     // Wait for an autosave that is still writing.
     while (_saving) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -456,6 +497,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     _saveTimer?.cancel();
     final nav = Navigator.of(context);
     if (_editor.isPreviewing) _editor.commit('edit');
+    if (widget.nested) {
+      nav.pop(SmartEditResult(_editor.document, _editor.assets.allBytes));
+      return;
+    }
     if (_dirty || _savedRevision < 0) await _save();
     if (mounted) nav.pop();
   }
@@ -640,6 +685,84 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     }
   }
 
+  // ------------------------------------------------------- smart objects
+
+  /// Opens the content in a nested editor; on "apply" every linked
+  /// instance gets the new content.
+  Future<void> _editSmart(SmartObjectLayer layer) async {
+    if (_editor.isPreviewing) _editor.commit('edit');
+    final outer = _editor.document;
+    final content = layer.content.copyWith(
+      name: layer.props.name,
+      print: outer.print,
+    );
+    final result = await Navigator.of(context).push<SmartEditResult>(
+      MaterialPageRoute(
+        builder: (_) => EditorPage(
+          project: StoredProject(content, _editor.assets.allBytes),
+          smartName: layer.props.name,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    for (final e in result.assets.entries) {
+      if (!_editor.assets.contains(e.key)) {
+        _editor.assets.add(e.value, id: e.key);
+        unawaited(_editor.assets.decode(e.key));
+      }
+    }
+    final doc = result.document.copyWith(name: layer.content.name);
+    // Keep the original file when nothing was changed inside.
+    if (doc == content.copyWith(name: layer.content.name)) return;
+    _editor.setSmartContent(layer.contentId, doc);
+  }
+
+  Future<void> _replaceSmart(SmartObjectLayer layer) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final picked = await _services.platform.pickImage();
+    if (picked == null) return;
+    try {
+      await _editor.replaceSmartWithImage(
+        layer.id,
+        picked.bytes,
+        name: picked.name,
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l.imageOpenFailed)));
+    }
+  }
+
+  /// Saves the object's original file, or its content as a PNG.
+  Future<void> _exportSmart(SmartObjectLayer layer) async {
+    final platform = _services.platform;
+    final source = layer.sourceAssetId == null
+        ? null
+        : _editor.assets.bytesOf(layer.sourceAssetId!);
+    Uint8List? bytes = source;
+    var name = layer.sourceName ?? '${layer.props.name}.png';
+    if (bytes == null) {
+      await runWithProgress(context, () async {
+        bytes = await _editor.renderer.renderPng(layer.content);
+      });
+      name = '${layer.props.name}.png';
+    }
+    if (bytes == null || !mounted) return;
+    final ext = name.split('.').last.toLowerCase();
+    final mime = switch (ext) {
+      'png' => 'image/png',
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'webp' => 'image/webp',
+      'psd' || 'psb' => 'image/vnd.adobe.photoshop',
+      _ => 'application/octet-stream',
+    };
+    if (platform.prefersShare) {
+      await platform.share(bytes!, name, mime);
+    } else {
+      await platform.saveFileAs(bytes!, name, mime);
+    }
+  }
+
   Future<void> _replaceImage(RasterLayer layer) async {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -796,6 +919,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     changeIcon: (l) => unawaited(_changeIcon(l)),
     runAsync: (job) => runWithProgress(context, job),
     openEffects: (l) => unawaited(_openEffects(l.id)),
+    editSmart: (l) => unawaited(_editSmart(l)),
+    replaceSmart: (l) => unawaited(_replaceSmart(l)),
+    exportSmart: (l) => unawaited(_exportSmart(l)),
     editEffect: (layerId, type, id) {
       final (panel, inner) = panelForEffect(type);
       _showEffectPanel(
@@ -978,6 +1104,11 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                               saved: !_dirty,
                               actions: _topBarActions,
                             ),
+                            if (widget.nested)
+                              SmartEditBanner(
+                                name: widget.smartName!,
+                                onDone: () => unawaited(_saveAndExit()),
+                              ),
                             Expanded(
                               child: wide
                                   ? _buildWide(context, screen)
@@ -1064,6 +1195,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         _ui.panel = ToolPanel.pen;
       case DrawingLayer():
         _ui.panel = ToolPanel.brush;
+      case final SmartObjectLayer s:
+        unawaited(_editSmart(s));
       case GroupLayer() || null:
         _ui.showLayers = true;
     }

@@ -189,6 +189,7 @@ abstract final class PixoraFormat {
     'spans': 'span',
     'strokes': 'stroke',
     'contours': 'contour',
+    'smartObjects': 'smartObject',
   };
 
   /// Keys written as child text elements instead of attributes (free text

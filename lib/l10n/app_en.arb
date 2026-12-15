@@ -1247,5 +1247,33 @@
     }
   },
   "changeColorMode": "Change colour mode",
-  "colorModeChanged": "Colour mode changed"
+  "colorModeChanged": "Colour mode changed",
+  "smartObject": "Smart Object",
+  "editContents": "Edit contents",
+  "replaceContents": "Replace contents",
+  "exportContents": "Export contents",
+  "newSmartViaCopy": "New Smart Object via copy",
+  "convertToSmartObject": "Convert to Smart Object",
+  "convertToLayers": "Convert to layers",
+  "originalSize": "Original size",
+  "editingContentsOf": "Editing contents of “{name}”",
+  "@editingContentsOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "smartLinkedNote": "Copies made with Duplicate stay linked: editing one changes all of them.",
+  "applyChanges": "Apply changes",
+  "discardChanges": "Discard changes",
+  "applyToSmartQuestion": "Apply your changes to the Smart Object?",
+  "smartInstancesN": "{count, plural, =1{1 instance} other{{count} linked instances}}",
+  "@smartInstancesN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

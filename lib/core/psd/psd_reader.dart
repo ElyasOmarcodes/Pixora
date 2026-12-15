@@ -14,11 +14,7 @@ typedef CmykToRgb = (int, int, int) Function(int c, int m, int y, int k);
 
 (int, int, int) naiveCmykToRgb(int c, int m, int y, int k) {
   final kk = 255 - k;
-  return (
-    (255 - c) * kk ~/ 255,
-    (255 - m) * kk ~/ 255,
-    (255 - y) * kk ~/ 255,
-  );
+  return ((255 - c) * kk ~/ 255, (255 - m) * kk ~/ 255, (255 - y) * kk ~/ 255);
 }
 
 /// Options for [readPsd].
@@ -62,8 +58,10 @@ class PsdReadOptions {
 
 /// Parses a PSD or PSB file. Pixels end up as 8-bit RGBA whatever the
 /// document's depth and colour mode.
-PsdFile readPsd(Uint8List bytes, [PsdReadOptions options = const PsdReadOptions()]) =>
-    _PsdParser(bytes, options).parse();
+PsdFile readPsd(
+  Uint8List bytes, [
+  PsdReadOptions options = const PsdReadOptions(),
+]) => _PsdParser(bytes, options).parse();
 
 class _Channel {
   _Channel(this.id, this.length);
@@ -93,8 +91,8 @@ class _PsdParser {
   /// Non-sRGB RGB profiles (Adobe RGB...) → sRGB.
   late final RgbConverter? rgbToSrgb =
       psd.colorMode == PsdColorMode.rgb && psd.depth != 32
-          ? icc?.rgbConverter()
-          : null;
+      ? icc?.rgbConverter()
+      : null;
 
   PsdFile parse() {
     r.expectSig('8BPS');
@@ -166,7 +164,10 @@ class _PsdParser {
   void _readResources(PsdReader s) {
     while (s.remaining >= 12) {
       final sig = s.sig();
-      if (sig != '8BIM' && sig != 'MeSa' && sig != 'AgHg' && sig != 'PHUT' &&
+      if (sig != '8BIM' &&
+          sig != 'MeSa' &&
+          sig != 'AgHg' &&
+          sig != 'PHUT' &&
           sig != 'DCSR') {
         break;
       }
@@ -243,9 +244,27 @@ class _PsdParser {
   }
 
   static const _largeKeys = {
-    'LMsk', 'Lr16', 'Lr32', 'Layr', 'Mt16', 'Mt32', 'Mtrn', 'Alph', 'FMsk',
-    'lnk2', 'FEid', 'FXid', 'PxSD', 'cinf', 'lnk3', 'lnkE', 'pths', 'extd',
-    'extn', 'FELS', 'artd',
+    'LMsk',
+    'Lr16',
+    'Lr32',
+    'Layr',
+    'Mt16',
+    'Mt32',
+    'Mtrn',
+    'Alph',
+    'FMsk',
+    'lnk2',
+    'FEid',
+    'FXid',
+    'PxSD',
+    'cinf',
+    'lnk3',
+    'lnkE',
+    'pths',
+    'extd',
+    'extn',
+    'FELS',
+    'artd',
   };
 
   /// Reads `8BIM key length data`; returns null when no signature is found.
@@ -270,9 +289,17 @@ class _PsdParser {
     }
     final key = s.sig();
     var wide = sig == '8B64' || (large && _largeKeys.contains(key));
-    if (large && sig == '8BIM' &&
-        const {'lnk3', 'lnkE', 'pths', 'extd', 'extn', 'FELS', 'artd'}
-            .contains(key) &&
+    if (large &&
+        sig == '8BIM' &&
+        const {
+          'lnk3',
+          'lnkE',
+          'pths',
+          'extd',
+          'extn',
+          'FELS',
+          'artd',
+        }.contains(key) &&
         s.remaining >= 8) {
       final hi = ByteData.sublistView(s.bytes).getUint32(s.offset);
       final next = ByteData.sublistView(s.bytes).getUint32(s.offset + 4);
@@ -305,7 +332,8 @@ class _PsdParser {
         }
         s.offset = math.min(start + c.length, s.end);
       }
-      if (opt.layerPixels && !layer.isGroup &&
+      if (opt.layerPixels &&
+          !layer.isGroup &&
           layer.section != PsdSection.divider) {
         try {
           _decodeLayer(layer, channels, realMask);
@@ -369,7 +397,11 @@ class _PsdParser {
     l.name = extra.pascal(1);
     // Names are supposed to be padded to 4; some files aren't.
     while (extra.remaining > 4) {
-      final t = String.fromCharCodes(extra.bytes, extra.offset, extra.offset + 4);
+      final t = String.fromCharCodes(
+        extra.bytes,
+        extra.offset,
+        extra.offset + 4,
+      );
       if (t == '8BIM' || t == '8B64') break;
       extra.skip(1);
     }
@@ -377,7 +409,9 @@ class _PsdParser {
       final block = _readInfoBlock(extra);
       if (block == null) break;
       final (key, data) = block;
-      l.info[key] = Uint8List.fromList(data.bytes.sublist(data.offset, data.end));
+      l.info[key] = Uint8List.fromList(
+        data.bytes.sublist(data.offset, data.end),
+      );
       try {
         _readLayerInfoBlock(l, key, data);
       } on Object catch (e) {
@@ -405,8 +439,12 @@ class _PsdParser {
       if (left < 1) return false;
       final p = m.bytes[at];
       if (p & 0xf0 != 0) return false;
-      final size = 1 + (p & 1 != 0 ? 1 : 0) + (p & 2 != 0 ? 8 : 0) +
-          (p & 4 != 0 ? 1 : 0) + (p & 8 != 0 ? 8 : 0);
+      final size =
+          1 +
+          (p & 1 != 0 ? 1 : 0) +
+          (p & 2 != 0 ? 8 : 0) +
+          (p & 4 != 0 ? 1 : 0) +
+          (p & 8 != 0 ? 8 : 0);
       return left >= size && left - size <= 3;
     }
 
@@ -489,9 +527,23 @@ class _PsdParser {
       case 'vmsk':
       case 'vsms':
         l.vectorMask = _readVectorMask(d);
-      case 'levl' || 'curv' || 'hue2' || 'hue ' || 'brit' || 'blnc' ||
-          'blwh' || 'phfl' || 'mixr' || 'clrL' || 'nvrt' || 'post' ||
-          'thrs' || 'grdm' || 'selc' || 'expA' || 'vibA':
+      case 'levl' ||
+          'curv' ||
+          'hue2' ||
+          'hue ' ||
+          'brit' ||
+          'blnc' ||
+          'blwh' ||
+          'phfl' ||
+          'mixr' ||
+          'clrL' ||
+          'nvrt' ||
+          'post' ||
+          'thrs' ||
+          'grdm' ||
+          'selc' ||
+          'expA' ||
+          'vibA':
         l.adjustmentKey = key;
     }
   }
@@ -564,7 +616,8 @@ class _PsdParser {
 
   void _decodeEngine(PsdText t, String? descText) {
     final e = t.engine;
-    var text = (edGet(e, ['EngineDict', 'Editor', 'Text']) as String?) ??
+    var text =
+        (edGet(e, ['EngineDict', 'Editor', 'Text']) as String?) ??
         descText ??
         '';
     // The engine text ends with a paragraph break that isn't part of the
@@ -581,14 +634,18 @@ class _PsdParser {
     final runs = edGet(e, ['EngineDict', 'StyleRun', 'RunArray']);
     final lens = edGet(e, ['EngineDict', 'StyleRun', 'RunLengthArray']);
     final defStyle = edGet(e, [
-      'ResourceDict', 'StyleSheetSet', 0, 'StyleSheetData',
+      'ResourceDict',
+      'StyleSheetSet',
+      0,
+      'StyleSheetData',
     ]);
     if (runs is List && lens is List) {
       for (var i = 0; i < runs.length && i < lens.length; i++) {
         final s = PsdStyleRun((lens[i] as num).toInt());
         final data = edGet(runs[i], ['StyleSheet', 'StyleSheetData']);
         Object? get(String k) =>
-            (data is Map ? data[k] : null) ?? (defStyle is Map ? defStyle[k] : null);
+            (data is Map ? data[k] : null) ??
+            (defStyle is Map ? defStyle[k] : null);
         final font = get('Font');
         if (font is num && font.toInt() < t.fonts.length) {
           s.font = t.fonts[font.toInt()];
@@ -606,8 +663,11 @@ class _PsdParser {
         if (vals is List && vals.length >= 4) {
           int ch(Object? v) =>
               (((v as num?)?.toDouble() ?? 0) * 255).round().clamp(0, 255);
-          s.color = (ch(vals[0]) << 24) | (ch(vals[1]) << 16) |
-              (ch(vals[2]) << 8) | ch(vals[3]);
+          s.color =
+              (ch(vals[0]) << 24) |
+              (ch(vals[1]) << 16) |
+              (ch(vals[2]) << 8) |
+              ch(vals[3]);
         }
         t.styles.add(s);
       }
@@ -617,7 +677,9 @@ class _PsdParser {
     if (pruns is List && plens is List) {
       for (var i = 0; i < pruns.length && i < plens.length; i++) {
         final j = edGet(pruns[i], [
-          'ParagraphSheet', 'Properties', 'Justification',
+          'ParagraphSheet',
+          'Properties',
+          'Justification',
         ]);
         t.paragraphs.add(
           PsdParagraphRun((plens[i] as num).toInt(), (j as num?)?.toInt() ?? 0),
@@ -625,7 +687,13 @@ class _PsdParser {
       }
     }
     final shape = edGet(e, [
-      'EngineDict', 'Rendered', 'Shapes', 'Children', 0, 'Cookie', 'Photoshop',
+      'EngineDict',
+      'Rendered',
+      'Shapes',
+      'Children',
+      0,
+      'Cookie',
+      'Photoshop',
     ]);
     if (shape is Map && shape['ShapeType'] == 1) {
       final bb = shape['BoxBounds'];
@@ -633,7 +701,12 @@ class _PsdParser {
         t.box = [for (final v in bb) (v as num).toDouble()];
       }
     }
-    final dir = edGet(e, ['EngineDict', 'Rendered', 'Shapes', 'WritingDirection']);
+    final dir = edGet(e, [
+      'EngineDict',
+      'Rendered',
+      'Shapes',
+      'WritingDirection',
+    ]);
     if (dir is num) t.orientation = dir.toInt();
   }
 
@@ -642,17 +715,16 @@ class _PsdParser {
     d.u32(); // version
     final desc = readVersionedDescriptor(d);
     final trnf = desc.list('Trnf');
-    final corners = [
-      for (final v in trnf ?? const <PsdItem>[]) v.number ?? 0,
-    ];
-    final p = PsdPlaced(
-      id: desc.text('Idnt') ?? '',
-      corners: corners.length == 8 ? corners : _boundsCorners(l),
-    )
-      ..placedId = desc.text('placed')
-      ..type = desc.integer('Type') ?? 2
-      ..external = external
-      ..descriptor = desc;
+    final corners = [for (final v in trnf ?? const <PsdItem>[]) v.number ?? 0];
+    final p =
+        PsdPlaced(
+            id: desc.text('Idnt') ?? '',
+            corners: corners.length == 8 ? corners : _boundsCorners(l),
+          )
+          ..placedId = desc.text('placed')
+          ..type = desc.integer('Type') ?? 2
+          ..external = external
+          ..descriptor = desc;
     final size = desc.obj('Sz  ');
     if (size != null) {
       p.width = size.number('Wdth');
@@ -689,8 +761,13 @@ class _PsdParser {
   }
 
   List<double> _boundsCorners(PsdLayer l) => [
-    l.left.toDouble(), l.top.toDouble(), l.right.toDouble(), l.top.toDouble(),
-    l.right.toDouble(), l.bottom.toDouble(), l.left.toDouble(),
+    l.left.toDouble(),
+    l.top.toDouble(),
+    l.right.toDouble(),
+    l.top.toDouble(),
+    l.right.toDouble(),
+    l.bottom.toDouble(),
+    l.left.toDouble(),
     l.bottom.toDouble(),
   ];
 
@@ -758,8 +835,14 @@ class _PsdParser {
         final counts = [for (var y = 0; y < h; y++) large ? s.u32() : s.u16()];
         var pos = s.offset;
         for (var y = 0; y < h; y++) {
-          _unpackBits(data, pos, math.min(pos + counts[y], data.length), out,
-              y * rowBytes, rowBytes);
+          _unpackBits(
+            data,
+            pos,
+            math.min(pos + counts[y], data.length),
+            out,
+            y * rowBytes,
+            rowBytes,
+          );
           pos += counts[y];
         }
       case 2:
@@ -846,7 +929,9 @@ class _PsdParser {
     final t = Uint8List(4097);
     for (var i = 0; i <= 4096; i++) {
       final v = i / 4096;
-      final s = v <= 0.0031308 ? v * 12.92 : 1.055 * math.pow(v, 1 / 2.4) - 0.055;
+      final s = v <= 0.0031308
+          ? v * 12.92
+          : 1.055 * math.pow(v, 1 / 2.4) - 0.055;
       t[i] = (s * 255).round().clamp(0, 255);
     }
     return t;
@@ -924,7 +1009,12 @@ class _PsdParser {
   }
 
   /// Builds RGBA from colour planes (by channel id) and an alpha plane.
-  Uint8List _compose(int w, int h, Map<int, Uint8List> planes, Uint8List? alpha) {
+  Uint8List _compose(
+    int w,
+    int h,
+    Map<int, Uint8List> planes,
+    Uint8List? alpha,
+  ) {
     final n = w * h;
     final out = Uint8List(n * 4);
     Uint8List plane(int id) => planes[id] ?? Uint8List(n);
@@ -943,7 +1033,10 @@ class _PsdParser {
         final cache = <int, (int, int, int)>{};
         for (var i = 0, o = 0; i < n; i++, o += 4) {
           // PSD stores CMYK inverted (255 = no ink).
-          final cc = 255 - c[i], mm = 255 - m[i], yy = 255 - y[i], kk = 255 - k[i];
+          final cc = 255 - c[i],
+              mm = 255 - m[i],
+              yy = 255 - y[i],
+              kk = 255 - k[i];
           final key = (cc << 24) | (mm << 16) | (yy << 8) | kk;
           final rgb = cache[key] ??= conv(cc, mm, yy, kk);
           out[o] = rgb.$1;
@@ -954,7 +1047,11 @@ class _PsdParser {
       case PsdColorMode.lab:
         final lp = plane(0), ap = plane(1), bp = plane(2);
         for (var i = 0, o = 0; i < n; i++, o += 4) {
-          final (r, g, b) = _labToRgb(lp[i] * 100 / 255, ap[i] - 128.0, bp[i] - 128.0);
+          final (r, g, b) = _labToRgb(
+            lp[i] * 100 / 255,
+            ap[i] - 128.0,
+            bp[i] - 128.0,
+          );
           out[o] = r;
           out[o + 1] = g;
           out[o + 2] = b;
@@ -986,7 +1083,8 @@ class _PsdParser {
     var y = (l + 16) / 116;
     var x = a / 500 + y;
     var z = y - b / 200;
-    double f(double t) => t * t * t > 0.008856 ? t * t * t : (t - 16 / 116) / 7.787;
+    double f(double t) =>
+        t * t * t > 0.008856 ? t * t * t : (t - 16 / 116) / 7.787;
     // D50 reference white, then Bradford-adapted D50 → sRGB matrix.
     x = 0.96422 * f(x);
     y = 1.0 * f(y);
@@ -995,7 +1093,9 @@ class _PsdParser {
     var g = -0.9787684 * x + 1.9161415 * y + 0.0334540 * z;
     var bl = 0.0719453 * x - 0.2289914 * y + 1.4052427 * z;
     int enc(double c) {
-      final v = c <= 0.0031308 ? 12.92 * c : 1.055 * math.pow(c, 1 / 2.4) - 0.055;
+      final v = c <= 0.0031308
+          ? 12.92 * c
+          : 1.055 * math.pow(c, 1 / 2.4) - 0.055;
       return (v * 255).round().clamp(0, 255);
     }
 
@@ -1025,8 +1125,14 @@ class _PsdParser {
         final raw = Uint8List(rowBytes * h);
         for (var y = 0; y < h; y++) {
           final len = counts[c * h + y];
-          _unpackBits(bytes, pos, math.min(pos + len, bytes.length), raw,
-              y * rowBytes, rowBytes);
+          _unpackBits(
+            bytes,
+            pos,
+            math.min(pos + len, bytes.length),
+            raw,
+            y * rowBytes,
+            rowBytes,
+          );
           pos += len;
         }
         planes[c] = raw;

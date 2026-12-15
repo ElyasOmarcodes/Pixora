@@ -1172,6 +1172,221 @@ class EditorController extends ChangeNotifier {
     }, selectIds: [for (final c in g.children) c.id]);
   }
 
+  // -------------------------------------------------------- smart objects
+
+  /// Wraps the (top-level) selection in a new smart object whose canvas
+  /// fits them (shadows and glows included), placed where they were.
+  SmartObjectLayer? convertToSmartObject({String name = 'Smart Object'}) {
+    final ids = topLevelSelection;
+    if (ids.isEmpty) return null;
+    final d = _document;
+    final members = [for (final id in ids) d.layerById(id)!];
+    var b = renderer.visualBounds(members);
+    if (b.isEmpty) b = unionBounds(members);
+    if (b.isEmpty) return null;
+    final content = PixDocument(
+      name: members.length == 1 ? members.single.props.name : name,
+      width: b.width,
+      height: b.height,
+      dpi: d.dpi,
+      print: d.print,
+      lightAngle: d.lightAngle,
+      lightAltitude: d.lightAltitude,
+      layers: [
+        for (final m in members)
+          applySimilarity(m, Similarity(translate: -b.topLeft)),
+      ],
+    );
+    final so = SmartObjectLayer(
+      LayerProps(
+        name: members.length == 1 ? members.single.props.name : _nextName(name),
+        transform: LayerTransform(x: b.center.dx, y: b.center.dy),
+      ),
+      contentId: newId('so'),
+      content: content,
+    );
+    final anchor = ids.last;
+    apply('convert_to_smart_object', (d) {
+      final parentId = d.parentOf(anchor)?.id;
+      final stripped = d.removeLayers(ids.where((id) => id != anchor).toSet());
+      final index = stripped.indexOf(anchor);
+      return stripped
+          .removeLayer(anchor)
+          .insertLayer(so, parentId: parentId, index: index);
+    }, select: so.id);
+    return so;
+  }
+
+  /// "New Smart Object via Copy": a duplicate with its own content, so
+  /// editing it no longer changes the original (plain duplicates are
+  /// linked instances).
+  SmartObjectLayer? newSmartObjectViaCopy(String id) {
+    final so = _document.layerById(id);
+    if (so is! SmartObjectLayer) return null;
+    final offset = _unit * 0.03;
+    final copy = (applySimilarity(
+      so.cloneWithNewId(name: '${so.props.name} copy'),
+      Similarity(translate: Offset(offset, offset)),
+    ) as SmartObjectLayer).copyWith(contentId: newId('so'));
+    apply(
+      'new_smart_object_via_copy',
+      (d) => d.insertLayer(
+        copy,
+        parentId: d.parentOf(id)?.id,
+        index: d.indexOf(id) + 1,
+      ),
+      select: copy.id,
+    );
+    return copy;
+  }
+
+  /// Replaces the content of every instance of [contentId] (after "Edit
+  /// contents" or "Replace contents"). The original file no longer matches
+  /// the content, so it is dropped unless [sourceAssetId] is given.
+  void setSmartContent(
+    String contentId,
+    PixDocument content, {
+    String? sourceAssetId,
+    String? sourceName,
+    String label = 'edit_smart_object',
+  }) {
+    apply(
+      label,
+      (d) => d.replaceSmartContent(
+        contentId,
+        content,
+        sourceAssetId: sourceAssetId,
+        sourceName: sourceName,
+        clearSource: sourceAssetId == null,
+      ),
+    );
+  }
+
+  /// Replaces a smart object's content (all instances) with an image; the
+  /// image file is kept as the object's source.
+  Future<void> replaceSmartWithImage(
+    String id,
+    Uint8List bytes, {
+    String? name,
+  }) async {
+    final so = _document.layerById(id);
+    if (so is! SmartObjectLayer) return;
+    final size = await measureImage(bytes);
+    final assetId = assets.add(bytes);
+    unawaited(assets.decode(assetId));
+    final w = size.width, h = size.height;
+    final content = PixDocument(
+      name: so.content.name,
+      width: w,
+      height: h,
+      dpi: _document.dpi,
+      layers: [
+        RasterLayer(
+          LayerProps(
+            name: name ?? so.props.name,
+            transform: LayerTransform(x: w / 2, y: h / 2),
+          ),
+          assetId: assetId,
+          width: w,
+          height: h,
+        ),
+      ],
+    );
+    setSmartContent(
+      so.contentId,
+      content,
+      sourceAssetId: assetId,
+      sourceName: name,
+      label: 'replace_contents',
+    );
+  }
+
+  /// Back to the content's own pixel size (keeps position, rotation and
+  /// flips).
+  void resetSmartObjectSize(String id) => updateProps(
+    id,
+    (p) => p.copyWith(
+      transform: p.transform.copyWith(
+        scaleX: p.transform.scaleX.sign == 0 ? 1 : p.transform.scaleX.sign,
+        scaleY: p.transform.scaleY.sign == 0 ? 1 : p.transform.scaleY.sign,
+      ),
+    ),
+    label: 'reset_transform',
+  );
+
+  /// Unpacks a smart object into a group of its layers, placed where the
+  /// object shows them. Exact for moves, rotations and uniform scaling; a
+  /// non-uniform scale of rotated inner layers is approximated.
+  GroupLayer? smartObjectToLayers(String id) {
+    final so = _document.layerById(id);
+    if (so is! SmartObjectLayer) return null;
+    final c = so.content;
+    final t = so.props.transform;
+    final flip = t.scaleX * t.scaleY < 0;
+    final half = Offset(c.width / 2, c.height / 2);
+    Layer place(Layer l) {
+      if (l is GroupLayer) {
+        return l.copyWith(children: [for (final x in l.children) place(x)]);
+      }
+      final lt = l.props.transform;
+      final pos = t.toDocument(lt.position - half);
+      return l.update(
+        (p) => p.copyWith(
+          transform: lt.copyWith(
+            x: pos.dx,
+            y: pos.dy,
+            rotation: t.rotation + (flip ? -lt.rotation : lt.rotation),
+            scaleX: lt.scaleX * t.scaleX,
+            scaleY: lt.scaleY * t.scaleY,
+          ),
+        ),
+      );
+    }
+
+    final children = <Layer>[
+      if (c.background != null)
+        place(
+          ShapeLayer(
+            LayerProps(
+              name: 'Background',
+              transform: LayerTransform(x: half.dx, y: half.dy),
+              effects: c.backgroundEffects,
+            ),
+            shape: ShapeKind.rectangle,
+            width: c.width,
+            height: c.height,
+            fill: c.background!,
+          ),
+        ),
+      for (final l in c.layers) place(l.cloneWithNewId()),
+    ];
+    final p = so.props;
+    final group = GroupLayer(
+      LayerProps(
+        name: p.name,
+        visible: p.visible,
+        opacity: p.opacity,
+        blendMode: p.blendMode,
+        clip: p.clip,
+        effects: p.effects,
+        stroke: p.stroke,
+      ),
+      children: children,
+    );
+    apply('smart_object_to_layers', (d) {
+      final parentId = d.parentOf(id)?.id;
+      final index = d.indexOf(id);
+      return d
+          .removeLayer(id)
+          .insertLayer(group, parentId: parentId, index: index);
+    }, select: group.id);
+    return group;
+  }
+
+  /// Number of linked instances of [layer]'s content in the document.
+  int smartInstances(SmartObjectLayer layer) =>
+      _document.smartInstanceCount(layer.contentId);
+
   // --------------------------------------------------- merge & rasterize
 
   /// Builds a raster layer from a rasterize result.

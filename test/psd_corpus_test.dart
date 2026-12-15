@@ -60,11 +60,18 @@ void main() {
         for (var i = 0; i < layers.length; i++) {
           final mean = expLayers[i]['mean'] as List?;
           final px = layers[i].rgba;
-          if (mean == null || mean.length != 4 || px == null || psd.depth == 32) continue;
+          if (mean == null ||
+              mean.length != 4 ||
+              px == null ||
+              psd.depth == 32) {
+            continue;
+          }
           final m = _mean(px);
           for (var c = 0; c < 4; c++) {
             if ((m[c] - (mean[c] as num)).abs() > 2) {
-              issues.add('layer "${layers[i].name}"[$c] ${m[c].toStringAsFixed(1)} vs $mean');
+              issues.add(
+                'layer "${layers[i].name}"[$c] ${m[c].toStringAsFixed(1)} vs $mean',
+              );
               break;
             }
           }

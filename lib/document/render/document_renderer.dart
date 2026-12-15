@@ -52,6 +52,7 @@ Rect layerLocalRect(Layer layer) {
     PathLayer l => pathLayerRect(l),
     DrawingLayer l => drawingRect(l),
     GroupLayer g => unionBounds(g.children),
+    SmartObjectLayer l => centred(l.width, l.height),
   };
 }
 
@@ -62,6 +63,7 @@ Set<String> assetsOf(Layer layer) => {
   ...switch (layer) {
     RasterLayer l => {l.assetId, ?l.sourceAssetId},
     GroupLayer g => {for (final c in g.children) ...assetsOf(c)},
+    SmartObjectLayer l => l.content.renderAssets,
     _ => const <String>{},
   },
 };
@@ -238,6 +240,25 @@ class DocumentRenderer {
     canvas
       ..restore()
       ..restore();
+  }
+
+  /// Paints a smart object's content centred on the origin, clipped to its
+  /// canvas — in a nested renderer whose resolution follows the object's
+  /// scale, so text and effects inside stay sharp when it is enlarged.
+  void paintSmartContent(Canvas canvas, SmartObjectLayer l) {
+    final c = l.content;
+    final t = l.props.transform;
+    final inner = DocumentRenderer(
+      assets,
+      effects: effects,
+      pixelScale: pixelScale * math.max(t.scaleX.abs(), t.scaleY.abs()),
+      live: _live,
+    );
+    canvas
+      ..save()
+      ..translate(-c.width / 2, -c.height / 2);
+    inner.paint(canvas, c);
+    canvas.restore();
   }
 
   /// The parts of [doc]'s layers that lie outside the canvas, faded by
@@ -1390,13 +1411,25 @@ class DocumentRenderer {
   /// need at [pixelScale] (export awaits this so nothing is missing).
   Future<void> prepareStyles(Iterable<Layer> layers, double pixelScale) async {
     final leaves = <Layer>[];
+    final smart = <SmartObjectLayer>[];
     void walk(Iterable<Layer> list) {
       for (final l in list) {
         l is GroupLayer ? walk(l.children) : leaves.add(l);
+        if (l is SmartObjectLayer) smart.add(l);
       }
     }
 
     walk(layers);
+    // Styles inside smart objects render at the object's own scale.
+    for (final so in smart) {
+      final t = so.props.transform;
+      final k = pixelScale * math.max(t.scaleX.abs(), t.scaleY.abs());
+      await DocumentRenderer(
+        assets,
+        effects: effects,
+        pixelScale: k,
+      ).prepareStyles(so.content.layers, k);
+    }
     // Strokes first: other styles (Stroke Emboss…) start from their band.
     final strokes = <Future<void>>[];
     for (final l in leaves) {
@@ -1679,6 +1712,8 @@ class DocumentRenderer {
     if (p.hasMask) return true;
     if (p.stroke?.visible ?? false) return true;
     if (layer is TextLayer && layer.curve.abs() >= 0.5) return true;
+    // A whole document: draw it once per resolution, not every frame.
+    if (layer is SmartObjectLayer) return true;
     for (final e in p.effects) {
       if (!e.enabled) continue;
       if (e.type == 'satin' ||
@@ -1708,6 +1743,11 @@ class DocumentRenderer {
   CachedLayer? _cachedBitmap(Layer layer, BlendMode blend) {
     if (layer is RasterLayer && assets.imageOf(layer.assetId) == null) {
       return null; // not decoded yet — don't cache the placeholder
+    }
+    if (layer is SmartObjectLayer) {
+      for (final id in layer.content.renderAssets) {
+        if (assets.imageOf(id) == null) return null;
+      }
     }
     for (final id in [...layer.props.maskAssets, ...layer.fillAssets]) {
       if (assets.imageOf(id) == null) return null;
@@ -2795,6 +2835,8 @@ class DocumentRenderer {
     switch (layer) {
       case GroupLayer g:
         paintLayers(canvas, g.children, hidden: hidden);
+      case SmartObjectLayer l:
+        paintSmartContent(canvas, l);
       case RasterLayer l:
         final img = assets.imageOf(l.assetId);
         final dst = Rect.fromCenter(
@@ -2872,7 +2914,7 @@ class DocumentRenderer {
     int? width,
     int? height,
   }) async {
-    await assets.decodeAll(doc.referencedAssets);
+    await assets.decodeAll(doc.renderAssets);
     final longest = math.max(doc.width, doc.height);
     var s = scale;
     if (maxSide != null) s = math.min(s, maxSide / longest);
@@ -2909,6 +2951,23 @@ class DocumentRenderer {
   /// Renders [layers] (bottom → top, as siblings) into a bitmap covering
   /// their combined bounds including effect spill. Used by merge, flatten
   /// and rasterize. Returns the PNG bytes and where it sits in the document.
+  /// What [layers] cover once painted: their bounds grown by shadows,
+  /// glows and strokes, in whole pixels.
+  Rect visualBounds(List<Layer> layers) {
+    final visible = [
+      for (final l in layers)
+        if (l.props.visible) l,
+    ];
+    if (visible.isEmpty) return Rect.zero;
+    final b = unionBounds(visible).inflate(_effectSpill(visible));
+    return Rect.fromLTRB(
+      b.left.floorToDouble(),
+      b.top.floorToDouble(),
+      b.right.ceilToDouble(),
+      b.bottom.ceilToDouble(),
+    );
+  }
+
   Future<(Uint8List png, Rect bounds)?> rasterize(
     List<Layer> layers, {
     double maxSide = 8192,

@@ -101,8 +101,14 @@ Map<String, Object?> parseEngineData(Uint8List data) {
     } else if (c == 47) {
       i++;
       final s = i;
-      while (i < end && !ws(data[i]) && data[i] != 40 && data[i] != 91 &&
-          data[i] != 60 && data[i] != 47 && data[i] != 93 && data[i] != 62) {
+      while (i < end &&
+          !ws(data[i]) &&
+          data[i] != 40 &&
+          data[i] != 91 &&
+          data[i] != 60 &&
+          data[i] != 47 &&
+          data[i] != 93 &&
+          data[i] != 62) {
         i++;
       }
       final name = String.fromCharCodes(data, s, i);
@@ -138,8 +144,14 @@ Map<String, Object?> parseEngineData(Uint8List data) {
       }
       final tok = String.fromCharCodes(data, s, i);
       final num v = tok.contains('.')
-          ? (double.tryParse(tok.startsWith('-.') ? '-0${tok.substring(1)}'
-              : tok.startsWith('.') ? '0$tok' : tok) ?? 0.0)
+          ? (double.tryParse(
+                  tok.startsWith('-.')
+                      ? '-0${tok.substring(1)}'
+                      : tok.startsWith('.')
+                      ? '0$tok'
+                      : tok,
+                ) ??
+                0.0)
           : (int.tryParse(tok) ?? 0);
       pushValue(v);
     } else {
@@ -153,12 +165,33 @@ Map<String, Object?> parseEngineData(Uint8List data) {
 }
 
 const _floatKeys = {
-  'Axis', 'XY', 'Zone', 'WordSpacing', 'FirstLineIndent', 'GlyphSpacing',
-  'StartIndent', 'EndIndent', 'SpaceBefore', 'SpaceAfter', 'LetterSpacing',
-  'Values', 'GridSize', 'GridLeading', 'PointBase', 'BoxBounds',
-  'TransformPoint0', 'TransformPoint1', 'TransformPoint2', 'FontSize',
-  'Leading', 'HorizontalScale', 'VerticalScale', 'BaselineShift', 'Tsume',
-  'OutlineWidth', 'AutoLeading',
+  'Axis',
+  'XY',
+  'Zone',
+  'WordSpacing',
+  'FirstLineIndent',
+  'GlyphSpacing',
+  'StartIndent',
+  'EndIndent',
+  'SpaceBefore',
+  'SpaceAfter',
+  'LetterSpacing',
+  'Values',
+  'GridSize',
+  'GridLeading',
+  'PointBase',
+  'BoxBounds',
+  'TransformPoint0',
+  'TransformPoint1',
+  'TransformPoint2',
+  'FontSize',
+  'Leading',
+  'HorizontalScale',
+  'VerticalScale',
+  'BaselineShift',
+  'Tsume',
+  'OutlineWidth',
+  'AutoLeading',
 };
 
 /// Serialises [data] (as produced by [parseEngineData]) in Photoshop's layout.

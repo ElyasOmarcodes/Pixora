@@ -1062,5 +1062,19 @@
   "modifiedLabel": "آخری ترمیم",
   "layerCountN": "{count, plural, =1{1 لیئر} other{{count} لیئرز}}",
   "changeColorMode": "رنگ موڈ بدلیں",
-  "colorModeChanged": "رنگ موڈ بدل گیا"
+  "colorModeChanged": "رنگ موڈ بدل گیا",
+  "smartObject": "اسمارٹ آبجیکٹ",
+  "editContents": "مواد میں ترمیم",
+  "replaceContents": "مواد تبدیل کریں",
+  "exportContents": "مواد ایکسپورٹ کریں",
+  "newSmartViaCopy": "کاپی کے ذریعے نیا اسمارٹ آبجیکٹ",
+  "convertToSmartObject": "اسمارٹ آبجیکٹ میں تبدیل کریں",
+  "convertToLayers": "لیئرز میں تبدیل کریں",
+  "originalSize": "اصل سائز",
+  "editingContentsOf": "«{name}» کے مواد میں ترمیم",
+  "smartLinkedNote": "Duplicate سے بنی کاپیاں جڑی رہتی ہیں: ایک میں ترمیم سب کو بدل دیتی ہے۔",
+  "applyChanges": "تبدیلیاں لاگو کریں",
+  "discardChanges": "تبدیلیاں رد کریں",
+  "applyToSmartQuestion": "تبدیلیاں اسمارٹ آبجیکٹ پر لاگو کریں؟",
+  "smartInstancesN": "{count, plural, =1{1 نمونہ} other{{count} جڑے نمونے}}"
 }

@@ -542,6 +542,8 @@ class _LayerRow extends StatelessWidget {
         commands.openPanel(ToolPanel.brush);
       case GroupLayer g:
         editor.setExpanded(g.id, !g.expanded);
+      case SmartObjectLayer s:
+        commands.editSmart(s);
     }
   }
 

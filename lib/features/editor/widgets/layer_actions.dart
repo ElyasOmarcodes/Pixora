@@ -27,7 +27,19 @@ class LayerCommands {
     required this.runAsync,
     required this.openEffects,
     required this.editEffect,
+    required this.editSmart,
+    required this.replaceSmart,
+    required this.exportSmart,
   });
+
+  /// Opens a smart object's content in a nested editor.
+  final void Function(SmartObjectLayer layer) editSmart;
+
+  /// Picks an image or PSD to replace a smart object's content.
+  final void Function(SmartObjectLayer layer) replaceSmart;
+
+  /// Saves a smart object's content (its original file when it has one).
+  final void Function(SmartObjectLayer layer) exportSmart;
 
   /// Opens the panel that edits one effect ([type]; [effectId] for pixel
   /// filters) of a layer.
@@ -205,6 +217,60 @@ List<QuickAction> quickActionsFor(
       rasterize,
       delete,
     ],
+    SmartObjectLayer s => [
+      QuickAction(
+        Icons.edit_note_rounded,
+        l.editContents,
+        () => cmd.editSmart(s),
+      ),
+      QuickAction(
+        Icons.find_replace_rounded,
+        l.replaceContents,
+        () => cmd.replaceSmart(s),
+      ),
+      QuickAction(
+        Icons.ios_share_rounded,
+        l.exportContents,
+        () => cmd.exportSmart(s),
+      ),
+      QuickAction(
+        Icons.library_add_rounded,
+        l.newSmartViaCopy,
+        () => e.newSmartObjectViaCopy(id),
+      ),
+      QuickAction(
+        Icons.layers_rounded,
+        l.convertToLayers,
+        () => e.smartObjectToLayers(id),
+      ),
+      QuickAction(
+        Icons.aspect_ratio_rounded,
+        l.originalSize,
+        () => e.resetSmartObjectSize(id),
+      ),
+      adjust,
+      panel(Icons.auto_awesome_rounded, l.filters, ToolPanel.filters),
+      panel(Icons.border_style_rounded, l.stroke, ToolPanel.stroke),
+      shadow,
+      blend,
+      fill,
+      center,
+      rotate,
+      flipH,
+      QuickAction(
+        Icons.flip_rounded,
+        l.flipV,
+        () => e.flipLayers(ids, horizontal: false),
+      ),
+      clip,
+      mask,
+      duplicate,
+      toFront,
+      toBack,
+      rename,
+      rasterize,
+      delete,
+    ],
     RasterLayer r => [
       adjust,
       panel(Icons.auto_awesome_rounded, l.filters, ToolPanel.filters),
@@ -338,6 +404,15 @@ List<QuickAction> quickActionsFor(
       delete,
     ],
   };
+  if (layer is! SmartObjectLayer) {
+    list.insert(
+      list.length - 1,
+      QuickAction(Icons.filter_none_rounded, l.convertToSmartObject, () {
+        e.select(id);
+        e.convertToSmartObject();
+      }),
+    );
+  }
   // Groups: out of the myGroup group, or into the nearest sibling group.
   final d0 = e.document;
   final myGroup = d0.parentOf(id);

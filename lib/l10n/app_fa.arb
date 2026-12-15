@@ -1062,5 +1062,19 @@
   "modifiedLabel": "آخرین ویرایش",
   "layerCountN": "{count, plural, =1{1 لایه} other{{count} لایه}}",
   "changeColorMode": "تغییر حالت رنگ",
-  "colorModeChanged": "حالت رنگ تغییر کرد"
+  "colorModeChanged": "حالت رنگ تغییر کرد",
+  "smartObject": "اسمارت آبجکت",
+  "editContents": "ویرایش محتوا",
+  "replaceContents": "جایگزینی محتوا",
+  "exportContents": "خروجی گرفتن از محتوا",
+  "newSmartViaCopy": "اسمارت آبجکت جدید با کپی",
+  "convertToSmartObject": "تبدیل به اسمارت آبجکت",
+  "convertToLayers": "تبدیل به لایه‌ها",
+  "originalSize": "اندازهٔ اصلی",
+  "editingContentsOf": "در حال ویرایش محتوای «{name}»",
+  "smartLinkedNote": "کپی‌هایی که با Duplicate ساخته شده‌اند به هم پیوسته‌اند: ویرایش یکی همه را تغییر می‌دهد.",
+  "applyChanges": "اعمال تغییرات",
+  "discardChanges": "لغو تغییرات",
+  "applyToSmartQuestion": "تغییرات روی اسمارت آبجکت اعمال شود؟",
+  "smartInstancesN": "{count, plural, =1{۱ نمونه} other{{count} نمونهٔ پیوسته}}"
 }

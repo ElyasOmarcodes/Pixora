@@ -11,8 +11,7 @@ import 'package:pixora/core/psd/psd_reader.dart';
 
 const _dir = 'test/fixtures/psd';
 
-PsdFile _read(String name) =>
-    readPsd(File('$_dir/$name').readAsBytesSync());
+PsdFile _read(String name) => readPsd(File('$_dir/$name').readAsBytesSync());
 
 List<double> _mean(Uint8List rgba) {
   final sums = List<double>.filled(4, 0);
@@ -26,9 +25,9 @@ List<double> _mean(Uint8List rgba) {
 }
 
 void main() {
-  final expected = (jsonDecode(File('$_dir/expected.json').readAsStringSync())
-          as Map<String, dynamic>)
-      .cast<String, Map<String, dynamic>>();
+  final expected = (jsonDecode(
+    File('$_dir/expected.json').readAsStringSync(),
+  ) as Map<String, dynamic>).cast<String, Map<String, dynamic>>();
 
   group('matches psd-tools', () {
     for (final MapEntry(key: name, value: exp) in expected.entries) {
@@ -46,14 +45,19 @@ void main() {
           expect(psd.composite, isNotNull, reason: psd.warnings.join('\n'));
           final m = _mean(psd.composite!);
           for (var c = 0; c < 4; c++) {
-            expect(m[c], closeTo((comp[c] as num).toDouble(), tol),
-                reason: 'composite channel $c');
+            expect(
+              m[c],
+              closeTo((comp[c] as num).toDouble(), tol),
+              reason: 'composite channel $c',
+            );
           }
         }
         final layers = _bottomFirst(psd.layers);
         final expLayers = (exp['layers'] as List).cast<Map<String, dynamic>>();
-        expect(layers.map((l) => l.name).toList(),
-            expLayers.map((l) => l['name']).toList());
+        expect(
+          layers.map((l) => l.name).toList(),
+          expLayers.map((l) => l['name']).toList(),
+        );
         for (var i = 0; i < layers.length; i++) {
           final l = layers[i], e = expLayers[i];
           final kind = switch (l.kind) {
@@ -78,8 +82,11 @@ void main() {
           if (mean != null && l.rgba != null && psd.depth != 32) {
             final m = _mean(l.rgba!);
             for (var c = 0; c < 4; c++) {
-              expect(m[c], closeTo((mean[c] as num).toDouble(), 1.5),
-                  reason: '${l.name} channel $c');
+              expect(
+                m[c],
+                closeTo((mean[c] as num).toDouble(), 1.5),
+                reason: '${l.name} channel $c',
+              );
             }
           }
         }
@@ -146,8 +153,8 @@ void main() {
     // 2× scale at (20, 20): top-left / bottom-right corners.
     expect(png.corners[0], closeTo(20, 0.01));
     expect(png.corners[4], closeTo(180, 0.01));
-    final inner = psd.linkedFiles[
-        so.firstWhere((l) => l.name == 'SO psd').placed!.id]!;
+    final inner =
+        psd.linkedFiles[so.firstWhere((l) => l.name == 'SO psd').placed!.id]!;
     expect(inner.name, 'inner.psb');
     // The embedded document parses as a PSD itself.
     final nested = readPsd(inner.data!);
@@ -190,8 +197,10 @@ void main() {
     final psd = _read('real/text.psd');
     final t = psd.allLayers.firstWhere((l) => l.text != null).text!;
     final again = parseEngineData(serializeEngineData(t.engine));
-    expect(edGet(again, ['EngineDict', 'Editor', 'Text']),
-        edGet(t.engine, ['EngineDict', 'Editor', 'Text']));
+    expect(
+      edGet(again, ['EngineDict', 'Editor', 'Text']),
+      edGet(t.engine, ['EngineDict', 'Editor', 'Text']),
+    );
     expect(jsonEncode(_plain(again)), jsonEncode(_plain(t.engine)));
   });
 
@@ -213,7 +222,9 @@ List<PsdLayer> _bottomFirst(List<PsdLayer> list) => [
 ];
 
 Object? _plain(Object? v) => switch (v) {
-  final Map<Object?, Object?> m => {for (final e in m.entries) e.key: _plain(e.value)},
+  final Map<Object?, Object?> m => {
+    for (final e in m.entries) e.key: _plain(e.value),
+  },
   final List<Object?> l => [for (final x in l) _plain(x)],
   final EdName n => '/${n.name}',
   final num n => double.parse(n.toStringAsFixed(4)),

@@ -29,7 +29,7 @@ PixFill? _fillOf(Layer l) => switch (l) {
         )
         .color,
   ),
-  RasterLayer _ || GroupLayer _ => null,
+  RasterLayer _ || GroupLayer _ || SmartObjectLayer _ => null,
 };
 
 Layer _withFill(Layer l, PixFill f) => switch (l) {
@@ -43,7 +43,7 @@ Layer _withFill(Layer l, PixFill f) => switch (l) {
   DrawingLayer d => d.copyWith(
     strokes: [for (final s in d.strokes) s.recolored(f.primary)],
   ),
-  RasterLayer _ || GroupLayer _ => l,
+  RasterLayer _ || GroupLayer _ || SmartObjectLayer _ => l,
 };
 
 /// Fill color or gradient for text and shapes. Text can also be coloured

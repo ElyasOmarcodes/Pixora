@@ -1062,5 +1062,19 @@
   "modifiedLabel": "Última edición",
   "layerCountN": "{count, plural, =1{1 capa} other{{count} capas}}",
   "changeColorMode": "Cambiar modo de color",
-  "colorModeChanged": "Modo de color cambiado"
+  "colorModeChanged": "Modo de color cambiado",
+  "smartObject": "Objeto inteligente",
+  "editContents": "Editar contenido",
+  "replaceContents": "Reemplazar contenido",
+  "exportContents": "Exportar contenido",
+  "newSmartViaCopy": "Nuevo objeto inteligente mediante copia",
+  "convertToSmartObject": "Convertir en objeto inteligente",
+  "convertToLayers": "Convertir en capas",
+  "originalSize": "Tamaño original",
+  "editingContentsOf": "Editando el contenido de «{name}»",
+  "smartLinkedNote": "Las copias hechas con Duplicar siguen vinculadas: editar una cambia todas.",
+  "applyChanges": "Aplicar cambios",
+  "discardChanges": "Descartar cambios",
+  "applyToSmartQuestion": "¿Aplicar los cambios al objeto inteligente?",
+  "smartInstancesN": "{count, plural, =1{1 instancia} other{{count} instancias vinculadas}}"
 }

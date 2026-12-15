@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/utils/ids.dart';
 import '../../core/utils/json.dart';
 import 'blend.dart';
+import 'document.dart';
 import 'effect.dart';
 import 'fill.dart';
 import 'layer_stroke.dart';
@@ -18,8 +19,9 @@ import 'text_span_style.dart';
 part 'layer_icon.dart';
 part 'layer_path.dart';
 part 'layer_drawing.dart';
+part 'layer_smart.dart';
 
-enum LayerKind { raster, text, shape, group, icon, path, drawing }
+enum LayerKind { raster, text, shape, group, icon, path, drawing, smart }
 
 /// Properties every layer has, regardless of its kind.
 @immutable
@@ -277,7 +279,10 @@ sealed class Layer {
       ShapeLayer s => [s.fill],
       IconLayer i => [i.fill],
       PathLayer p => [?p.fill],
-      RasterLayer() || GroupLayer() || DrawingLayer() => const <PixFill>[],
+      RasterLayer() ||
+      GroupLayer() ||
+      DrawingLayer() ||
+      SmartObjectLayer() => const <PixFill>[],
     },
   ];
 
@@ -329,6 +334,7 @@ sealed class Layer {
       'icon' => IconLayer.fromJson(props, m),
       'path' => PathLayer.fromJson(props, m),
       'drawing' => DrawingLayer.fromJson(props, m),
+      'smart' => SmartObjectLayer.fromJson(props, m),
       _ => null,
     };
   }

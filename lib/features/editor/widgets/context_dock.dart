@@ -164,6 +164,11 @@ class ContextDock extends StatelessWidget {
           l.merge,
           onTap: () => commands.runAsync(editor.mergeSelected),
         ),
+        DockItem(
+          Icons.filter_none_rounded,
+          l.convertToSmartObject,
+          onTap: editor.convertToSmartObject,
+        ),
         DockItem(Icons.deselect_rounded, l.deselect, onTap: editor.deselect),
       ];
     }
@@ -325,6 +330,30 @@ class ContextDock extends StatelessWidget {
         ...basics,
         div,
         DockItem(Icons.palette_rounded, l.color, panel: ToolPanel.fill),
+        ...look,
+        div,
+        DockItem(Icons.border_style_rounded, l.stroke, panel: ToolPanel.stroke),
+        ...effects,
+      ],
+      SmartObjectLayer s => [
+        DockItem(
+          Icons.edit_note_rounded,
+          l.editContents,
+          onTap: () => commands.editSmart(s),
+        ),
+        DockItem(
+          Icons.find_replace_rounded,
+          l.replaceContents,
+          onTap: () => commands.replaceSmart(s),
+        ),
+        ...basics,
+        div,
+        DockItem(Icons.tune_rounded, l.adjust, panel: ToolPanel.adjust),
+        DockItem(
+          Icons.auto_awesome_rounded,
+          l.filters,
+          panel: ToolPanel.filters,
+        ),
         ...look,
         div,
         DockItem(Icons.border_style_rounded, l.stroke, panel: ToolPanel.stroke),

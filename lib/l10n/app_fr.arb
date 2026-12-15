@@ -1062,5 +1062,19 @@
   "modifiedLabel": "Dernière modification",
   "layerCountN": "{count, plural, =1{1 calque} other{{count} calques}}",
   "changeColorMode": "Changer le mode colorimétrique",
-  "colorModeChanged": "Mode colorimétrique modifié"
+  "colorModeChanged": "Mode colorimétrique modifié",
+  "smartObject": "Objet dynamique",
+  "editContents": "Modifier le contenu",
+  "replaceContents": "Remplacer le contenu",
+  "exportContents": "Exporter le contenu",
+  "newSmartViaCopy": "Nouvel objet dynamique par copier",
+  "convertToSmartObject": "Convertir en objet dynamique",
+  "convertToLayers": "Convertir en calques",
+  "originalSize": "Taille d'origine",
+  "editingContentsOf": "Modification du contenu de « {name} »",
+  "smartLinkedNote": "Les copies faites avec Dupliquer restent liées : en modifier une les modifie toutes.",
+  "applyChanges": "Appliquer les modifications",
+  "discardChanges": "Ignorer les modifications",
+  "applyToSmartQuestion": "Appliquer les modifications à l'objet dynamique ?",
+  "smartInstancesN": "{count, plural, =1{1 instance} other{{count} instances liées}}"
 }

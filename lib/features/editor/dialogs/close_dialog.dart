@@ -38,3 +38,37 @@ Future<CloseChoice?> showCloseProjectDialog(BuildContext context) =>
         );
       },
     );
+
+/// Closing a smart object's nested editor: apply the changes to the object
+/// (every linked instance), throw them away, or keep editing.
+Future<CloseChoice?> showApplySmartDialog(BuildContext context) =>
+    showPixDialog<CloseChoice>(
+      context: context,
+      builder: (context) {
+        final l = AppLocalizations.of(context);
+        return PixDialogCard(
+          icon: Icons.filter_none_rounded,
+          title: l.applyToSmartQuestion,
+          message: l.smartLinkedNote,
+          actions: [
+            PixDialogButton(
+              autofocus: true,
+              icon: Icons.check_rounded,
+              label: l.applyChanges,
+              onPressed: () => Navigator.pop(context, CloseChoice.save),
+            ),
+            PixDialogButton(
+              kind: PixButtonKind.danger,
+              icon: Icons.undo_rounded,
+              label: l.discardChanges,
+              onPressed: () => Navigator.pop(context, CloseChoice.discard),
+            ),
+            PixDialogButton(
+              kind: PixButtonKind.quiet,
+              label: l.cancel,
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        );
+      },
+    );

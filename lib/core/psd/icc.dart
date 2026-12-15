@@ -91,18 +91,26 @@ class IccProfile {
     if (type == 'para') {
       final fn = c.u16();
       c.skip(2);
-      final ps = [for (var k = 0; k < 7 && c.remaining >= 4; k++) c.fixed1616()];
+      final ps = [
+        for (var k = 0; k < 7 && c.remaining >= 4; k++) c.fixed1616(),
+      ];
       double p(int i) => i < ps.length ? ps[i] : 0;
       final g = p(0);
       return switch (fn) {
-        1 => (x) => x >= -p(2) / p(1) ? math.pow(p(1) * x + p(2), g).toDouble() : 0.0,
-        2 => (x) => x >= -p(2) / p(1)
-            ? math.pow(p(1) * x + p(2), g).toDouble() + p(3)
-            : p(3),
-        3 => (x) => x >= p(4) ? math.pow(p(1) * x + p(2), g).toDouble() : p(3) * x,
-        4 => (x) => x >= p(4)
-            ? math.pow(p(1) * x + p(2), g).toDouble() + p(5)
-            : p(3) * x + p(6),
+        1 => (
+          x,
+        ) => x >= -p(2) / p(1) ? math.pow(p(1) * x + p(2), g).toDouble() : 0.0,
+        2 =>
+          (x) => x >= -p(2) / p(1)
+              ? math.pow(p(1) * x + p(2), g).toDouble() + p(3)
+              : p(3),
+        3 => (
+          x,
+        ) => x >= p(4) ? math.pow(p(1) * x + p(2), g).toDouble() : p(3) * x,
+        4 =>
+          (x) => x >= p(4)
+              ? math.pow(p(1) * x + p(2), g).toDouble() + p(5)
+              : p(3) * x + p(6),
         _ => (x) => math.pow(x, g).toDouble(),
       };
     }
@@ -139,21 +147,27 @@ class IccProfile {
     if (colorSpace != 'RGB ' || isSrgb) return null;
     final rc = _curve('rTRC'), gc = _curve('gTRC'), bc = _curve('bTRC');
     final rx = _xyz('rXYZ'), gx = _xyz('gXYZ'), bx = _xyz('bXYZ');
-    if (rc == null || gc == null || bc == null || rx == null || gx == null ||
+    if (rc == null ||
+        gc == null ||
+        bc == null ||
+        rx == null ||
+        gx == null ||
         bx == null) {
       return null;
     }
     // Device linear → XYZ (D50): columns are the colorants.
-    final m = [
-      rx[0], gx[0], bx[0],
-      rx[1], gx[1], bx[1],
-      rx[2], gx[2], bx[2],
-    ];
+    final m = [rx[0], gx[0], bx[0], rx[1], gx[1], bx[1], rx[2], gx[2], bx[2]];
     // XYZ (D50) → linear sRGB (Bradford-adapted).
     const s = [
-      3.1338561, -1.6168667, -0.4906146,
-      -0.9787684, 1.9161415, 0.0334540,
-      0.0719453, -0.2289914, 1.4052427,
+      3.1338561,
+      -1.6168667,
+      -0.4906146,
+      -0.9787684,
+      1.9161415,
+      0.0334540,
+      0.0719453,
+      -0.2289914,
+      1.4052427,
     ];
     final k = List<double>.filled(9, 0);
     for (var i = 0; i < 3; i++) {

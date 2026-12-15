@@ -1062,5 +1062,19 @@
   "modifiedLabel": "وروستی بدلون",
   "layerCountN": "{count, plural, =1{1 لایر} other{{count} لایرونه}}",
   "changeColorMode": "د رنګ حالت بدلول",
-  "colorModeChanged": "د رنګ حالت بدل شو"
+  "colorModeChanged": "د رنګ حالت بدل شو",
+  "smartObject": "سمارټ آبجکټ",
+  "editContents": "منځپانګه سمول",
+  "replaceContents": "منځپانګه بدلول",
+  "exportContents": "منځپانګه بهر ایستل",
+  "newSmartViaCopy": "نوی سمارټ آبجکټ (جلا کاپي)",
+  "convertToSmartObject": "سمارټ آبجکټ ته اړول",
+  "convertToLayers": "لایرونو ته اړول",
+  "originalSize": "اصلي اندازه",
+  "editingContentsOf": "د «{name}» منځپانګه سمول کیږي",
+  "smartLinkedNote": "د Duplicate په ذریعه جوړې کاپۍ سره تړلې دي: د یوې سمول ټولې بدلوي.",
+  "applyChanges": "بدلونونه پلي کړه",
+  "discardChanges": "بدلونونه لرې کړه",
+  "applyToSmartQuestion": "خپل بدلونونه په سمارټ آبجکټ کې پلي کړو؟",
+  "smartInstancesN": "{count, plural, =1{یوه نمونه} other{{count} تړلې نمونې}}"
 }

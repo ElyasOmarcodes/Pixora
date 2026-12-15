@@ -1062,5 +1062,19 @@
   "modifiedLabel": "آخر تعديل",
   "layerCountN": "{count, plural, =1{1 طبقة} other{{count} طبقات}}",
   "changeColorMode": "تغيير وضع الألوان",
-  "colorModeChanged": "تم تغيير وضع الألوان"
+  "colorModeChanged": "تم تغيير وضع الألوان",
+  "smartObject": "كائن ذكي",
+  "editContents": "تحرير المحتويات",
+  "replaceContents": "استبدال المحتويات",
+  "exportContents": "تصدير المحتويات",
+  "newSmartViaCopy": "كائن ذكي جديد عبر النسخ",
+  "convertToSmartObject": "تحويل إلى كائن ذكي",
+  "convertToLayers": "تحويل إلى طبقات",
+  "originalSize": "الحجم الأصلي",
+  "editingContentsOf": "تحرير محتويات «{name}»",
+  "smartLinkedNote": "النسخ المكررة تبقى مرتبطة: تعديل إحداها يغيّرها جميعًا.",
+  "applyChanges": "تطبيق التغييرات",
+  "discardChanges": "تجاهل التغييرات",
+  "applyToSmartQuestion": "هل تريد تطبيق التغييرات على الكائن الذكي؟",
+  "smartInstancesN": "{count, plural, =1{نسخة واحدة} other{{count} نسخ مرتبطة}}"
 }

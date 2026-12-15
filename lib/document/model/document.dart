@@ -216,7 +216,8 @@ class PixDocument {
     return l.props.locked || ancestorsOf(id).any((g) => g.props.locked);
   }
 
-  /// Every asset id referenced by the layers (used to garbage-collect).
+  /// Every asset id referenced by the layers (used to garbage-collect),
+  /// including those inside smart objects.
   Set<String> get referencedAssets => {
     for (final l in allLayers) ...[
       if (l is RasterLayer) ...[l.assetId, ?l.sourceAssetId],
@@ -224,7 +225,85 @@ class PixDocument {
       ...l.fillAssets,
     ],
     ?background?.assetId,
+    for (final c in smartContents.values) ...[...c.$1.referencedAssets, ?c.$2],
   };
+
+  /// The image assets painting the document needs (smart-object source
+  /// files, which may be PSDs, are left out).
+  Set<String> get renderAssets {
+    final sources = {for (final c in smartContents.values) ?c.$2};
+    return referencedAssets.difference(sources);
+  }
+
+  /// Distinct smart-object contents anywhere in the document (nested ones
+  /// included): contentId → (content, source asset).
+  Map<String, (PixDocument, String?)> get smartContents {
+    final out = <String, (PixDocument, String?)>{};
+    void walk(List<Layer> layers) {
+      for (final l in layers) {
+        if (l is GroupLayer) walk(l.children);
+        if (l is SmartObjectLayer && !out.containsKey(l.contentId)) {
+          out[l.contentId] = (l.content, l.sourceAssetId);
+          walk(l.content.layers);
+        }
+      }
+    }
+
+    walk(layers);
+    return out;
+  }
+
+  /// Number of instances of [contentId] (nested contents included).
+  int smartInstanceCount(String contentId) {
+    var n = 0;
+    final seen = <String>{};
+    void walk(List<Layer> layers) {
+      for (final l in layers) {
+        if (l is GroupLayer) walk(l.children);
+        if (l is SmartObjectLayer) {
+          if (l.contentId == contentId) n++;
+          if (seen.add(l.contentId)) walk(l.content.layers);
+        }
+      }
+    }
+
+    walk(layers);
+    return n;
+  }
+
+  /// Replaces the content of every instance of [contentId], wherever it is
+  /// (also inside other smart objects).
+  PixDocument replaceSmartContent(
+    String contentId,
+    PixDocument content, {
+    String? sourceAssetId,
+    String? sourceName,
+    bool clearSource = false,
+  }) {
+    final done = <String, PixDocument>{};
+    List<Layer> mapList(List<Layer> list) => _mapTree(list, (l) {
+      if (l is! SmartObjectLayer) return l;
+      if (l.contentId == contentId) {
+        return l.copyWith(
+          content: content,
+          sourceAssetId: sourceAssetId,
+          sourceName: sourceName,
+          clearSource: clearSource,
+        );
+      }
+      final inner = done[l.contentId] ??= () {
+        final old = l.content.layers;
+        final next = mapList(old);
+        var same = next.length == old.length;
+        for (var i = 0; same && i < next.length; i++) {
+          same = identical(next[i], old[i]);
+        }
+        return same ? l.content : l.content.copyWith(layers: next);
+      }();
+      return identical(inner, l.content) ? l : l.copyWith(content: inner);
+    });
+    return copyWith(layers: mapList(layers));
+  }
 
   // ----------------------------------------------------------- transforms
 
@@ -297,7 +376,21 @@ class PixDocument {
 
   // ------------------------------------------------------------- json
 
-  Json toJson() => {
+  /// [nested] is set for a smart object's content, whose own smart objects
+  /// are collected into the outermost document's map.
+  Json toJson({bool nested = false}) {
+    if (nested) return _toJson();
+    final (json, contents) = SmartObjectLayer.collectContents(_toJson);
+    // A list (not a map keyed by id) so the XML form has fixed tag names.
+    if (contents.isNotEmpty) {
+      json['smartObjects'] = [
+        for (final e in contents.entries) {'id': e.key, 'doc': e.value},
+      ];
+    }
+    return json;
+  }
+
+  Json _toJson() => {
     'format': formatVersion,
     'id': id,
     'name': name,
@@ -315,7 +408,18 @@ class PixDocument {
     'print': ?print,
   };
 
-  static PixDocument fromJson(Json m) => PixDocument(
+  static PixDocument fromJson(Json m) {
+    final contents = m['smartObjects'];
+    if (contents is List && contents.isNotEmpty) {
+      return SmartObjectLayer.withContents({
+        for (final e in contents)
+          if (e is Map && e['id'] is String) e['id'] as String: e['doc'],
+      }, () => _fromJson(m));
+    }
+    return _fromJson(m);
+  }
+
+  static PixDocument _fromJson(Json m) => PixDocument(
     id: readString(m['id'], newId('doc')),
     name: readString(m['name'], 'Untitled'),
     width: readDouble(m['width'], 1080).clamp(1, 16384).toDouble(),

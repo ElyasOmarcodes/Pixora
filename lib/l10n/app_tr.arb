@@ -1062,5 +1062,19 @@
   "modifiedLabel": "Son düzenleme",
   "layerCountN": "{count, plural, =1{1 katman} other{{count} katman}}",
   "changeColorMode": "Renk modunu değiştir",
-  "colorModeChanged": "Renk modu değişti"
+  "colorModeChanged": "Renk modu değişti",
+  "smartObject": "Akıllı Nesne",
+  "editContents": "İçeriği düzenle",
+  "replaceContents": "İçeriği değiştir",
+  "exportContents": "İçeriği dışa aktar",
+  "newSmartViaCopy": "Kopyalayarak yeni Akıllı Nesne",
+  "convertToSmartObject": "Akıllı Nesneye dönüştür",
+  "convertToLayers": "Katmanlara dönüştür",
+  "originalSize": "Orijinal boyut",
+  "editingContentsOf": "“{name}” içeriği düzenleniyor",
+  "smartLinkedNote": "Çoğalt ile yapılan kopyalar bağlı kalır: birini düzenlemek hepsini değiştirir.",
+  "applyChanges": "Değişiklikleri uygula",
+  "discardChanges": "Değişiklikleri at",
+  "applyToSmartQuestion": "Değişiklikler Akıllı Nesneye uygulansın mı?",
+  "smartInstancesN": "{count, plural, =1{1 örnek} other{{count} bağlı örnek}}"
 }

@@ -50,6 +50,9 @@ void main() {
       runAsync: (job) => job(),
       openEffects: (_) {},
       editEffect: (_, _, _) {},
+      editSmart: (_) {},
+      replaceSmart: (_) {},
+      exportSmart: (_) {},
     );
     Future<int> time(Future<void> Function() f) async {
       final sw = Stopwatch()..start();
