@@ -1066,5 +1066,23 @@
         "type": "int"
       }
     }
-  }
+  },
+  "fxGlitchGroup": "Glitch",
+  "fxGlitch": "Digital glitch",
+  "fxRgbSplit": "RGB split",
+  "fxVhsGlitch": "VHS",
+  "fxDataMosh": "Data corruption",
+  "fxRedCyan": "Red / cyan",
+  "fxMagentaGreen": "Magenta / green",
+  "fxBlueYellow": "Blue / yellow",
+  "fxSlices": "Slices",
+  "fxCount": "Count",
+  "fxShift": "Shift",
+  "fxThickness": "Thickness",
+  "fxRecolor": "Recolour",
+  "fxVerticalSlices": "Vertical slices",
+  "fxWrapAround": "Wrap around",
+  "fxBlocks": "Blocks",
+  "fxScanlines": "Scanlines",
+  "fxNoise": "Noise"
 }

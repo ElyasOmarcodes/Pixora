@@ -304,6 +304,56 @@ class SaltPepperFilter extends PixFilter {
   final int seed;
 }
 
+/// Glitch: a digital-corruption look — slices of the picture pushed
+/// sideways (some recoloured), blocks copied out of place, the colour
+/// channels pulled apart, scanlines and noise. Distances in document
+/// pixels. Built from a handful of image draws, so it stays light.
+class GlitchFilter extends PixFilter {
+  const GlitchFilter({
+    required this.split,
+    required this.splitAngle,
+    required this.splitMode,
+    required this.slices,
+    required this.sliceShift,
+    required this.sliceHeight,
+    required this.sliceColor,
+    required this.vertical,
+    required this.wrap,
+    required this.blocks,
+    required this.blockSize,
+    required this.scanlines,
+    required this.scanSpacing,
+    required this.noise,
+    required this.seed,
+  });
+
+  /// Channel separation (px), its direction (degrees) and colours
+  /// (0 red / cyan, 1 magenta / green, 2 blue / yellow).
+  final double split, splitAngle;
+  final int splitMode;
+
+  /// How many slices, how far they move (px), how tall (px) and the
+  /// chance (0..1) that a slice is also recoloured.
+  final int slices;
+  final double sliceShift, sliceHeight, sliceColor;
+
+  /// Columns instead of rows; pixels pushed out come back on the other
+  /// side.
+  final bool vertical, wrap;
+
+  /// Displaced blocks: how many and their size (px).
+  final int blocks;
+  final double blockSize;
+
+  /// Scanlines: strength (0..1) and spacing (px). Noise 0..1.
+  final double scanlines, scanSpacing, noise;
+  final int seed;
+
+  @override
+  double get reach =>
+      split + (wrap ? 0 : sliceShift) + (blocks > 0 ? blockSize * 2 : 0);
+}
+
 /// How document pixels map to the layer's own units (the inverse of the
 /// layer's scale and rotation): `local = [a b; c d] · doc`.
 ///
@@ -484,6 +534,7 @@ abstract final class FilterEngine {
         DispersionFilter d => _dispersion(img, d, space, rect, res),
         ToneFilter t => BlendShader.lookup(img, t.lut),
         DistortFilter d => _distort(img, d, rect, res),
+        GlitchFilter g => _glitch(img, g, res * space.meanPer),
       };
       if (!identical(input, img)) input.dispose();
       if (next == null) continue;
@@ -1632,6 +1683,175 @@ abstract final class FilterEngine {
     });
     vertices.dispose();
     return out;
+  }
+
+  /// [GlitchFilter]; [k] image pixels per document pixel.
+  static ui.Image? _glitch(ui.Image src, GlitchFilter g, double k) {
+    final w = src.width.toDouble(), h = src.height.toDouble();
+    final full = Rect.fromLTWH(0, 0, w, h);
+    final rnd = math.Random(g.seed * 7919 + 17);
+    const keep = <double>[
+      1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, //
+    ];
+    // Recolourings for slices and blocks: channel swaps and isolations.
+    const tints = <List<double>>[
+      [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0], // R↔B
+      [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], // red
+      [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0], // cyan
+      [-1, 0, 0, 0, 255, 0, -1, 0, 0, 255, 0, 0, -1, 0, 255, 0, 0, 0, 1, 0],
+    ];
+    ui.Image draw(void Function(Canvas c) paint) {
+      final rec = ui.PictureRecorder();
+      paint(Canvas(rec, full));
+      final pic = rec.endRecording();
+      final out = pic.toImageSync(src.width, src.height);
+      pic.dispose();
+      return out;
+    }
+
+    var img = src;
+    // 1. Slices and blocks.
+    final shift = g.sliceShift * k;
+    if ((g.slices > 0 && shift > 0) || (g.blocks > 0 && g.blockSize > 0)) {
+      final base = img;
+      img = draw((c) {
+        c.drawImage(base, Offset.zero, Paint());
+        final span = g.vertical ? w : h, length = g.vertical ? h : w;
+        final thick = math.max(1.0, g.sliceHeight * k);
+        for (var i = 0; i < g.slices; i++) {
+          final t = math.max(1.0, thick * (0.25 + rnd.nextDouble() * 1.5));
+          final pos = rnd.nextDouble() * span;
+          final d = (rnd.nextDouble() * 2 - 1) * shift;
+          final band = g.vertical
+              ? Rect.fromLTWH(pos, 0, t, h)
+              : Rect.fromLTWH(0, pos, w, t);
+          Offset at(double v) => g.vertical ? Offset(0, v) : Offset(v, 0);
+          final paint = Paint();
+          if (rnd.nextDouble() < g.sliceColor) {
+            paint.colorFilter = ColorFilter.matrix(
+              tints[rnd.nextInt(tints.length)],
+            );
+          }
+          c
+            ..save()
+            ..clipRect(band)
+            ..drawRect(band, Paint()..blendMode = BlendMode.clear)
+            ..drawImage(base, at(d), paint);
+          if (g.wrap && d != 0) {
+            c.drawImage(base, at(d - d.sign * length), paint);
+          }
+          c.restore();
+        }
+        final bs = g.blockSize * k;
+        for (var i = 0; i < g.blocks; i++) {
+          final bw = bs * (0.4 + rnd.nextDouble() * 1.6);
+          final bh = bs * (0.15 + rnd.nextDouble() * 0.7);
+          final x = rnd.nextDouble() * math.max(1, w - bw);
+          final y = rnd.nextDouble() * math.max(1, h - bh);
+          final from = Rect.fromLTWH(
+            (x + (rnd.nextDouble() * 2 - 1) * bs * 2).clamp(0, w - bw),
+            (y + (rnd.nextDouble() * 2 - 1) * bh).clamp(0, h - bh),
+            bw,
+            bh,
+          );
+          c.drawImageRect(
+            base,
+            from,
+            Rect.fromLTWH(x, y, bw, bh),
+            Paint()
+              ..blendMode = BlendMode.src
+              ..colorFilter = ColorFilter.matrix(
+                rnd.nextDouble() < 0.5
+                    ? keep
+                    : tints[rnd.nextInt(tints.length)],
+              ),
+          );
+        }
+      });
+      if (!identical(base, src)) base.dispose();
+    }
+    // 2. Colour channels pulled apart.
+    final sp = g.split * k;
+    if (sp > 0) {
+      final base = img;
+      final a = g.splitAngle * math.pi / 180;
+      final v = Offset(math.cos(a), -math.sin(a)) * sp;
+      final (first, second) = switch (g.splitMode) {
+        1 => ((1.0, 0.0, 1.0), (0.0, 1.0, 0.0)),
+        2 => ((0.0, 0.0, 1.0), (1.0, 1.0, 0.0)),
+        _ => ((1.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+      };
+      ColorFilter only((double, double, double) m) => ColorFilter.matrix([
+        m.$1, 0, 0, 0, 0, //
+        0, m.$2, 0, 0, 0, //
+        0, 0, m.$3, 0, 0, //
+        0, 0, 0, 1, 0, //
+      ]);
+      img = draw((c) {
+        c
+          ..saveLayer(full, Paint())
+          ..drawImage(base, v, Paint()..colorFilter = only(first))
+          ..drawImage(
+            base,
+            -v,
+            Paint()
+              ..blendMode = BlendMode.plus
+              ..colorFilter = only(second),
+          )
+          ..restore();
+      });
+      if (!identical(base, src)) base.dispose();
+    }
+    // 3. Scanlines over the picture (one repeated tile).
+    final spacing = math.max(2.0, g.scanSpacing * k);
+    if (g.scanlines > 0) {
+      final base = img;
+      final tileH = spacing.round().clamp(2, 256);
+      final rec = ui.PictureRecorder();
+      Canvas(rec).drawRect(
+        Rect.fromLTWH(0, 0, 1, math.max(1, tileH / 2).toDouble()),
+        Paint()..color = Color.fromRGBO(0, 0, 0, g.scanlines.clamp(0.0, 1.0)),
+      );
+      final pic = rec.endRecording();
+      final tile = pic.toImageSync(1, tileH);
+      pic.dispose();
+      img = draw((c) {
+        c
+          ..drawImage(base, Offset.zero, Paint())
+          ..drawRect(
+            full,
+            Paint()
+              ..blendMode = BlendMode.srcATop
+              ..shader = ImageShader(
+                tile,
+                TileMode.repeated,
+                TileMode.repeated,
+                Float64List.fromList([
+                  1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, //
+                ]),
+              ),
+          );
+      });
+      tile.dispose();
+      if (!identical(base, src)) base.dispose();
+    }
+    // 4. Noise.
+    if (g.noise > 0) {
+      final base = img;
+      final noisy = _addNoise(base, [
+        _NoisePass(
+          NoiseTiles.signed(false, true, g.seed),
+          k,
+          g.noise * _levels,
+          smooth: false,
+        ),
+      ]);
+      if (noisy != null) {
+        if (!identical(base, src)) base.dispose();
+        img = noisy;
+      }
+    }
+    return identical(img, src) ? null : img;
   }
 
   static ui.Image? _saltPepper(ui.Image src, SaltPepperFilter s, double res) {
