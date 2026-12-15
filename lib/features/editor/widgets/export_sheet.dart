@@ -17,6 +17,7 @@ import 'package:image/image.dart' as img;
 import '../../../app/app_scope.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/imaging/image_formats.dart';
+import '../../../document/psd/psd_exporter.dart';
 import '../../../core/imaging/svg_export.dart';
 import '../../../core/platform/platform_services.dart';
 import '../../../document/model/layer.dart';
@@ -34,6 +35,7 @@ const exportFormats = {
   'svg': 'image/svg+xml',
   'tiff': 'image/tiff',
   'bmp': 'image/bmp',
+  'psd': 'image/vnd.adobe.photoshop',
 };
 
 /// Encodes the document as [format] (see [exportFormats]) at [width] ×
@@ -50,6 +52,8 @@ Future<Uint8List> encodeDocument(
   PlatformServices? platform,
 }) async {
   final renderer = editor.renderer;
+  // Photoshop: layers at the canvas size, whatever size was chosen.
+  if (format == 'psd') return PsdExporter(renderer).export(doc);
   // Print documents: pictures carry the colours as they will print (what
   // the canvas shows); PDFs real CMYK from the paper's profile.
   final paper = PrintPaper.of(doc.print);
@@ -210,6 +214,7 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   (int, int) get _size {
     final d = _doc;
+    if (_format == 'psd') return (d.width.round(), d.height.round());
     switch (_preset) {
       case _SizePreset.original:
         return (d.width.round(), d.height.round());
@@ -419,6 +424,7 @@ class _ExportSheetState extends State<_ExportSheet> {
                   ('svg', Icons.polyline_rounded, l.fmtSvg),
                   ('tiff', Icons.print_rounded, l.fmtTiff),
                   ('bmp', Icons.grid_on_rounded, l.fmtBmp),
+                  ('psd', Icons.layers_rounded, l.fmtPsd),
                 ];
                 return Wrap(
                   spacing: 10,
@@ -486,6 +492,15 @@ class _ExportSheetState extends State<_ExportSheet> {
                     ],
                   ),
                 ),
+                'psd' => Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    l.psdExportHint,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
                 'svg' => Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(
@@ -510,85 +525,88 @@ class _ExportSheetState extends State<_ExportSheet> {
             ),
             const SizedBox(height: 18),
 
-            // ---- size
-            Row(
-              children: [
-                Expanded(child: _SectionTitle(l.dimensions)),
-                Text(
-                  '$w × $h px',
-                  textDirection: TextDirection.ltr,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final p in _SizePreset.values)
-                  ChoiceChip(
-                    label: Text(_presetLabel(l, p)),
-                    selected: _preset == p,
-                    onSelected: (_) => setState(() {
-                      if (p == _SizePreset.custom) {
-                        final (cw, ch) = _size;
-                        _w.text = '$cw';
-                        _h.text = '$ch';
-                      }
-                      _preset = p;
-                    }),
-                  ),
-              ],
-            ),
-            AnimatedSize(
-              duration: PixTokens.medium,
-              curve: PixTokens.emphasized,
-              child: _preset != _SizePreset.custom
-                  ? const SizedBox(width: double.infinity)
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _w,
-                              keyboardType: TextInputType.number,
-                              textDirection: TextDirection.ltr,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              decoration: InputDecoration(labelText: l.width),
-                              onChanged: (_) => _onCustom(true),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: l.keepRatio,
-                            isSelected: _lockRatio,
-                            onPressed: () =>
-                                setState(() => _lockRatio = !_lockRatio),
-                            icon: const Icon(Icons.link_off_rounded),
-                            selectedIcon: const Icon(Icons.link_rounded),
-                          ),
-                          Expanded(
-                            child: TextField(
-                              controller: _h,
-                              keyboardType: TextInputType.number,
-                              textDirection: TextDirection.ltr,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              decoration: InputDecoration(labelText: l.height),
-                              onChanged: (_) => _onCustom(false),
-                            ),
-                          ),
-                        ],
-                      ),
+            // ---- size (a PSD is always the canvas size)
+            if (_format != 'psd') ...[
+              Row(
+                children: [
+                  Expanded(child: _SectionTitle(l.dimensions)),
+                  Text(
+                    '$w × $h px',
+                    textDirection: TextDirection.ltr,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
                     ),
-            ),
-
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final p in _SizePreset.values)
+                    ChoiceChip(
+                      label: Text(_presetLabel(l, p)),
+                      selected: _preset == p,
+                      onSelected: (_) => setState(() {
+                        if (p == _SizePreset.custom) {
+                          final (cw, ch) = _size;
+                          _w.text = '$cw';
+                          _h.text = '$ch';
+                        }
+                        _preset = p;
+                      }),
+                    ),
+                ],
+              ),
+              AnimatedSize(
+                duration: PixTokens.medium,
+                curve: PixTokens.emphasized,
+                child: _preset != _SizePreset.custom
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _w,
+                                keyboardType: TextInputType.number,
+                                textDirection: TextDirection.ltr,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                decoration: InputDecoration(labelText: l.width),
+                                onChanged: (_) => _onCustom(true),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: l.keepRatio,
+                              isSelected: _lockRatio,
+                              onPressed: () =>
+                                  setState(() => _lockRatio = !_lockRatio),
+                              icon: const Icon(Icons.link_off_rounded),
+                              selectedIcon: const Icon(Icons.link_rounded),
+                            ),
+                            Expanded(
+                              child: TextField(
+                                controller: _h,
+                                keyboardType: TextInputType.number,
+                                textDirection: TextDirection.ltr,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                decoration: InputDecoration(
+                                  labelText: l.height,
+                                ),
+                                onChanged: (_) => _onCustom(false),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+              ),
+            ],
             // ---- JPEG quality
             AnimatedSize(
               duration: PixTokens.medium,

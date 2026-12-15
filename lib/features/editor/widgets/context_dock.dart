@@ -53,6 +53,7 @@ class ContextDock extends StatelessWidget {
     required this.ui,
     required this.onAddText,
     required this.onAddImage,
+    required this.onPlacePsd,
     required this.onEditText,
     required this.onPickFont,
     required this.onResizeCanvas,
@@ -66,6 +67,7 @@ class ContextDock extends StatelessWidget {
   final EditorUiState ui;
   final VoidCallback onAddText;
   final VoidCallback onAddImage;
+  final VoidCallback onPlacePsd;
   final void Function(TextLayer layer) onEditText;
   final void Function(TextLayer layer) onPickFont;
   final VoidCallback onResizeCanvas;
@@ -111,6 +113,7 @@ class ContextDock extends StatelessWidget {
       return [
         DockItem(Icons.title_rounded, l.text, onTap: onAddText),
         DockItem(Icons.add_photo_alternate_rounded, l.image, onTap: onAddImage),
+        DockItem(Icons.layers_rounded, l.placePsd, onTap: onPlacePsd),
         DockItem(Icons.category_rounded, l.shape, panel: ToolPanel.addShape),
         DockItem(
           Icons.format_color_fill_rounded,

@@ -168,6 +168,77 @@ class PhotoCard extends StatelessWidget {
   }
 }
 
+/// Opens a Photoshop document (PSD / PSB) as editable layers.
+class PsdCard extends StatelessWidget {
+  const PsdCard({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.compact = false,
+  });
+  final String label;
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return _CardFrame(
+      compact: compact,
+      child: SoftCard(
+        onTap: onTap,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0B2A4A), Color(0xFF071628)],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: Container(
+                    width: compact ? 42 : 56,
+                    height: compact ? 42 : 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: const Color(0xFF4FB6FF),
+                        width: 2,
+                      ),
+                      borderRadius: BorderRadius.circular(PixTokens.radiusM),
+                    ),
+                    child: Text(
+                      'PSD',
+                      style: TextStyle(
+                        color: const Color(0xFF4FB6FF),
+                        fontWeight: FontWeight.w900,
+                        fontSize: compact ? 12 : 15,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Text(
+                label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: compact ? 12.5 : null,
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class CustomSizeCard extends StatelessWidget {
   const CustomSizeCard({
     super.key,

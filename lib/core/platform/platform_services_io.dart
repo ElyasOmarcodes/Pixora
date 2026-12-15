@@ -236,7 +236,7 @@ class IoPlatformServices extends PlatformServices {
   }
 
   @override
-  Future<PickedFile?> pickImage() async {
+  Future<PickedFile?> pickImage({bool keepPsd = false}) async {
     // Phones open the photo gallery; desktops list every format Pixora
     // reads (TIFF, PSD, SVG … are converted on the way in).
     final file = info.isMobile
@@ -247,6 +247,9 @@ class IoPlatformServices extends PlatformServices {
           );
     if (file == null) return null;
     final bytes = await file.readAsBytes();
+    if (keepPsd && PlatformServices.isPsd(bytes)) {
+      return PickedFile(file.name, bytes);
+    }
     return PickedFile(
       file.name,
       await ImageFormats.normalize(file.name, bytes),
@@ -260,6 +263,18 @@ class IoPlatformServices extends PlatformServices {
     final file = await FilePicker.pickFile(
       type: info.isMobile ? FileType.any : FileType.custom,
       allowedExtensions: info.isMobile ? null : [PixoraFormat.extension],
+    );
+    if (file == null) return null;
+    return PickedFile(file.name, await file.readAsBytes());
+  }
+
+  @override
+  Future<PickedFile?> pickPsdFile() async {
+    // Android and iOS don't all know Photoshop's MIME type, so phones list
+    // every file and the importer checks the signature.
+    final file = await FilePicker.pickFile(
+      type: info.isMobile ? FileType.any : FileType.custom,
+      allowedExtensions: info.isMobile ? null : const ['psd', 'psb'],
     );
     if (file == null) return null;
     return PickedFile(file.name, await file.readAsBytes());

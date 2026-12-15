@@ -8,6 +8,9 @@ import 'package:flutter/services.dart';
 
 import '../../core/colors/print_profile.dart';
 import '../home/widgets/color_mode_sheet.dart';
+import '../home/widgets/psd_import_sheet.dart';
+import '../../document/psd/psd_exporter.dart';
+import '../../core/platform/platform_services.dart';
 import '../../app/app_scope.dart';
 import '../../app/theme/app_theme.dart';
 import '../../document/render/document_renderer.dart';
@@ -588,11 +591,32 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     }, label: 'font');
   }
 
+  /// Opens a picked Photoshop file's layers (asking how) for placing them
+  /// in a smart object; null when cancelled.
+  Future<StoredProject?> _readPsd(PickedFile file) =>
+      openPsdFile(context, file.name, file.bytes);
+
+  /// Photoshop's "Place Embedded": a PSD becomes a smart object holding
+  /// its layers.
+  Future<void> _placePsd([PickedFile? file]) async {
+    file ??= await _services.platform.pickPsdFile();
+    if (file == null || !mounted) return;
+    final p = await _readPsd(file);
+    if (p == null || !mounted) return;
+    _editor.placeDocument(
+      p.document,
+      p.assets,
+      source: file.bytes,
+      sourceName: file.name,
+    );
+  }
+
   Future<void> _addImage() async {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final picked = await _services.platform.pickImage();
+    final picked = await _services.platform.pickImage(keepPsd: true);
     if (picked == null) return;
+    if (PlatformServices.isPsd(picked.bytes)) return _placePsd(picked);
     try {
       await _editor.addImage(picked.bytes, name: l.image);
     } catch (_) {
@@ -720,8 +744,50 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   Future<void> _replaceSmart(SmartObjectLayer layer) async {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final picked = await _services.platform.pickImage();
-    if (picked == null) return;
+    final platform = _services.platform;
+    // Phones pick photos from the gallery, which has no PSDs: ask first.
+    PickedFile? picked;
+    if (platform.info.isMobile) {
+      final psd = await showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded),
+                title: Text(l.pickPhoto),
+                onTap: () => Navigator.pop(context, false),
+              ),
+              ListTile(
+                leading: const Icon(Icons.layers_rounded),
+                title: Text(l.psdOpen),
+                subtitle: Text(l.psdOpenHint),
+                onTap: () => Navigator.pop(context, true),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (psd == null) return;
+      picked = psd ? await platform.pickPsdFile() : await platform.pickImage();
+    } else {
+      picked = await platform.pickImage(keepPsd: true);
+    }
+    if (picked == null || !mounted) return;
+    if (PlatformServices.isPsd(picked.bytes)) {
+      final p = await _readPsd(picked);
+      if (p == null || !mounted) return;
+      _editor.replaceSmartWithDocument(
+        layer.id,
+        p.document,
+        p.assets,
+        source: picked.bytes,
+        sourceName: picked.name,
+      );
+      return;
+    }
     try {
       await _editor.replaceSmartWithImage(
         layer.id,
@@ -742,10 +808,11 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     Uint8List? bytes = source;
     var name = layer.sourceName ?? '${layer.props.name}.png';
     if (bytes == null) {
+      // Layered contents go out as a PSD, as Photoshop's Export Contents.
       await runWithProgress(context, () async {
-        bytes = await _editor.renderer.renderPng(layer.content);
+        bytes = await PsdExporter(_editor.renderer).export(layer.content);
       });
-      name = '${layer.props.name}.png';
+      name = '${layer.props.name}.psd';
     }
     if (bytes == null || !mounted) return;
     final ext = name.split('.').last.toLowerCase();
@@ -1239,6 +1306,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     vertical: vertical,
     onAddText: _addText,
     onAddImage: _addImage,
+    onPlacePsd: () => unawaited(_placePsd()),
     onEditText: _editText,
     onPickFont: _pickFont,
     onResizeCanvas: _resizeCanvas,

@@ -1262,6 +1262,76 @@ class EditorController extends ChangeNotifier {
     );
   }
 
+  /// Adds a layered document's files ([files], e.g. an opened PSD's) to the
+  /// store and starts decoding what it draws.
+  String? _addDocumentFiles(
+    PixDocument content,
+    Map<String, Uint8List> files,
+    Uint8List? source,
+  ) {
+    assets.addAll(files);
+    for (final id in content.renderAssets) {
+      unawaited(assets.decode(id));
+    }
+    return source == null ? null : assets.add(source);
+  }
+
+  /// Photoshop's "Place Embedded" for a layered file (an opened PSD): a
+  /// smart object fitted into the canvas, keeping the file as its source.
+  SmartObjectLayer placeDocument(
+    PixDocument content,
+    Map<String, Uint8List> files, {
+    Uint8List? source,
+    String? sourceName,
+  }) {
+    final sourceId = _addDocumentFiles(content, files, source);
+    final fit = math.min(
+      1.0,
+      math.min(
+        _document.width * 0.9 / content.width,
+        _document.height * 0.9 / content.height,
+      ),
+    );
+    final so = SmartObjectLayer(
+      LayerProps(
+        name: _nextName(content.name),
+        transform: LayerTransform(
+          x: _document.center.dx,
+          y: _document.center.dy,
+          scaleX: fit,
+          scaleY: fit,
+        ),
+      ),
+      contentId: newId('so'),
+      content: content,
+      sourceAssetId: sourceId,
+      sourceName: sourceName,
+    );
+    apply('add_smart_object', (d) => _insertAtCursor(d, so), select: so.id);
+    return so;
+  }
+
+  /// Replaces a smart object's content (all instances) with a layered
+  /// document, e.g. an opened PSD.
+  void replaceSmartWithDocument(
+    String id,
+    PixDocument content,
+    Map<String, Uint8List> files, {
+    Uint8List? source,
+    String? sourceName,
+  }) {
+    final so = _document.layerById(id);
+    if (so is! SmartObjectLayer) return;
+    final sourceId = _addDocumentFiles(content, files, source);
+    setSmartContent(
+      so.contentId,
+      content.copyWith(name: so.content.name),
+      sourceAssetId: sourceId,
+      sourceName: sourceName,
+      label: 'replace_contents',
+    );
+  }
+
   /// Replaces a smart object's content (all instances) with an image; the
   /// image file is kept as the object's source.
   Future<void> replaceSmartWithImage(

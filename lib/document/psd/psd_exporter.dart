@@ -1,7 +1,8 @@
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show compute;
 
 import '../../core/psd/psd_descriptor.dart';
 import '../../core/psd/psd_encoder.dart';
@@ -50,7 +51,7 @@ class PsdExporter {
     void Function(double)? progress,
   }) async {
     final out = await _build(doc, progress: progress);
-    return Isolate.run(() => encodePsd(out));
+    return compute(_encode, (out, null));
   }
 
   Future<PsdOutDocument> _build(
@@ -535,7 +536,7 @@ class PsdExporter {
       // The contents as their own layered document.
       final out = await _build(s.content);
       final psb = out.width > 30000 || out.height > 30000;
-      data = await Isolate.run(() => encodePsd(out, psb: psb));
+      data = await compute(_encode, (out, psb));
       type = psb ? '8BPB' : '8BPS';
       final dot = name.lastIndexOf('.');
       if (dot > 0) name = name.substring(0, dot);
@@ -726,3 +727,8 @@ class PsdExporter {
     return blocks;
   }
 }
+
+/// Encodes off the UI thread (on the web, where there are no isolates, in
+/// place).
+Uint8List _encode((PsdOutDocument, bool?) job) =>
+    encodePsd(job.$1, psb: job.$2);

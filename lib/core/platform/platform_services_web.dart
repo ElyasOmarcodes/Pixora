@@ -39,13 +39,16 @@ class WebPlatformServices extends PlatformServices {
   }
 
   @override
-  Future<PickedFile?> pickImage() async {
+  Future<PickedFile?> pickImage({bool keepPsd = false}) async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ImageFormats.openable,
     );
     if (file == null) return null;
     final bytes = await file.readAsBytes();
+    if (keepPsd && PlatformServices.isPsd(bytes)) {
+      return PickedFile(file.name, bytes);
+    }
     return PickedFile(
       file.name,
       await ImageFormats.normalize(file.name, bytes),
@@ -107,6 +110,9 @@ class WebPlatformServices extends PlatformServices {
 
   @override
   Future<PickedFile?> pickProjectFile() => _pick(FileType.any);
+
+  @override
+  Future<PickedFile?> pickPsdFile() => _pick(FileType.any);
 
   @override
   Future<List<PickedFile>> pickFontFiles() async {

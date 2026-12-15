@@ -17,6 +17,7 @@ import '../../document/model/layer_transform.dart';
 import '../../core/colors/print_profile.dart';
 import '../../l10n/app_localizations.dart';
 import 'widgets/color_mode_sheet.dart';
+import 'widgets/psd_import_sheet.dart';
 import '../../projects/canvas_presets.dart';
 import '../../projects/project_store.dart';
 import '../../ui/widgets/pixora_logo.dart';
@@ -83,6 +84,8 @@ class _HomePageState extends State<HomePage> {
   /// Imports a `.pixora` file handed over by the OS or picked by the user
   /// and opens it.
   Future<void> _openExternal(PickedFile file) async {
+    // Photoshop files open as layers.
+    if (PsdHeader.sniff(file.bytes)) return _openPsdBytes(file);
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -100,6 +103,19 @@ class _HomePageState extends State<HomePage> {
         SnackBar(content: Text('${l.invalidProject}: $e')),
       );
     }
+  }
+
+  /// Opens a picked or handed-over Photoshop file as layers.
+  Future<void> _openPsdBytes(PickedFile file) async {
+    final project = await openPsdFile(context, file.name, file.bytes);
+    if (project == null || !mounted) return;
+    if (_editorOpen) Navigator.of(context).popUntil((r) => r.isFirst);
+    await _openEditor(project);
+  }
+
+  Future<void> _openPsd() async {
+    final file = await _services.platform.pickPsdFile();
+    if (file != null && mounted) await _openPsdBytes(file);
   }
 
   Future<void> _importProject() async {
@@ -290,6 +306,11 @@ class _HomePageState extends State<HomePage> {
                     PhotoCard(
                       label: l.openPhoto,
                       onTap: _createFromPhoto,
+                      compact: compact,
+                    ),
+                    PsdCard(
+                      label: l.psdOpen,
+                      onTap: _openPsd,
                       compact: compact,
                     ),
                     for (final p in kCanvasPresets)

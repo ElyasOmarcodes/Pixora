@@ -1275,5 +1275,85 @@
         "type": "int"
       }
     }
-  }
+  },
+  "psdOpen": "Open Photoshop file",
+  "psdOpenHint": "PSD · PSB with layers, text and smart objects",
+  "psdTextEditable": "Editable text",
+  "psdTextEditableHint": "Change words, fonts and colours. Missing fonts look different until you add them.",
+  "psdTextImage": "Text as image",
+  "psdTextImageHint": "Exactly as Photoshop drew it, but the words can't be changed.",
+  "psdSmartObjects": "Editable smart objects",
+  "psdSmartObjectsHint": "Open and change their contents; linked copies update together.",
+  "psdPreserveLook": "Keep Photoshop's look",
+  "psdPreserveLookHint": "What Pixora can't rebuild exactly (warped text, smart filters) stays as pixels.",
+  "psdReading": "Reading layers…",
+  "psdNotPsd": "This isn't a Photoshop (PSD/PSB) file.",
+  "psdFailed": "Couldn't open this Photoshop file",
+  "psdInfo": "{w} × {h} px · {depth}-bit · {mode}",
+  "@psdInfo": {
+    "placeholders": {
+      "w": {
+        "type": "String"
+      },
+      "h": {
+        "type": "String"
+      },
+      "depth": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "psdLargeWarning": "Big file: opening can take a while and use a lot of memory.",
+  "psdReportTitle": "Opened with a few changes",
+  "psdReportSummary": "{layers} layers · {texts} text · {smart} smart objects",
+  "@psdReportSummary": {
+    "placeholders": {
+      "layers": {
+        "type": "int"
+      },
+      "texts": {
+        "type": "int"
+      },
+      "smart": {
+        "type": "int"
+      }
+    }
+  },
+  "psdMissingFonts": "Missing fonts",
+  "psdMissingFontsHint": "These texts use a substitute font until you import the font file (same name).",
+  "psdImportFonts": "Import fonts",
+  "psdChanges": "What changed",
+  "psdContinue": "Continue to editor",
+  "psdNoteAdjustmentSkipped": "Adjustment layers were left out (Pixora uses layer effects instead).",
+  "psdNoteTextAsImage": "Text kept as image",
+  "psdNoteTextApprox": "Mixed text sizes were simplified",
+  "psdNoteTextWarp": "Warped text",
+  "psdNoteTextVertical": "Vertical text",
+  "psdNoteSmartAsImage": "Smart object kept as image",
+  "psdNoteSmartMissing": "Linked file not inside the PSD: its pixels were kept",
+  "psdNoteSmartFilters": "Smart filters were flattened",
+  "psdNoteSmartWarp": "Preset warp kept as pixels",
+  "psdNoteStyleUnsupported": "A layer style was approximated",
+  "psdNotePassThrough": "Pass-through group became a normal group",
+  "psdNoteVectorApprox": "A vector shape became pixels",
+  "psdNoteFillApprox": "A pattern or gradient fill was approximated",
+  "psdNoteColorConverted": "Colours were converted to RGB",
+  "psdNoteDepthReduced": "16/32-bit colour was reduced to 8-bit",
+  "psdNoteMaskApprox": "A mask was approximated",
+  "fmtPsd": "Layers, text, smart objects",
+  "psdExportHint": "Opens in Photoshop with its layers: text stays editable and smart objects keep their contents. Effects Photoshop doesn't have are drawn into the layer's pixels. Saved at the canvas size.",
+  "psdExportBaked": "Pixora-only effects were drawn into the pixels of: {names}",
+  "@psdExportBaked": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "psdOpenButton": "Open",
+  "placePsd": "Place PSD",
+  "pickPhoto": "Photo"
 }

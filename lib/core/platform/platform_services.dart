@@ -110,10 +110,25 @@ abstract class PlatformServices {
   /// Valid after [openProjectStore].
   StorageInfo get storage;
 
-  Future<PickedFile?> pickImage();
+  /// Lets the user pick a picture. [keepPsd] returns Photoshop files
+  /// as they are (to open their layers) instead of their flattened image.
+  Future<PickedFile?> pickImage({bool keepPsd = false});
+
+  /// Whether [b] is a Photoshop document (PSD / PSB).
+  static bool isPsd(Uint8List b) =>
+      b.length > 6 &&
+      b[0] == 0x38 &&
+      b[1] == 0x42 &&
+      b[2] == 0x50 &&
+      b[3] == 0x53 &&
+      b[4] == 0 &&
+      (b[5] == 1 || b[5] == 2);
 
   /// Lets the user pick a `.pixora` project file.
   Future<PickedFile?> pickProjectFile();
+
+  /// Lets the user pick a Photoshop document (.psd / .psb), unconverted.
+  Future<PickedFile?> pickPsdFile();
 
   /// Lets the user pick font files (.ttf / .otf).
   Future<List<PickedFile>> pickFontFiles();
