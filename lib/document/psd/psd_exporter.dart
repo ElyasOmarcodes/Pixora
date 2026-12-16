@@ -171,9 +171,11 @@ class PsdExporter {
       for (final e in p.effects)
         if (!PsdStyles.canWrite(e)) e,
     ];
+    // A sharp- or cut-cornered stroke has no Photoshop style: baked.
+    final strokeOut = p.stroke == null || PsdStyles.canWriteStroke(p.stroke!);
     final styles = PsdStyles.write(
       mapped,
-      p.stroke,
+      strokeOut ? p.stroke : null,
       globalAngle: _doc.lightAngle,
       globalAltitude: _doc.lightAltitude,
     );
@@ -213,7 +215,7 @@ class PsdExporter {
       default:
         break;
     }
-    if (baked.isNotEmpty) report.bakedEffects.add(p.name);
+    if (baked.isNotEmpty || !strokeOut) report.bakedEffects.add(p.name);
     if (styles != null) o.blocks.add(('lfx2', PsdBlocks.effects(styles)));
 
     // Pixels: the layer alone, without what the PSD stores separately.
@@ -226,7 +228,7 @@ class PsdExporter {
         clip: false,
         mask: const [],
         effects: baked,
-        clearStroke: true,
+        clearStroke: strokeOut,
       ),
     );
     final px = await renderer.rasterizeRgba([plain], clip: _docRect);

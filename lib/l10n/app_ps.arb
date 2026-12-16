@@ -1120,5 +1120,6 @@
   "psdExportBaked": "یوازې د پیکسورا افکټونه د دې لایرونو په پیکسلونو کې رسم شول: {names}",
   "psdOpenButton": "پرانیستل",
   "placePsd": "PSD ځای‌پرځای",
-  "pickPhoto": "انځور"
+  "pickPhoto": "انځور",
+  "strokeCornersRound": "کنجونه: ګرد — د دې لایر سټروک د هغه پکسلونه تعقیبوي (لکه د Photoshop Stroke)."
 }

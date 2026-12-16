@@ -1355,5 +1355,6 @@
   },
   "psdOpenButton": "Open",
   "placePsd": "Place PSD",
-  "pickPhoto": "Photo"
+  "pickPhoto": "Photo",
+  "strokeCornersRound": "Corners: round — this layer's stroke follows its pixels (as Photoshop's Stroke style)."
 }

@@ -1120,5 +1120,6 @@
   "psdExportBaked": "Les effets propres à Pixora ont été dessinés dans les pixels de : {names}",
   "psdOpenButton": "Ouvrir",
   "placePsd": "Importer PSD",
-  "pickPhoto": "Photo"
+  "pickPhoto": "Photo",
+  "strokeCornersRound": "Coins : arrondis — le contour de ce calque suit ses pixels (comme le Contour de Photoshop)."
 }

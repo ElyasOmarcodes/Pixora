@@ -1606,6 +1606,12 @@ class DocumentRenderer {
     return reach;
   }
 
+  /// Whether [l]'s stroke is drawn from its vector outline, so it can
+  /// have sharp (miter) or cut (bevel) corners; strokes found from pixels
+  /// (photos, masked or filtered layers) are round, as in Photoshop.
+  bool strokeHasCorners(Layer l) =>
+      _hasVectorOutline(l) && _reachOf(this, l) <= 0;
+
   /// Whether [_vectorBand] can draw [l]'s stroke from its outline.
   static bool _hasVectorOutline(Layer l) =>
       !l.props.hasMask &&
@@ -1639,13 +1645,13 @@ class DocumentRenderer {
     switch (layer) {
       case ShapeLayer l:
         final path = buildShapePath(l);
-        outline = (c) => c.drawPath(path, _outlinePaint(width));
+        outline = (c) => c.drawPath(path, _outlinePaint(width, s.join));
       case IconLayer l:
         final path = iconPath(l);
-        outline = (c) => c.drawPath(path, _outlinePaint(width));
+        outline = (c) => c.drawPath(path, _outlinePaint(width, s.join));
       case TextLayer l when l.background == null && l.curve.abs() < 0.5:
         final entry = TextLayoutCache.instance.entry(l);
-        outline = (c) => entry.paintOutline(c, width);
+        outline = (c) => entry.paintOutline(c, width, join: s.join);
       default:
         return null;
     }
@@ -1660,7 +1666,7 @@ class DocumentRenderer {
         for (var k = n; k >= 1; k--) {
           final f = k / n;
           final w = width * f;
-          final p = _outlinePaint(w)
+          final p = _outlinePaint(w, s.join)
             ..color = s.fill.colorAt(inward ? 1 - f : f);
           switch (layer) {
             case ShapeLayer l:
@@ -1668,7 +1674,9 @@ class DocumentRenderer {
             case IconLayer l:
               c.drawPath(iconPath(l), p);
             case TextLayer l:
-              TextLayoutCache.instance.entry(l).paintOutline(c, w, p.color);
+              TextLayoutCache.instance
+                  .entry(l)
+                  .paintOutline(c, w, color: p.color, join: s.join);
             default:
               break;
           }
@@ -1699,10 +1707,11 @@ class DocumentRenderer {
     });
   }
 
-  static Paint _outlinePaint(double width) => Paint()
+  static Paint _outlinePaint(double width, StrokeJoin join) => Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = width
-    ..strokeJoin = StrokeJoin.round
+    ..strokeJoin = join
+    ..strokeMiterLimit = LayerStroke.miterLimit
     ..isAntiAlias = true
     ..color = const Color(0xFFFFFFFF);
 

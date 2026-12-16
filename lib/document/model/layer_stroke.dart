@@ -24,6 +24,7 @@ class LayerStroke {
     this.enabled = true,
     this.burst = false,
     this.hardness = 1,
+    this.join = StrokeJoin.round,
   });
 
   /// Width of the band in layer pixels.
@@ -44,6 +45,15 @@ class LayerStroke {
   /// How crisp the band's edges are (0..1): 1 = sharp, lower values feather
   /// them, like a brush's hardness.
   final double hardness;
+
+  /// The band's outer corners, as Photoshop's stroke options: round (the
+  /// layer style's own look), miter (sharp) or bevel (cut). Inside
+  /// strokes have the shape's own corners whatever this says.
+  final StrokeJoin join;
+
+  /// How far a miter corner may reach (× half the width) before it is
+  /// cut, as Photoshop's default.
+  static const double miterLimit = 4;
 
   /// Shape Burst with a gradient to lay across the band.
   bool get bursts => burst && fill.isGradient;
@@ -73,6 +83,7 @@ class LayerStroke {
     bool? enabled,
     bool? burst,
     double? hardness,
+    StrokeJoin? join,
   }) => LayerStroke(
     size: size ?? this.size,
     position: position ?? this.position,
@@ -82,6 +93,7 @@ class LayerStroke {
     enabled: enabled ?? this.enabled,
     burst: burst ?? this.burst,
     hardness: hardness ?? this.hardness,
+    join: join ?? this.join,
   );
 
   Json toJson() => {
@@ -93,6 +105,7 @@ class LayerStroke {
     if (!enabled) 'off': true,
     if (burst) 'burst': true,
     if (hardness < 1) 'hard': hardness,
+    if (join != StrokeJoin.round) 'join': join.name,
   };
 
   static LayerStroke fromJson(Json m) => LayerStroke(
@@ -104,6 +117,7 @@ class LayerStroke {
     enabled: !readBool(m['off']),
     burst: readBool(m['burst']),
     hardness: readDouble(m['hard'], 1).clamp(0.0, 1.0),
+    join: readEnum(StrokeJoin.values, m['join'], StrokeJoin.round),
   );
 
   @override
@@ -116,7 +130,8 @@ class LayerStroke {
       other.blend == blend &&
       other.enabled == enabled &&
       other.burst == burst &&
-      other.hardness == hardness;
+      other.hardness == hardness &&
+      other.join == join;
 
   @override
   int get hashCode => Object.hash(
@@ -128,5 +143,6 @@ class LayerStroke {
     enabled,
     burst,
     hardness,
+    join,
   );
 }

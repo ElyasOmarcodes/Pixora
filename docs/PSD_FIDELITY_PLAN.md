@@ -122,16 +122,16 @@ Photoshop په Shape stroke کې درې کنجونه لري: **Miter** (تېز)�
 |---|---|---|---|
 | Path/Shape (vector) | Skia `StrokeJoin.round` | `miter` + Miter limit | `bevel` |
 | Text/Shape/Icon د Layer Stroke | vector outline، round | vector outline، miter | vector outline، bevel |
-| پکسل لایرونه (انځور) | Euclidean distance (اوسنی) | Chebyshev distance: مربع کنجونه | د مربع او الماس تقاطع (octagon) |
+| پکسل لایرونه (انځور، ماسک یا فلټر لرونکي) | Euclidean distance (اوسنی) | — | — |
 
 **PSD:**
 - `vstk.strokeStyleLineJoinType` ↔ Path join (شته)؛
 - د Layer Style Stroke → Round (د Photoshop چلند)؛
 - بیا ثبت: Path ته `vstk`؛ Layer Stroke ته `FrFX`. FrFX کې د کنج انتخاب نشته؛ که کنج ګرد نه وي، Stroke په پکسل کې پخېږي.
 
-دروندوالی:
-- Vector کنجونه وړیا دي (یوازې د Paint یو بیرغ).
-- د پکسل Chebyshev/city-block فاصله د دوو تېریدو (two-pass) سره O(n) ده، تر Euclidean ارزانه.
+دروندوالی: Vector کنجونه وړیا دي (یوازې د Paint یو بیرغ).
+
+د پکسل لایرونو کنجونه تل ګرد دي، لکه د Photoshop Stroke style. ازموینه مو وکړه: د Chebyshev/city-block فاصله په ګردو څنډو کې د سټروک پلنوالی تر ۴۱٪ بدلوي، نو دا لاره مو پرېښوده. پینل دا خبره کاروونکي ته ښيي.
 
 ---
 

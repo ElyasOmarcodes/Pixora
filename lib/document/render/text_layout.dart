@@ -411,17 +411,21 @@ class TextLayoutEntry {
   /// false for curved text (which has no flat outline).
   bool paintOutline(
     Canvas canvas,
-    double width, [
+    double width, {
     Color color = const Color(0xFFFFFFFF),
-  ]) {
+    ui.StrokeJoin join = ui.StrokeJoin.round,
+  }) {
     if (_mesh != null) return false;
-    final key = Object.hash(width, color);
+    final key = Object.hash(width, color, join);
     final p = _outlines[key] ??= _outlineMaker(
       Paint()
         ..style = ui.PaintingStyle.stroke
         ..strokeWidth = width
-        ..strokeJoin = ui.StrokeJoin.round
-        ..strokeCap = ui.StrokeCap.round
+        ..strokeJoin = join
+        ..strokeMiterLimit = 4
+        ..strokeCap = join == ui.StrokeJoin.round
+            ? ui.StrokeCap.round
+            : ui.StrokeCap.butt
         ..color = color,
     );
     // (Shape Burst strokes paint dozens of widths at once.)

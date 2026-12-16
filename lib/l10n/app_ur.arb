@@ -1120,5 +1120,6 @@
   "psdExportBaked": "صرف Pixora کے ایفیکٹس ان کے پکسلز میں بنائے گئے: {names}",
   "psdOpenButton": "کھولیں",
   "placePsd": "PSD رکھیں",
-  "pickPhoto": "تصویر"
+  "pickPhoto": "تصویر",
+  "strokeCornersRound": "کونے: گول — اس لیئر کا اسٹروک اس کے پکسلز کے ساتھ چلتا ہے (فوٹوشاپ کے Stroke کی طرح)۔"
 }

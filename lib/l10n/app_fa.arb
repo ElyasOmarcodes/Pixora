@@ -1120,5 +1120,6 @@
   "psdExportBaked": "افکت‌های مخصوص پیکسورا در پیکسل‌های این لایه‌ها کشیده شد: {names}",
   "psdOpenButton": "باز کردن",
   "placePsd": "قرار دادن PSD",
-  "pickPhoto": "عکس"
+  "pickPhoto": "عکس",
+  "strokeCornersRound": "گوشه‌ها: گرد — خط دور این لایه از پیکسل‌هایش پیروی می‌کند (مانند Stroke فتوشاپ)."
 }

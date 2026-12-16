@@ -1120,5 +1120,6 @@
   "psdExportBaked": "رُسمت تأثيرات Pixora الخاصة في بكسلات: {names}",
   "psdOpenButton": "فتح",
   "placePsd": "إدراج PSD",
-  "pickPhoto": "صورة"
+  "pickPhoto": "صورة",
+  "strokeCornersRound": "الزوايا: مستديرة — حدّ هذه الطبقة يتبع بكسلاتها (مثل Stroke في فوتوشوب)."
 }

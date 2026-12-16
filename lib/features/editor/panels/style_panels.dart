@@ -303,6 +303,58 @@ class StrokePanel extends StatelessWidget {
                 set(visible(s.copyWith(position: v.first))),
           ),
         ),
+        // Corners, as Photoshop's stroke options (an inside stroke keeps
+        // the shape's own corners).
+        if (s.position != StrokePosition.inside &&
+            !editor.renderer.strokeHasCorners(layer))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+            child: Text(
+              l.strokeCornersRound,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          )
+        else if (s.position != StrokePosition.inside)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+            child: Row(
+              children: [
+                Text(
+                  l.lineCorner,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SegmentedButton<StrokeJoin>(
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    segments: [
+                      ButtonSegment(
+                        value: StrokeJoin.miter,
+                        tooltip: l.joinMiter,
+                        icon: const _JoinIcon(StrokeJoin.miter),
+                      ),
+                      ButtonSegment(
+                        value: StrokeJoin.round,
+                        tooltip: l.joinRound,
+                        icon: const _JoinIcon(StrokeJoin.round),
+                      ),
+                      ButtonSegment(
+                        value: StrokeJoin.bevel,
+                        tooltip: l.joinBevel,
+                        icon: const _JoinIcon(StrokeJoin.bevel),
+                      ),
+                    ],
+                    selected: {s.join},
+                    onSelectionChanged: (v) =>
+                        set(visible(s.copyWith(join: v.first))),
+                  ),
+                ),
+              ],
+            ),
+          ),
         FillPicker(
           value: s.fill,
           aspect:
@@ -342,4 +394,43 @@ class StrokePanel extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Photoshop's corner icons: a thick corner drawn sharp, round or cut.
+class _JoinIcon extends StatelessWidget {
+  const _JoinIcon(this.join);
+  final StrokeJoin join;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size(20, 20),
+    painter: _JoinPainter(join, IconTheme.of(context).color ?? Colors.black),
+  );
+}
+
+class _JoinPainter extends CustomPainter {
+  _JoinPainter(this.join, this.color);
+  final StrokeJoin join;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width * 0.3, size.height * 0.95)
+      ..lineTo(size.width * 0.3, size.height * 0.3)
+      ..lineTo(size.width * 0.95, size.height * 0.3);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.width * 0.28
+        ..strokeJoin = join
+        ..strokeMiterLimit = 4
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_JoinPainter old) =>
+      old.join != join || old.color != color;
 }

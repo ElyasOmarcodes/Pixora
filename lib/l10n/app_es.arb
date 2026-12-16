@@ -1120,5 +1120,6 @@
   "psdExportBaked": "Los efectos exclusivos de Pixora se dibujaron en los píxeles de: {names}",
   "psdOpenButton": "Abrir",
   "placePsd": "Colocar PSD",
-  "pickPhoto": "Foto"
+  "pickPhoto": "Foto",
+  "strokeCornersRound": "Esquinas: redondas — el trazo de esta capa sigue sus píxeles (como el Trazo de Photoshop)."
 }

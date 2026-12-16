@@ -265,6 +265,11 @@ class PsdStyles {
     _ => false,
   };
 
+  /// Whether Photoshop's Stroke style draws [s] the same: its outside and
+  /// centre strokes always have round corners.
+  static bool canWriteStroke(LayerStroke s) =>
+      s.join == StrokeJoin.round || s.position == StrokePosition.inside;
+
   /// Pixora styles as an `lfx2` descriptor (null when there are none).
   static PsdDescriptor? write(
     List<LayerEffect> effects,
