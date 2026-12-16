@@ -1121,5 +1121,6 @@
   "psdOpenButton": "پرانیستل",
   "placePsd": "PSD ځای‌پرځای",
   "pickPhoto": "انځور",
-  "strokeCornersRound": "کنجونه: ګرد — د دې لایر سټروک د هغه پکسلونه تعقیبوي (لکه د Photoshop Stroke)."
+  "strokeCornersRound": "کنجونه: ګرد — د دې لایر سټروک د هغه پکسلونه تعقیبوي (لکه د Photoshop Stroke).",
+  "psdNoteLookKept": "د سمون وړ دی؛ تر سمون پورې دقیق د Photoshop په څېر ښکاري"
 }

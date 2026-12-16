@@ -1121,5 +1121,6 @@
   "psdOpenButton": "Ouvrir",
   "placePsd": "Importer PSD",
   "pickPhoto": "Photo",
-  "strokeCornersRound": "Coins : arrondis — le contour de ce calque suit ses pixels (comme le Contour de Photoshop)."
+  "strokeCornersRound": "Coins : arrondis — le contour de ce calque suit ses pixels (comme le Contour de Photoshop).",
+  "psdNoteLookKept": "Modifiable ; affiché exactement comme dans Photoshop jusqu'à modification"
 }

@@ -1121,5 +1121,6 @@
   "psdOpenButton": "فتح",
   "placePsd": "إدراج PSD",
   "pickPhoto": "صورة",
-  "strokeCornersRound": "الزوايا: مستديرة — حدّ هذه الطبقة يتبع بكسلاتها (مثل Stroke في فوتوشوب)."
+  "strokeCornersRound": "الزوايا: مستديرة — حدّ هذه الطبقة يتبع بكسلاتها (مثل Stroke في فوتوشوب).",
+  "psdNoteLookKept": "قابل للتعديل؛ يظهر تمامًا كما في فوتوشوب حتى تعدّله"
 }

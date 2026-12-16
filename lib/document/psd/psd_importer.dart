@@ -15,6 +15,7 @@ import '../model/effect.dart';
 import '../model/fill.dart';
 import '../model/guides.dart';
 import '../model/layer.dart';
+import '../model/layer_look.dart';
 import '../model/layer_transform.dart';
 import '../model/mask.dart';
 import '../model/text_span_style.dart';
@@ -92,6 +93,9 @@ enum PsdNoteKind {
   colorConverted,
   depthReduced,
   maskApprox,
+
+  /// Editable, showing Photoshop's pixels until edited.
+  lookKept,
 }
 
 class PsdImportNote {
@@ -539,15 +543,19 @@ class _PsdImporter {
   Layer? _text(PsdLayer l) {
     final t = l.text!;
     final hasPixels = l.rgba != null && l.width > 0 && l.height > 0;
-    var asImage = o.textMode == PsdTextMode.image;
+    final asImage = o.textMode == PsdTextMode.image;
+    // What the app draws differently keeps Photoshop's pixels as the
+    // text's look — still editable text, drawn by the app once edited.
+    var keepLook = false;
     if (!asImage && t.warpStyle != 'warpNone') {
       report.note(PsdNoteKind.textWarp, l.name);
-      asImage = o.preserveLook;
+      keepLook = true;
     }
     if (!asImage && t.orientation == 2) {
       report.note(PsdNoteKind.textVertical, l.name);
-      asImage = o.preserveLook;
+      keepLook = true;
     }
+    final missingBefore = report.missingFonts.length;
     if (asImage) {
       if (!hasPixels) return null;
       report.note(PsdNoteKind.textAsImage, l.name);
@@ -597,7 +605,10 @@ class _PsdImporter {
     }
     if (sizes.length > 1) {
       report.note(PsdNoteKind.textApprox, l.name, 'sizes');
+      keepLook = true;
     }
+    // A font that isn't installed: Photoshop's letters until it is.
+    if (report.missingFonts.length > missingBefore) keepLook = true;
 
     final rtl = RegExp(r'[֐-ࣿיִ-﷿ﹰ-﻿]').hasMatch(t.text);
     final j = t.paragraphs.isEmpty ? 0 : t.paragraphs.first.justification;
@@ -676,7 +687,32 @@ class _PsdImporter {
       boxWidth: boxWidth,
       spans: spans,
     );
-    return _withMask(layer, l, _rect(l).inflate(size));
+    final out = _withMask(layer, l, _rect(l).inflate(size));
+    return keepLook && hasPixels ? _withLook(out, l) : out;
+  }
+
+  /// [layer] with [l]'s stored pixels as its look (see [LayerLook]), when
+  /// keeping Photoshop's look was asked for.
+  T _withLook<T extends Layer>(T layer, PsdLayer l) {
+    final rgba = l.rgba;
+    if (!o.preserveLook || rgba == null || l.width == 0 || l.height == 0) {
+      return layer;
+    }
+    if (layer.props.transform.hasTilt) return layer;
+    report.note(PsdNoteKind.lookKept, l.name);
+    final look = LayerLook(
+      assetId: _png(rgba, l.width, l.height),
+      rect: Rect.fromLTWH(
+        l.left.toDouble(),
+        l.top.toDouble(),
+        l.width.toDouble(),
+        l.height.toDouble(),
+      ),
+      at: layer.props.transform,
+      signature: LayerLook.signatureOf(layer),
+      raw: {'TySh': ?l.info['TySh']},
+    );
+    return layer.withProps(layer.props.copyWith(look: look)) as T;
   }
 
   ({String family, int weight, bool italic}) _font(String ps, String layer) {
@@ -930,10 +966,10 @@ class _PsdImporter {
         p.descriptor?.obj('warp')?.enumValue('warpStyle') != 'warpCustom';
     if (p.hasFilters) report.note(PsdNoteKind.smartFilters, l.name);
     if (presetWarp) report.note(PsdNoteKind.smartWarp, l.name);
-    if ((p.hasFilters || presetWarp) && o.preserveLook && hasPixels) {
-      report.note(PsdNoteKind.smartAsImage, l.name);
-      return _pixels(l);
-    }
+    // Smart filters / a preset warp: the smart object stays editable and
+    // shows Photoshop's result until its contents change (a mesh warp
+    // the app redraws itself would warp that result twice: pixels then).
+    final keepLook = (p.hasFilters || presetWarp) && o.preserveLook;
 
     final content = _content(l, p);
     if (content == null) {
@@ -1017,7 +1053,15 @@ class _PsdImporter {
       sourceAssetId: source,
       sourceName: _psd.linkedFiles[p.id]?.name,
     );
-    return _withMask(layer, l, _rect(l));
+    final out = _withMask(layer, l, _rect(l));
+    if (!keepLook || !hasPixels) return out;
+    if (effects.isNotEmpty) {
+      // Distorted as well: the app's warp would bend Photoshop's result
+      // a second time.
+      report.note(PsdNoteKind.smartAsImage, l.name);
+      return _pixels(l);
+    }
+    return _withLook(out, l);
   }
 
   /// A custom warp's 4×4 Bézier mesh, normalised to its bounds.

@@ -10,6 +10,7 @@ import 'blend.dart';
 import 'document.dart';
 import 'effect.dart';
 import 'fill.dart';
+import 'layer_look.dart';
 import 'layer_stroke.dart';
 import 'layer_transform.dart';
 import 'mask.dart';
@@ -45,6 +46,7 @@ class LayerProps {
     this.maskHidesEffects = false,
     this.stroke,
     this.link,
+    this.look,
   }) : id = id ?? newId('ly'),
        effects = effects is UnmodifiableListView<LayerEffect>
            ? effects
@@ -104,6 +106,10 @@ class LayerProps {
   /// together (null = not linked).
   final String? link;
 
+  /// Pixels another program drew for this layer, shown until its content
+  /// changes (see [LayerLook]).
+  final LayerLook? look;
+
   /// Whether the layer has a mask at all (it may be disabled).
   bool get hasMaskLayer => mask.isNotEmpty;
 
@@ -133,6 +139,8 @@ class LayerProps {
     bool clearStroke = false,
     String? link,
     bool clearLink = false,
+    LayerLook? look,
+    bool clearLook = false,
   }) => LayerProps(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -152,6 +160,7 @@ class LayerProps {
     maskHidesEffects: maskHidesEffects ?? this.maskHidesEffects,
     stroke: clearStroke ? null : (stroke ?? this.stroke),
     link: clearLink ? null : (link ?? this.link),
+    look: clearLook ? null : (look ?? this.look),
   );
 
   Json toJson() => {
@@ -173,6 +182,7 @@ class LayerProps {
     if (maskHidesEffects) 'maskHidesFx': true,
     if (stroke != null) 'stroke': stroke!.toJson(),
     if (link != null) 'link': link,
+    if (look != null) 'look': look!.toJson(),
   };
 
   static LayerProps fromJson(Json m) => LayerProps(
@@ -202,6 +212,7 @@ class LayerProps {
         ? LayerStroke.fromJson(readMap(m['stroke']))
         : null,
     link: m['link'] is String ? m['link'] as String : null,
+    look: LayerLook.fromJson(m['look']),
   );
 
   @override
@@ -223,6 +234,7 @@ class LayerProps {
       other.maskHidesEffects == maskHidesEffects &&
       other.stroke == stroke &&
       other.link == link &&
+      other.look == look &&
       listEquals(other.effects, effects) &&
       listEquals(other.mask, mask);
 
@@ -244,6 +256,7 @@ class LayerProps {
     maskHidesEffects,
     stroke,
     link,
+    look,
     Object.hashAll(effects),
     Object.hashAll(mask),
   );
@@ -291,6 +304,7 @@ sealed class Layer {
   /// otherwise be left out of saved projects and never decoded).
   Iterable<String> get fillAssets => [
     for (final f in fills) ?f.assetId,
+    ?props.look?.assetId,
     for (final e in props.effects) ...effectAssets(e),
   ];
 

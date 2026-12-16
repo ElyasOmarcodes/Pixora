@@ -195,7 +195,12 @@ class PsdExporter {
         // Photoshop shows the stored pixels until the text is edited, so
         // baked Pixora-only effects keep their look on open.
         final asText = t.curve == 0 && !baked.any((e) => e.type == 'warp');
-        if (asText) {
+        // Untouched since it was opened: Photoshop's own text block, so
+        // nothing of it is lost (warps, vertical text, every style run).
+        final raw = p.look?.rawFor(t, 'TySh');
+        if (raw != null) {
+          o.blocks.add(('TySh', raw));
+        } else if (asText) {
           o.blocks.add(('TySh', _text(t)));
         } else {
           report.textAsPixels.add(p.name);

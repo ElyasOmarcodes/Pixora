@@ -15,6 +15,7 @@ import 'package:pixora/document/model/layer_transform.dart';
 import 'package:pixora/document/model/layer.dart';
 import 'package:pixora/document/psd/psd_exporter.dart';
 import 'package:pixora/document/psd/psd_importer.dart';
+import 'package:pixora/document/render/document_renderer.dart';
 import 'package:pixora/editor/editor_controller.dart';
 
 Uint8List _bytes(String name) =>
@@ -345,5 +346,56 @@ void main() {
       ('Lalezar', 700),
       ('Vazirmatn', 700),
     ]);
+  });
+
+  test('look cache: Photoshop pixels until edited, raw text kept', () async {
+    // No fonts installed: every text keeps Photoshop's letters.
+    const missing = PsdImportOptions(availableFonts: {});
+    final src = _bytes('text.psd');
+    final r = importPsd(src, missing);
+    final texts = _flat(r.document.layers).whereType<TextLayer>().toList();
+    expect(texts, isNotEmpty);
+    for (final t in texts) {
+      expect(t.props.look, isNotNull, reason: t.props.name);
+      expect(liveLook(t), isNotNull);
+    }
+    // Looks exactly like the "as images" import.
+    final a = await _open(r);
+    final img = await _open(
+      importPsd(src, const PsdImportOptions(textMode: PsdTextMode.image)),
+    );
+    expect(_diff(await _render(a), await _render(img)), lessThan(0.5));
+
+    // Moving keeps the look; new words drop it.
+    final t = texts.first;
+    final moved = t.withProps(
+      t.props.copyWith(
+        transform: t.props.transform.copyWith(x: t.props.transform.x + 5),
+      ),
+    );
+    expect(liveLook(moved), isNotNull);
+    expect(liveLook(t.copyWith(text: 'new words')), isNull);
+
+    // Saved and reopened as a project: still valid.
+    final back = TextLayer.fromJson(
+      LayerProps.fromJson(t.toJson()),
+      t.toJson(),
+    );
+    expect(back.props.look, t.props.look);
+    expect(liveLook(back), isNotNull);
+
+    // Exported untouched: Photoshop's own text block goes back as it was.
+    final bytes = await PsdExporter(a.renderer).export(a.document);
+    final inSrc = {
+      for (final l in readPsd(src).allLayers)
+        if (l.info['TySh'] != null) l.name: l.info['TySh']!,
+    };
+    final inOut = {
+      for (final l in readPsd(bytes).allLayers)
+        if (l.info['TySh'] != null) l.name: l.info['TySh']!,
+    };
+    for (final e in inSrc.entries) {
+      expect(inOut[e.key], e.value, reason: e.key);
+    }
   });
 }

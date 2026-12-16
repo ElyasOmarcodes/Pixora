@@ -1121,5 +1121,6 @@
   "psdOpenButton": "Abrir",
   "placePsd": "Colocar PSD",
   "pickPhoto": "Foto",
-  "strokeCornersRound": "Esquinas: redondas — el trazo de esta capa sigue sus píxeles (como el Trazo de Photoshop)."
+  "strokeCornersRound": "Esquinas: redondas — el trazo de esta capa sigue sus píxeles (como el Trazo de Photoshop).",
+  "psdNoteLookKept": "Editable; se ve exactamente como en Photoshop hasta que lo edites"
 }

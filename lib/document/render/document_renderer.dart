@@ -14,6 +14,7 @@ import '../model/document.dart';
 import '../model/effect.dart';
 import '../model/fill.dart';
 import '../model/layer.dart';
+import '../model/layer_look.dart';
 import '../model/layer_stroke.dart';
 import 'bevel_engine.dart';
 import 'blend_shader.dart';
@@ -39,6 +40,20 @@ Size layerLocalSize(Layer layer) => layerLocalRect(layer).size;
 /// origin; a group's box is the union of its children (its transform is
 /// always identity, so local space == document space).
 Rect layerLocalRect(Layer layer) {
+  final look = liveLook(layer);
+  final own = _ownLocalRect(layer);
+  return look == null ? own : own.expandToInclude(look.localRect);
+}
+
+/// [layer]'s kept look (see [LayerLook]) while it still shows the layer.
+LayerLook? liveLook(Layer layer) {
+  final look = layer.props.look;
+  if (look == null) return null;
+  if (layer is! TextLayer && layer is! SmartObjectLayer) return null;
+  return look.fits(layer) ? look : null;
+}
+
+Rect _ownLocalRect(Layer layer) {
   Rect centred(double w, double h) =>
       Rect.fromCenter(center: Offset.zero, width: w, height: h);
   return switch (layer) {
@@ -1615,6 +1630,7 @@ class DocumentRenderer {
   /// Whether [_vectorBand] can draw [l]'s stroke from its outline.
   static bool _hasVectorOutline(Layer l) =>
       !l.props.hasMask &&
+      liveLook(l) == null &&
       switch (l) {
         ShapeLayer() || IconLayer() => true,
         TextLayer t => t.background == null && t.curve.abs() < 0.5,
@@ -2841,6 +2857,26 @@ class DocumentRenderer {
       math.max(0.0001, math.min(t.scaleX.abs(), t.scaleY.abs()));
 
   void _paintContent(Canvas canvas, Layer layer, Set<String> hidden) {
+    // Photoshop's own pixels for what the app can't draw the same, until
+    // the layer is edited.
+    final look = liveLook(layer);
+    if (look != null) {
+      final img = assets.imageOf(look.assetId);
+      if (img != null) {
+        canvas.save();
+        look.applyInverse(canvas);
+        canvas.drawImageRect(
+          img,
+          Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+          look.rect,
+          Paint()
+            ..filterQuality = FilterQuality.medium
+            ..isAntiAlias = true,
+        );
+        canvas.restore();
+        return;
+      }
+    }
     switch (layer) {
       case GroupLayer g:
         paintLayers(canvas, g.children, hidden: hidden);

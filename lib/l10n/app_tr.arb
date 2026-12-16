@@ -1121,5 +1121,6 @@
   "psdOpenButton": "Aç",
   "placePsd": "PSD yerleştir",
   "pickPhoto": "Fotoğraf",
-  "strokeCornersRound": "Köşeler: yuvarlak — bu katmanın konturu piksellerini izler (Photoshop'un Kontur stili gibi)."
+  "strokeCornersRound": "Köşeler: yuvarlak — bu katmanın konturu piksellerini izler (Photoshop'un Kontur stili gibi).",
+  "psdNoteLookKept": "Düzenlenebilir; düzenleyene kadar Photoshop'taki gibi görünür"
 }

@@ -409,6 +409,7 @@ class _PsdReportSheetState extends State<PsdReportSheet> {
     ),
     PsdNoteKind.depthReduced => (Icons.gradient_rounded, l.psdNoteDepthReduced),
     PsdNoteKind.maskApprox => (Icons.masks_rounded, l.psdNoteMaskApprox),
+    PsdNoteKind.lookKept => (Icons.auto_fix_high_rounded, l.psdNoteLookKept),
   };
 
   Future<void> _importFonts() async {
