@@ -60,6 +60,10 @@ class PsdFile {
   /// Embedded / linked smart-object sources keyed by their unique id.
   final Map<String, PsdLinkedFile> linkedFiles = {};
 
+  /// Patterns saved in the file (Pattern Overlay, pattern fills and
+  /// strokes) keyed by their id.
+  final Map<String, PsdPattern> patterns = {};
+
   /// Flattened image as RGBA (null if absent or not decoded).
   Uint8List? composite;
 
@@ -293,6 +297,16 @@ class PsdPlaced {
   bool hasPerspective = false;
   bool hasFilters = false;
   PsdDescriptor? descriptor;
+}
+
+/// A pattern tile from the file's `Patt` / `Pat2` / `Pat3` block.
+class PsdPattern {
+  PsdPattern(this.id, this.name, this.width, this.height, this.rgba);
+  final String id, name;
+  final int width, height;
+
+  /// 8-bit straight RGBA, `width × height`.
+  final Uint8List rgba;
 }
 
 class PsdLinkedFile {

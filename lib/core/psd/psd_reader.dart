@@ -243,8 +243,132 @@ class _PsdParser {
         case 'lnk3':
         case 'lnkE':
           _readLinkedFiles(data);
+        case 'Patt':
+        case 'Pat2':
+        case 'Pat3':
+          _readPatterns(data);
       }
     }
+  }
+
+  /// A list of patterns: each a length (padded to 4) and a pattern record
+  /// (version, image mode, size, name, id, colour table, then its channels
+  /// as a virtual memory array list).
+  void _readPatterns(PsdReader s) {
+    while (s.remaining >= 4) {
+      final len = s.u32();
+      if (len == 0 || len > s.remaining) break;
+      final body = s.sub(len);
+      s.skip(math.min((4 - len % 4) % 4, s.remaining));
+      try {
+        final p = _readPattern(body);
+        if (p != null) psd.patterns[p.id] = p;
+      } on Object {
+        psd.warnings.add('pattern');
+      }
+    }
+  }
+
+  PsdPattern? _readPattern(PsdReader s) {
+    if (s.u32() != 1) return null;
+    final mode = s.u32();
+    s.skip(4); // size (point), repeated in the array's rectangle
+    final name = s.unicode();
+    final id = s.pascal(1);
+    List<int>? table;
+    if (mode == PsdColorMode.indexed) {
+      table = s.take(768).toList();
+      s.skip(4);
+    }
+    if (s.u32() != 3) return null;
+    final list = s.sub(s.u32());
+    final top = list.u32(), left = list.u32();
+    final bottom = list.u32(), right = list.u32();
+    final w = right - left, h = bottom - top;
+    if (w <= 0 || h <= 0 || w * h > 4096 * 4096) return null;
+    final count = list.u32();
+    final planes = <Uint8List>[];
+    for (var i = 0; i < count + 2 && list.remaining >= 4; i++) {
+      if (list.u32() == 0) continue; // not written
+      final clen = list.u32();
+      if (clen == 0) continue;
+      final c = list.sub(clen);
+      final depth = c.u32();
+      final ct = c.u32(), cl = c.u32(), cb = c.u32(), cr = c.u32();
+      c.skip(2); // pixel depth
+      final compression = c.u8();
+      final cw = cr - cl, ch = cb - ct;
+      final data = c.take(c.remaining);
+      if (cw != w || ch != h || (depth != 8 && depth != 16)) continue;
+      final bpv = depth ~/ 8;
+      final raw = Uint8List(w * h * bpv);
+      if (compression == 1) {
+        final r = PsdReader(data);
+        final counts = [for (var y = 0; y < h; y++) r.u16()];
+        var pos = r.offset;
+        for (var y = 0; y < h; y++) {
+          _unpackBits(
+            data,
+            pos,
+            math.min(pos + counts[y], data.length),
+            raw,
+            y * w * bpv,
+            w * bpv,
+          );
+          pos += counts[y];
+        }
+      } else if (compression == 0) {
+        raw.setRange(0, math.min(raw.length, data.length), data);
+      } else {
+        final z = const ZLibDecoder().decodeBytes(data);
+        raw.setRange(0, math.min(raw.length, z.length), z);
+      }
+      if (bpv == 1) {
+        planes.add(raw);
+      } else {
+        planes.add(
+          Uint8List.fromList([for (var j = 0; j < w * h; j++) raw[j * 2]]),
+        );
+      }
+    }
+    final colours = switch (mode) {
+      PsdColorMode.grayscale || PsdColorMode.indexed => 1,
+      PsdColorMode.cmyk => 4,
+      _ => 3,
+    };
+    if (planes.length < colours) return null;
+    final n = w * h;
+    final out = Uint8List(n * 4);
+    final alpha = planes.length > colours ? planes[colours] : null;
+    final conv = opt.cmyk ?? naiveCmykToRgb;
+    for (var i = 0, o = 0; i < n; i++, o += 4) {
+      int r, g, b;
+      switch (mode) {
+        case PsdColorMode.grayscale:
+          r = g = b = planes[0][i];
+        case PsdColorMode.indexed:
+          final k = planes[0][i] * 3;
+          r = table![k];
+          g = table[k + 1];
+          b = table[k + 2];
+        case PsdColorMode.cmyk:
+          (r, g, b) = conv(
+            255 - planes[0][i],
+            255 - planes[1][i],
+            255 - planes[2][i],
+            255 - planes[3][i],
+          );
+        default:
+          r = planes[0][i];
+          g = planes[1][i];
+          b = planes[2][i];
+      }
+      out[o] = r;
+      out[o + 1] = g;
+      out[o + 2] = b;
+      out[o + 3] = alpha?[i] ?? 255;
+    }
+    return PsdPattern(id, name, w, h, out);
   }
 
   static const _largeKeys = {

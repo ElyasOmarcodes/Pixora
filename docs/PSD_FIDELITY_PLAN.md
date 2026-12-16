@@ -196,6 +196,30 @@ Photoshop کې ګروپ په Pass Through حالت کې جلا layer نه جوړ
 
 هره مرحله: unit tests، د ۶۵۵ فایلونو corpus ازموینه، د وخت ازموینه، screenshot، او release.
 
+### د v0.37 حالت (اندازه شوی)
+
+د ۵۶۹ فایلونو د Photoshop د خوندي شوي composite سره منځنی توپیر (۰–۲۵۵):
+**۱۶.۲ → ۱۲.۶**.
+
+| برخه | مخکې | اوس |
+|---|---|---|
+| overlay-blend-mode (۴۸) | ۸۸۸ | ۷۸ |
+| inner-effect-blend-mode (۳۸) | ۶۴۲ | ۳۰۷ |
+| fill-scaled-blend (۱۵۷) | ۱۴۹۱ | ۱۲۱۶ |
+| clipping-order (۳۴) | ۸۷۲ | ~۷۰۰ |
+| gradient-geometry | ~۶ هر فایل | ~۰.۳ |
+| pattern fill لایرونه | ۱۲۰ | ۰–۲.۳ |
+
+پلي شوي: Gradient Overlay (ډول، زاویه، scale، offset، blend)، Color Overlay blend
+modes، Pattern Overlay / Pattern fill / Pattern stroke د فایل د خپلو patterns
+(`Patt`) نه، د Fill opacity سم چلند (overlays نه کمرنګه کوي)، د blend لایر
+overlays د لاندې انځور سره ګډېږي، clip شوي blend لایرونه، pass-through ګروپونه
+(د clip شویو لایرونو سره هم)، او د blend اوږده نومونه (`linearDodge`).
+
+پاتې: Pattern Overlay په PSD export کې اوس پکسل کېږي (بڼه یې ساتل کېږي، خو په
+Photoshop کې د pattern په توګه نه سمېږي)؛ "Transparency Shapes Layer" off؛
+adjustment لایرونه (۷).
+
 ## ۱۲. صادقانه حدود
 
 - 3D لایرونه، Video timeline او Camera Raw فلټر: یوازې پکسل (Look cache).

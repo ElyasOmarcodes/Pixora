@@ -398,4 +398,39 @@ void main() {
       expect(inOut[e.key], e.value, reason: e.key);
     }
   });
+
+  test('gradient overlay in a blend mode: like Photoshop, and back', () async {
+    final name = 'real/grad-overlay-multiply.psd';
+    final psd = readPsd(_bytes(name));
+    final (a, b, _, bytes) = await _trip(name);
+    final base = _flat(a.document.layers)
+        .firstWhere((l) => l.props.name == 'base');
+    final fx = base.props.effects.single;
+    expect(fx.type, 'colorFill');
+    expect(DocumentRenderer.colorFillBlend(fx), PixBlendMode.multiply);
+    expect(DocumentRenderer.colorFillOverlay(fx)?.isGradient, isTrue);
+    // Matches the composite Photoshop saved.
+    final comp = psd.composite!;
+    final mine = await _render(a);
+    expect(_diff(mine, comp), lessThan(1.5));
+    // Exported as a real Gradient Overlay, in its mode.
+    final back = _flat(b.document.layers)
+        .firstWhere((l) => l.props.name == 'base');
+    final fx2 = back.props.effects.single;
+    expect(DocumentRenderer.colorFillBlend(fx2), PixBlendMode.multiply);
+    expect(DocumentRenderer.colorFillOverlay(fx2)?.isGradient, isTrue);
+    expect(readPsd(bytes).layers.length, psd.layers.length);
+    expect(_diff(await _render(b), comp), lessThan(1.5));
+  });
+
+  test('pattern fill layers use the pattern saved in the file', () async {
+    final name = 'real/pattern-fill.psd';
+    final psd = readPsd(_bytes(name));
+    expect(psd.patterns, isNotEmpty);
+    final r = importPsd(_bytes(name), _fonts);
+    final fills = _flat(r.document.layers).whereType<ShapeLayer>().toList();
+    expect(fills.single.fill.isPattern, isTrue);
+    final e = await _open(r);
+    expect(_diff(await _render(e), psd.composite!), lessThan(1));
+  });
 }

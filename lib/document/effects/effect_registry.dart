@@ -445,6 +445,14 @@ class EffectRegistry {
           EffectParam.color('color', defaultValue: Color(0xFFFF4D6D)),
           EffectParam.number('amount', min: 0, max: 1, defaultValue: 1),
           EffectParam.number('mode', min: 0, max: 2, defaultValue: 0, step: 1),
+          // Blend mode of the fill (mode 0): Photoshop's overlay modes.
+          EffectParam.number(
+            'blend',
+            min: 0,
+            max: 26,
+            defaultValue: 0,
+            step: 1,
+          ),
         ],
         colorMatrix: (e) => ColorMatrix.colorFill(
           e.color('color', const Color(0xFFFF4D6D)),

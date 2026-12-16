@@ -223,6 +223,19 @@ class DocumentRenderer {
   }
 
   static final Map<String, PixFill> _overlayFills = {};
+
+  /// A Color Fill's blend mode (Photoshop's Color / Gradient / Pattern
+  /// Overlay mode); normal unless set.
+  static PixBlendMode colorFillBlend(LayerEffect e) =>
+      PixBlendMode.values[e
+          .number('blend', 0)
+          .round()
+          .clamp(0, PixBlendMode.values.length - 1)];
+
+  static bool _isOverlay(LayerEffect e) =>
+      colorFillOverlay(e) != null ||
+      (e.number('mode', 0).round() == 0 &&
+          colorFillBlend(e) != PixBlendMode.normal);
   static ShapeLayer? _bgLayer;
 
   void paintBackground(Canvas canvas, PixDocument doc) {
@@ -386,6 +399,28 @@ class DocumentRenderer {
       if (shown(base)) {
         if (clipped.isEmpty) {
           paintLayer(canvas, base, hidden: hidden);
+        } else if (base is GroupLayer && _flatPass(base, shown)) {
+          // A Pass Through group with layers clipped to it: its layers
+          // still blend onto the canvas; the clipped ones are cut to the
+          // group's own shape.
+          paintLayers(canvas, base.children, hidden: hidden);
+          final rec = ui.PictureRecorder();
+          paintLayer(Canvas(rec), base, hidden: hidden, asClipBase: true);
+          final shape = rec.endRecording();
+          for (final c in clipped) {
+            // Normal ones keep the alpha already there (srcATop).
+            final mode = c.props.blendMode == PixBlendMode.normal
+                ? BlendMode.srcATop
+                : c.props.blendMode.engine;
+            canvas.saveLayer(null, Paint()..blendMode = mode);
+            paintLayer(canvas, c, hidden: hidden, asClipBase: true);
+            canvas
+              ..saveLayer(null, Paint()..blendMode = BlendMode.dstIn)
+              ..drawPicture(shape)
+              ..restore()
+              ..restore();
+          }
+          shape.dispose();
         } else {
           canvas.saveLayer(
             null,
@@ -400,24 +435,28 @@ class DocumentRenderer {
             canvas.restore();
           } else {
             // A clipped Multiply, Color Dodge… blends with the base's
-            // colours, as in Photoshop: each is cut to the base's shape
-            // first, then blended onto it in its own mode.
+            // colours, as in Photoshop, and leaves the base's alpha as it
+            // is: the clipped layers blend over the base made opaque, then
+            // the result takes the base's alpha back.
             final rec = ui.PictureRecorder();
             paintLayer(Canvas(rec), base, hidden: hidden, asClipBase: true);
             final shape = rec.endRecording();
-            canvas.drawPicture(shape);
+            canvas
+              ..saveLayer(null, Paint()..colorFilter = _opaque)
+              ..drawPicture(shape)
+              ..restore();
             for (final c in clipped) {
               canvas.saveLayer(
                 null,
                 Paint()..blendMode = c.props.blendMode.engine,
               );
               paintLayer(canvas, c, hidden: hidden, asClipBase: true);
-              canvas
-                ..saveLayer(null, Paint()..blendMode = BlendMode.dstIn)
-                ..drawPicture(shape)
-                ..restore()
-                ..restore();
+              canvas.restore();
             }
+            canvas
+              ..saveLayer(null, Paint()..blendMode = BlendMode.dstIn)
+              ..drawPicture(shape)
+              ..restore();
             shape.dispose();
           }
           canvas.restore();
@@ -431,23 +470,34 @@ class DocumentRenderer {
   /// straight onto what lies beneath, as in Photoshop. A group that needs
   /// to be a picture of its own first (opacity, mask, styles, or layers
   /// clipped to it) stays one.
+  /// Every pixel at full alpha, its colour kept.
+  static const _opaque = ColorFilter.matrix([
+    1, 0, 0, 0, 0, //
+    0, 1, 0, 0, 0, //
+    0, 0, 1, 0, 0, //
+    0, 0, 0, 0, 255,
+  ]);
+
+  /// A Pass Through group whose layers can blend straight onto the canvas.
+  static bool _flatPass(Layer l, bool Function(Layer) shown) {
+    if (l is! GroupLayer || !l.passThrough || !shown(l)) return false;
+    final p = l.props;
+    if (p.clip || p.opacity < 1 || p.fillOpacity < 1 || p.hasMask) {
+      return false;
+    }
+    if (p.effects.any((e) => e.enabled)) return false;
+    if (p.stroke?.visible ?? false) return false;
+    final kids = l.children;
+    return kids.isNotEmpty && !kids.first.props.clip;
+  }
+
   static List<Layer> _passThrough(
     List<Layer> list,
     bool Function(Layer) shown,
   ) {
-    bool opens(int i) {
-      final l = list[i];
-      if (l is! GroupLayer || !l.passThrough || !shown(l)) return false;
-      final p = l.props;
-      if (p.clip || p.opacity < 1 || p.fillOpacity < 1 || p.hasMask) {
-        return false;
-      }
-      if (p.effects.any((e) => e.enabled)) return false;
-      if (p.stroke?.visible ?? false) return false;
-      if (i + 1 < list.length && list[i + 1].props.clip) return false;
-      final kids = l.children;
-      return kids.isNotEmpty && !kids.first.props.clip;
-    }
+    bool opens(int i) =>
+        _flatPass(list[i], shown) &&
+        !(i + 1 < list.length && list[i + 1].props.clip);
 
     var any = false;
     for (var i = 0; i < list.length && !any; i++) {
@@ -696,6 +746,16 @@ class DocumentRenderer {
     // Shadows with Spread / Choke: masks from the glow engine.
     final spreadShadows = <(LayerEffect, ShadowSpec)>[];
     final local = layerLocalRect(layer);
+    // Once any Color Fill paints as an overlay (a gradient, a pattern or
+    // a blend mode), every Color Fill does, so they stack in order.
+    // So do they when Fill opacity or the layer's blend mode must leave
+    // them out (Photoshop fades and blends a layer's paint without them).
+    final strict =
+        !props.blendInterior &&
+        (props.fillOpacity < 1 || props.blendMode != PixBlendMode.normal);
+    final overlayFills = props.effects.any(
+      (e) => e.enabled && e.type == 'colorFill' && (strict || _isOverlay(e)),
+    );
     for (final e in props.effects) {
       if (!e.enabled) continue;
       if (e.type == 'glow' || e.type == 'innerGlow') {
@@ -719,12 +779,13 @@ class DocumentRenderer {
         if (spec != null) spreadShadows.add((e, spec));
         continue;
       }
-      if (e.type == 'colorFill') {
-        final f = colorFillOverlay(e);
-        if (f != null) {
-          overlays.add((e, f));
-          continue;
-        }
+      if (e.type == 'colorFill' && overlayFills) {
+        overlays.add((
+          e,
+          colorFillOverlay(e) ??
+              PixFill.color(e.color('color', const Color(0xFFFF4D6D))),
+        ));
+        continue;
       }
       final m = def.colorMatrix?.call(e);
       if (m != null) {
@@ -1001,23 +1062,45 @@ class DocumentRenderer {
       }
     }
 
+    BlendMode overlayMode(LayerEffect e) =>
+        switch (e.number('mode', 0).round()) {
+          1 => BlendMode.color,
+          2 => BlendMode.multiply,
+          _ => colorFillBlend(e).engine,
+        };
+    Paint overlayPaint(LayerEffect e, PixFill f) {
+      final paint = f.applyTo(Paint(), local);
+      final amount = e.number('amount', 1).clamp(0.0, 1.0);
+      return paint
+        ..color = paint.color.withValues(alpha: paint.color.a * amount);
+    }
+
+    // Photoshop's Color / Gradient / Pattern Overlay. With the layer in a
+    // blend mode (and Blend Interior Effects off) they blend with what lies
+    // under the layer, not with the layer itself: their own parts below.
+    final separateOverlays =
+        overlays.isNotEmpty &&
+        props.blendMode != PixBlendMode.normal &&
+        !props.blendInterior;
+    final bodyOverlays = separateOverlays
+        ? const <(LayerEffect, PixFill)>[]
+        : overlays;
+
     void content(Canvas canvas) {
-      if (overlays.isNotEmpty) {
-        // Gradient / pattern Color Fill (Photoshop's Gradient and Pattern
-        // Overlay): the fill laid over the pixels in its mode, then cut
-        // back to the layer's own alpha.
+      if (bodyOverlays.isNotEmpty) {
+        // The fill laid over the pixels in its mode, then cut back to the
+        // layer's own alpha.
         canvas.saveLayer(layerBounds, Paint());
         plainContent(canvas);
-        for (final (e, f) in overlays) {
-          final mode = switch (e.number('mode', 0).round()) {
-            1 => BlendMode.color,
-            2 => BlendMode.multiply,
-            _ => BlendMode.srcATop,
-          };
-          final paint = f.applyTo(Paint(), local)..blendMode = mode;
-          final amount = e.number('amount', 1).clamp(0.0, 1.0);
-          paint.color = paint.color.withValues(alpha: paint.color.a * amount);
-          canvas.drawRect(local, paint);
+        for (final (e, f) in bodyOverlays) {
+          final mode = overlayMode(e);
+          canvas.drawRect(
+            local,
+            overlayPaint(
+              e,
+              f,
+            )..blendMode = mode == BlendMode.srcOver ? BlendMode.srcATop : mode,
+          );
         }
         canvas.saveLayer(layerBounds, Paint()..blendMode = BlendMode.dstIn);
         plainContent(canvas);
@@ -1027,6 +1110,17 @@ class DocumentRenderer {
         return;
       }
       plainContent(canvas);
+    }
+
+    /// The overlays over the layer's own region, at full strength: over
+    /// paint faded by Fill opacity, or alone as their own parts.
+    void overlaysOver(Canvas canvas, List<(LayerEffect, PixFill)> list) {
+      for (final (e, f) in list) {
+        canvas.saveLayer(layerBounds, Paint()..blendMode = overlayMode(e));
+        plainContent(canvas);
+        canvas.drawRect(local, overlayPaint(e, f)..blendMode = BlendMode.srcIn);
+        canvas.restore();
+      }
     }
 
     void innerEffects(Canvas canvas, {required bool clipToShape}) {
@@ -1072,9 +1166,11 @@ class DocumentRenderer {
           }
           if (faded) canvas.restore();
         } else {
+          // Fill opacity fades the layer's own paint, not its overlays.
           canvas.saveLayer(layerBounds, fadePaint);
-          content(canvas);
+          plainContent(canvas);
           canvas.restore();
+          overlaysOver(canvas, bodyOverlays);
           if (hasInner) {
             canvas.saveLayer(layerBounds, Paint());
             innerEffects(canvas, clipToShape: true);
@@ -1083,6 +1179,17 @@ class DocumentRenderer {
         }
       }),
     );
+
+    if (separateOverlays) {
+      for (final (e, f) in overlays) {
+        part(overlayMode(e), (c) {
+          c.saveLayer(layerBounds, Paint());
+          plainContent(c);
+          c.drawRect(local, overlayPaint(e, f)..blendMode = BlendMode.srcIn);
+          c.restore();
+        });
+      }
+    }
 
     // A 3D-rotated extrusion lights its front face too.
     if (solid && facing) {

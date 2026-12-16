@@ -719,6 +719,7 @@ class ColorFillPanel extends StatelessWidget {
           );
         }),
         FxSlider('amount', l.strength),
+        if (mode == 0) FxBlend(l.blendMode),
       ],
     );
   }

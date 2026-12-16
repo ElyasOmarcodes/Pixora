@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -7,6 +8,7 @@ import '../model/blend.dart';
 import '../model/effect.dart';
 import '../model/fill.dart';
 import '../model/layer_stroke.dart';
+import '../render/document_renderer.dart';
 import 'psd_mapping.dart';
 
 /// Photoshop layer styles (the `lfx2` / `lmfx` descriptor) as Pixora
@@ -26,6 +28,7 @@ class PsdStyles {
     required double globalAngle,
     required double globalAltitude,
     CmykToRgb? cmyk,
+    PixFill? Function(PsdDescriptor d)? pattern,
   }) {
     final master = fx.boolean('masterFXSwitch') ?? true;
     final effects = <LayerEffect>[];
@@ -189,30 +192,17 @@ class PsdStyles {
         ),
       );
     }
-    for (final d in all('SoFi', 'solidFillMulti')) {
-      if (!present(d)) continue;
-      if (PsdMapping.blendOfEnum(d.enumValue('Md  ')).index != 0) {
-        unsupported.add('Color Overlay (blend)');
-      }
-      effects.add(
-        LayerEffect(
-          type: 'colorFill',
-          enabled: on(d),
-          params: {
-            'color': col(d).toARGB32(),
-            'amount': pct(d, 'Opct', 100),
-            'mode': 0,
-          },
-        ),
-      );
-    }
+    // Photoshop stacks Pattern, then Gradient, then Color Overlay on top:
+    // Pixora paints Color Fills in list order, so they go in that order.
+    final overlays = <LayerEffect>[];
     for (final d in all('GrFl', 'gradientFillMulti')) {
       if (!present(d)) continue;
-      // No gradient overlay in Pixora: its mid colour as a colour overlay.
       final g = PsdMapping.gradient(d, cmyk: cmyk);
-      unsupported.add('Gradient Overlay');
       if (g == null) continue;
-      effects.add(
+      if (d.boolean('Algn') == false) {
+        unsupported.add('Gradient Overlay (align)');
+      }
+      overlays.add(
         LayerEffect(
           type: 'colorFill',
           enabled: on(d),
@@ -220,14 +210,52 @@ class PsdStyles {
             'color': g.colorAt(0.5).withValues(alpha: 1).toARGB32(),
             'amount': pct(d, 'Opct', 100),
             'mode': 0,
+            'blend': PsdMapping.blendOfEnum(d.enumValue('Md  ')).index,
+            'fill': jsonEncode(g.toJson()),
           },
         ),
       );
     }
-    if (fx.obj('patternFill') != null ||
-        (fx.list('patternFillMulti')?.isNotEmpty ?? false)) {
-      unsupported.add('Pattern Overlay');
+    for (final d in all('SoFi', 'solidFillMulti')) {
+      if (!present(d)) continue;
+      overlays.add(
+        LayerEffect(
+          type: 'colorFill',
+          enabled: on(d),
+          params: {
+            'color': col(d).toARGB32(),
+            'amount': pct(d, 'Opct', 100),
+            'mode': 0,
+            'blend': PsdMapping.blendOfEnum(d.enumValue('Md  ')).index,
+          },
+        ),
+      );
     }
+    final patterns = <LayerEffect>[];
+    for (final d in all('patternFill', 'patternFillMulti')) {
+      if (!present(d)) continue;
+      final f = pattern?.call(d);
+      if (f == null) {
+        unsupported.add('Pattern Overlay');
+        continue;
+      }
+      patterns.add(
+        LayerEffect(
+          type: 'colorFill',
+          enabled: on(d),
+          params: {
+            'color': 0xFF808080,
+            'amount': pct(d, 'Opct', 100),
+            'mode': 0,
+            'blend': PsdMapping.blendOfEnum(d.enumValue('Md  ')).index,
+            'fill': jsonEncode(f.toJson()),
+          },
+        ),
+      );
+    }
+    effects
+      ..addAll(patterns)
+      ..addAll(overlays);
     for (final d in all('FrFX', 'frameFXMulti')) {
       if (!present(d) || stroke != null) {
         if (stroke != null) unsupported.add('Stroke (2nd)');
@@ -237,8 +265,11 @@ class PsdStyles {
       PixFill fill;
       if (paint == 'GrFl') {
         fill = PsdMapping.gradient(d, cmyk: cmyk) ?? PixFill.color(col(d));
+      } else if (paint == 'Ptrn') {
+        final f = pattern?.call(d);
+        if (f == null) unsupported.add('Stroke (pattern)');
+        fill = f ?? PixFill.color(col(d));
       } else {
-        if (paint == 'Ptrn') unsupported.add('Stroke (pattern)');
         fill = PixFill.color(col(d));
       }
       stroke = LayerStroke(
@@ -261,7 +292,9 @@ class PsdStyles {
   static bool canWrite(LayerEffect e) => switch (e.type) {
     'shadow' || 'innerShadow' || 'glow' || 'innerGlow' => true,
     'bevel' || 'satin' => true,
-    'colorFill' => e.number('mode', 0).round() == 0,
+    'colorFill' =>
+      e.number('mode', 0).round() == 0 &&
+          !(DocumentRenderer.colorFillOverlay(e)?.isPattern ?? false),
     _ => false,
   };
 
@@ -316,6 +349,7 @@ class PsdStyles {
     bool global(LayerEffect e) => e.number('global', 0) >= 1;
 
     final shadows = <PsdItem>[], inner = <PsdItem>[], fills = <PsdItem>[];
+    final gradients = <PsdItem>[];
     for (final e in effects) {
       if (!canWrite(e)) continue;
       switch (e.type) {
@@ -445,11 +479,25 @@ class PsdStyles {
             }),
           );
         case 'colorFill':
+          final g = DocumentRenderer.colorFillOverlay(e);
+          if (g != null) {
+            gradients.add(
+              PsdItem.obj(
+                PsdDescriptor('GrFl', {
+                  ...head(e),
+                  'Md  ': blend(e, 'blend', 0),
+                  'Opct': pct(e.number('amount', 1)),
+                  ...PsdMapping.gradientItems(g),
+                }),
+              ),
+            );
+            break;
+          }
           fills.add(
             PsdItem.obj(
               PsdDescriptor('SoFi', {
                 ...head(e),
-                'Md  ': PsdItem.enumv('BlnM', 'Nrml'),
+                'Md  ': blend(e, 'blend', 0),
                 'Opct': pct(e.number('amount', 1)),
                 'Clr ': color(e.color('color', const Color(0xFFFF4D6D))),
               }),
@@ -460,6 +508,9 @@ class PsdStyles {
     if (shadows.isNotEmpty) items['dropShadowMulti'] = PsdItem.list(shadows);
     if (inner.isNotEmpty) items['innerShadowMulti'] = PsdItem.list(inner);
     if (fills.isNotEmpty) items['solidFillMulti'] = PsdItem.list(fills);
+    if (gradients.isNotEmpty) {
+      items['gradientFillMulti'] = PsdItem.list(gradients);
+    }
     final st = stroke;
     if (st != null) {
       items['frameFXMulti'] = PsdItem.list([
@@ -473,11 +524,12 @@ class PsdStyles {
               StrokePosition.center => 'CtrF',
               StrokePosition.outside => 'OutF',
             }),
-            'PntT': PsdItem.enumv('FrFl', 'SClr'),
+            'PntT': PsdItem.enumv('FrFl', st.fill.isGradient ? 'GrFl' : 'SClr'),
             'Md  ': PsdItem.enumv('BlnM', PsdMapping.enumOfBlend(st.blend)),
             'Opct': pct(st.opacity),
             'Sz  ': px(st.size),
             'Clr ': color(st.fill.primary),
+            if (st.fill.isGradient) ...PsdMapping.gradientItems(st.fill),
           }),
         ),
       ]);

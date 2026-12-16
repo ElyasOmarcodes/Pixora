@@ -84,7 +84,16 @@ abstract final class PsdMapping {
       .key;
 
   static PixBlendMode blendOfEnum(String? v) =>
-      blendEnums[v] ?? PixBlendMode.normal;
+      blendEnums[v] ?? _blendLongNames[v] ?? PixBlendMode.normal;
+
+  /// Some files (newer Photoshop, scripts) spell `BlnM` values out in full.
+  static final Map<String, PixBlendMode> _blendLongNames = {
+    for (final m in PixBlendMode.values) m.name: m,
+    'subtract': PixBlendMode.subtract,
+    'divide': PixBlendMode.divide,
+    'blendSubtraction': PixBlendMode.subtract,
+    'blendDivide': PixBlendMode.divide,
+  };
 
   static String enumOfBlend(PixBlendMode m) => blendEnums.entries
       .firstWhere(
@@ -279,9 +288,78 @@ abstract final class PsdMapping {
       // Photoshop measures angles counter-clockwise; Pixora clockwise.
       angle: -(d.number('Angl') ?? 90),
       scale: ((d.number('Scl ') ?? 100) / 100).clamp(0.1, 10.0),
+      // Offset in percent of the box; Pixora's centre in half-sizes.
+      center: switch (d.obj('Ofst')) {
+        final o? => Offset(
+          (o.number('Hrzn') ?? 0) / 50,
+          (o.number('Vrtc') ?? 0) / 50,
+        ),
+        null => Offset.zero,
+      },
     );
     if (d.boolean('Rvrs') ?? false) fill = fill.reversed();
     return fill;
+  }
+
+  /// [f] (a gradient) as the items of a Photoshop gradient descriptor
+  /// (Gradient Overlay, gradient fill or stroke) — the inverse of
+  /// [gradient]. Square, elliptical and conic go out as their nearest
+  /// Photoshop type.
+  static Map<String, PsdItem> gradientItems(PixFill f) {
+    final stops = f.effectiveStops;
+    var angle = (-f.angle) % 360;
+    if (angle > 180) angle -= 360;
+    PsdItem loc(double t) => PsdItem.long((t.clamp(0.0, 1.0) * 4096).round());
+    return {
+      'Grad': PsdItem.obj(
+        PsdDescriptor('Grdn', {
+          'Nm  ': PsdItem.text('Custom'),
+          'GrdF': PsdItem.enumv('GrdF', 'CstS'),
+          'Intr': PsdItem.doub(4096),
+          'Clrs': PsdItem.list([
+            for (var i = 0; i < f.colors.length; i++)
+              PsdItem.obj(
+                PsdDescriptor('Clrt', {
+                  'Clr ': PsdItem.obj(
+                    colorDescriptor(f.colors[i].withValues(alpha: 1)),
+                  ),
+                  'Type': PsdItem.enumv('Clry', 'UsrS'),
+                  'Lctn': loc(stops[i]),
+                  'Mdpn': PsdItem.long(50),
+                }),
+              ),
+          ]),
+          'Trns': PsdItem.list([
+            for (var i = 0; i < f.colors.length; i++)
+              PsdItem.obj(
+                PsdDescriptor('TrnS', {
+                  'Opct': PsdItem.unit('#Prc', f.colors[i].a * 100),
+                  'Lctn': loc(stops[i]),
+                  'Mdpn': PsdItem.long(50),
+                }),
+              ),
+          ]),
+        }),
+      ),
+      'Angl': PsdItem.unit('#Ang', angle),
+      'Type': PsdItem.enumv('GrdT', switch (f.kind) {
+        FillKind.radial || FillKind.elliptical || FillKind.square => 'Rdl ',
+        FillKind.sweep || FillKind.conic => 'Angl',
+        FillKind.reflected => 'Rflc',
+        FillKind.diamond => 'Dmnd',
+        _ => 'Lnr ',
+      }),
+      'Rvrs': PsdItem.boolean(false),
+      'Dthr': PsdItem.boolean(false),
+      'Algn': PsdItem.boolean(true),
+      'Scl ': PsdItem.unit('#Prc', f.scale * 100),
+      'Ofst': PsdItem.obj(
+        PsdDescriptor('Pnt ', {
+          'Hrzn': PsdItem.unit('#Prc', f.center.dx * 50),
+          'Vrtc': PsdItem.unit('#Prc', f.center.dy * 50),
+        }),
+      ),
+    };
   }
 
   // ---------------------------------------------------------------------

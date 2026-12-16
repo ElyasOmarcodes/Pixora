@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:image/image.dart' as img;
 
 import '../../core/fonts/font_names.dart';
+import '../../core/psd/psd_bytes.dart';
 import '../../core/psd/psd_descriptor.dart';
 import '../../core/psd/psd_model.dart';
 import '../../core/psd/psd_reader.dart';
@@ -18,6 +19,7 @@ import '../model/layer.dart';
 import '../model/layer_look.dart';
 import '../model/layer_transform.dart';
 import '../model/mask.dart';
+import '../model/patterns.dart';
 import '../model/text_span_style.dart';
 import '../model/warp.dart';
 import 'psd_effects.dart';
@@ -341,6 +343,7 @@ class _PsdImporter {
             globalAngle: _psd.globalAngle,
             globalAltitude: _psd.globalAltitude,
             cmyk: o.cmyk,
+            pattern: (d) => _pattern(d, l, Offset(l.left + 0.0, l.top + 0.0)),
           );
     for (final u in styles?.unsupported ?? const <String>[]) {
       report.note(PsdNoteKind.styleUnsupported, l.name, u);
@@ -750,6 +753,47 @@ class _PsdImporter {
   }
 
   // -------------------------------------------------------------------
+  // Patterns
+
+  final Map<String, String> _patternAssets = {};
+
+  /// The pattern of a Pattern Overlay / fill / stroke descriptor [d] as an
+  /// image pattern fill painted in a box whose top-left is [box] (document
+  /// space), or null when the file lacks its pixels. Photoshop starts the
+  /// tiles at the layer's reference point when linked to the layer (else
+  /// the document origin), moved by the phase.
+  PixFill? _pattern(PsdDescriptor d, PsdLayer l, Offset box) {
+    final ref = d.obj('Ptrn');
+    final id = ref?.text('Idnt')?.replaceAll('\u0000', '');
+    final p = id == null ? null : _psd.patterns[id];
+    if (p == null) return null;
+    final asset = _patternAssets[id!] ??= _png(p.rgba, p.width, p.height);
+    final scale = ((d.number('Scl ') ?? 100) / 100).clamp(0.02, 50.0);
+    var ax = 0.0, ay = 0.0;
+    if (d.boolean('Algn') ?? true) {
+      final fxrp = l.info['fxrp'];
+      if (fxrp != null && fxrp.length >= 16) {
+        final r = PsdReader(fxrp);
+        ax = r.f64();
+        ay = r.f64();
+      }
+    }
+    final phase = d.obj('phase');
+    ax += phase?.number('Hrzn') ?? 0;
+    ay += phase?.number('Vrtc') ?? 0;
+    double wrap(double v) => v - v.floorToDouble();
+    return PixFill.pattern(
+      Patterns.forAsset(asset),
+      scale: scale,
+      angle: -(d.number('Angl') ?? 0),
+      center: Offset(
+        wrap((ax - box.dx) / (p.width * scale)),
+        wrap((ay - box.dy) / (p.height * scale)),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------
   // Shapes and fill layers
 
   PixFill? _fillOf(PsdLayer l) {
@@ -764,6 +808,12 @@ class _PsdImporter {
         );
       case 'GdFl':
         return PsdMapping.gradient(d, cmyk: o.cmyk);
+      case 'PtFl':
+        // Fill layers fill the canvas; shapes their path's box.
+        final box = l.vectorMask == null
+            ? Offset.zero
+            : PsdVector.bounds(l.vectorMask!).topLeft;
+        if (_pattern(d, l, box) case final p?) return p;
     }
     report.note(PsdNoteKind.fillApprox, l.name, key);
     return null;
