@@ -401,7 +401,7 @@ void main() {
   });
 
   test('gradient overlay in a blend mode: like Photoshop, and back', () async {
-    final name = 'real/grad-overlay-multiply.psd';
+    const name = 'real/grad-overlay-multiply.psd';
     final psd = readPsd(_bytes(name));
     final (a, b, _, bytes) = await _trip(name);
     final base = _flat(a.document.layers)
@@ -425,7 +425,7 @@ void main() {
   });
 
   test('pattern fill layers use the pattern saved in the file', () async {
-    final name = 'real/pattern-fill.psd';
+    const name = 'real/pattern-fill.psd';
     final psd = readPsd(_bytes(name));
     expect(psd.patterns, isNotEmpty);
     final r = importPsd(_bytes(name), _fonts);
