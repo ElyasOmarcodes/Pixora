@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../core/fonts/font_catalog.dart';
+import '../../../core/fonts/font_names.dart';
 import '../../../document/psd/psd_importer.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../projects/project_store.dart';
@@ -92,6 +93,7 @@ Future<StoredProject?> openPsdFile(
     smartObjects: choice.smartObjects,
     preserveLook: choice.preserveLook,
     availableFonts: fonts,
+    fontNames: FontRegistry.snapshot(),
   );
 
   // Reading happens off the UI thread; a blocking dialog shows progress.
@@ -427,7 +429,12 @@ class _PsdReportSheetState extends State<PsdReportSheet> {
     }
     final missing = {
       for (final e in r.missingFonts.entries)
-        if (!_added.contains(e.value)) e.key: e.value,
+        // Found once imported by any of its names (the PostScript name the
+        // PSD asks for, or the family), not by the file's name.
+        if (!_added.contains(e.value) &&
+            !FontRegistry.knows(e.key) &&
+            !FontRegistry.knows(e.value))
+          e.key: e.value,
     };
 
     return SafeArea(

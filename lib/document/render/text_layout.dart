@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
+import '../../core/fonts/font_names.dart';
 import '../model/layer.dart';
 import '../model/text_span_style.dart';
 import 'justify.dart';
@@ -338,7 +339,13 @@ InlineSpan _spanTree(
       TextSpan(
         text: text.substring(a, b),
         style: TextStyle(
-          fontFamily: family == null || family == 'System' ? null : family,
+          fontFamily: family == null || family == 'System'
+              ? null
+              : FontRegistry.resolve(
+                  family,
+                  weight: base.fontWeight?.value ?? 400,
+                  italic: base.fontStyle == FontStyle.italic,
+                ),
           // A gradient base paints with `foreground`; a span colour then
           // has to be a foreground paint too (both can't be set).
           color: c != null && !foreground ? c : null,
@@ -450,7 +457,15 @@ class TextLayoutEntry {
       if (l.strike) TextDecoration.lineThrough,
     ];
     TextStyle style(Paint? foreground) => TextStyle(
-      fontFamily: l.fontFamily == 'System' ? null : l.fontFamily,
+      // The face the name means at this weight (a family's Bold file, or
+      // a font found by its PostScript / old file name).
+      fontFamily: l.fontFamily == 'System'
+          ? null
+          : FontRegistry.resolve(
+              l.fontFamily,
+              weight: l.fontWeight,
+              italic: l.italic,
+            ),
       // Letters missing from the chosen font (Pashto ګ ښ ځ ډ …).
       fontFamilyFallback: const ['Vazirmatn', 'Noto Naskh Arabic'],
       fontSize: l.fontSize,

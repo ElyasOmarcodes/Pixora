@@ -7,6 +7,7 @@ import '../../document/render/text_layout.dart';
 import '../../projects/project_fonts.dart';
 import '../platform/platform_services.dart';
 import '../settings/app_settings.dart';
+import 'font_names.dart';
 
 enum FontScript { arabic, latin }
 
@@ -24,9 +25,16 @@ class UserFont {
     this.fileName, {
     this.group = '',
     this.importedAt,
+    this.info,
   });
+
+  /// The name it is listed and drawn under: the font's own name (from
+  /// inside the file), not the file's.
   final String family;
   final String fileName;
+
+  /// What the file says about itself (null for unreadable names).
+  final FontFaceInfo? info;
 
   /// The folder it was imported from (or the import's date), so the list
   /// shows each folder's fonts together.
@@ -45,7 +53,80 @@ class FontGroup {
 /// All fonts available to text layers: bundled, imported by the user,
 /// recently used and favourites.
 class FontCatalog extends ChangeNotifier {
-  FontCatalog(this._platform, this._settings);
+  FontCatalog(this._platform, this._settings) {
+    registerBundled();
+  }
+
+  /// The bundled faces, by their real PostScript names (as read from the
+  /// files), so a PSD's `Vazirmatn-Bold` or `Lalezar-Regular` is found.
+  static void registerBundled() {
+    if (FontRegistry.knows('Vazirmatn-Regular')) return;
+    for (final e in _bundledFaces.entries) {
+      final variable = _variable.contains(e.key);
+      FontRegistry.addFamily(e.key, [
+        for (final (w, ps) in e.value)
+          FontRef(e.key, w, false, ps, variable: variable),
+      ]);
+    }
+  }
+
+  static const Set<String> _variable = {
+    'Cairo',
+    'Changa',
+    'Dancing Script',
+    'El Messiri',
+    'Lemonada',
+    'Markazi Text',
+    'Noto Naskh Arabic',
+    'Oswald',
+    'Playfair Display',
+    'Reem Kufi',
+  };
+
+  static const Map<String, List<(int, String)>> _bundledFaces = {
+    'Vazirmatn': [
+      (400, 'Vazirmatn-Regular'),
+      (500, 'Vazirmatn-Medium'),
+      (700, 'Vazirmatn-Bold'),
+      (900, 'Vazirmatn-Black'),
+    ],
+    'Lalezar': [(400, 'Lalezar-Regular')],
+    'Amiri': [(400, 'Amiri-Regular'), (700, 'Amiri-Bold')],
+    'Noto Naskh Arabic': [(400, 'NotoNaskhArabic-Regular')],
+    'Gulzar': [(400, 'Gulzar-Regular')],
+    'Reem Kufi': [(400, 'ReemKufi')],
+    'El Messiri': [(400, 'ElMessiri-Regular')],
+    'Changa': [(400, 'Changa-Regular')],
+    'Cairo': [(400, 'Cairo-Regular')],
+    'Tajawal': [(400, 'Tajawal-Regular'), (700, 'Tajawal-Bold')],
+    'IBM Plex Sans Arabic': [
+      (400, 'IBMPlexSansArabic-Regular'),
+      (700, 'IBMPlexSansArabic-Bold'),
+    ],
+    'Markazi Text': [(400, 'MarkaziText-Regular')],
+    'Lateef': [(400, 'Lateef-Regular')],
+    'Scheherazade New': [(400, 'ScheherazadeNew-Regular')],
+    'Aref Ruqaa': [(400, 'ArefRuqaa-Regular')],
+    'Mirza': [(400, 'Mirza-Regular')],
+    'Rakkas': [(400, 'Rakkas-Regular')],
+    'Jomhuria': [(400, 'Jomhuria-Regular')],
+    'Katibeh': [(400, 'Katibeh-Regular')],
+    'Blaka': [(400, 'Blaka-Regular')],
+    'Vibes': [(400, 'Vibes-Regular')],
+    'Lemonada': [(400, 'Lemonada-Regular')],
+    'Poppins': [(400, 'Poppins-Regular'), (700, 'Poppins-Bold')],
+    'Playfair Display': [(400, 'PlayfairDisplay-Regular')],
+    'Oswald': [(400, 'Oswald-Regular')],
+    'Bebas Neue': [(400, 'BebasNeue-Regular')],
+    'Anton': [(400, 'Anton-Regular')],
+    'Abril Fatface': [(400, 'AbrilFatface-Regular')],
+    'Righteous': [(400, 'Righteous-Regular')],
+    'Luckiest Guy': [(400, 'LuckiestGuy-Regular')],
+    'Lobster': [(400, 'Lobster-Regular')],
+    'Pacifico': [(400, 'Pacifico-Regular')],
+    'Dancing Script': [(400, 'DancingScript-Regular')],
+    'Permanent Marker': [(400, 'PermanentMarker-Regular')],
+  };
 
   final PlatformServices _platform;
   final AppSettings _settings;
@@ -105,7 +186,8 @@ class FontCatalog extends ChangeNotifier {
   bool isAvailable(String family) =>
       isBundled(family) ||
       _user.any((f) => f.family == family) ||
-      _locked.contains(family);
+      _locked.contains(family) ||
+      FontRegistry.knows(family);
 
   bool isBundled(String family) => bundled.any((f) => f.family == family);
 
@@ -130,6 +212,7 @@ class FontCatalog extends ChangeNotifier {
         debugPrint('Pixora: embedded font $family failed: $err');
         continue;
       }
+      FontRegistry.addFace(family, FontFaceInfo.read(e.value), [family]);
       if (locked) {
         _locked.add(family);
       } else {
@@ -146,8 +229,11 @@ class FontCatalog extends ChangeNotifier {
   }
 
   /// The file bytes of an imported font, for embedding in a project.
-  Future<Uint8List?> userFontBytes(String family) async {
-    final font = _user.where((f) => f.family == family).firstOrNull;
+  Future<Uint8List?> userFontBytes(String family, {int weight = 400}) async {
+    final drawn = FontRegistry.resolve(family, weight: weight);
+    final font =
+        _user.where((f) => f.family == family).firstOrNull ??
+        _user.where((f) => f.family == drawn).firstOrNull;
     if (font == null) return null;
     for (final f in await _platform.loadUserFonts()) {
       if (f.name == font.fileName) return f.bytes;
@@ -159,6 +245,19 @@ class FontCatalog extends ChangeNotifier {
   Future<void> init() async {
     for (final f in await _platform.loadUserFonts()) {
       await _register(f.name, f.bytes);
+    }
+    // Recent / favourite fonts saved under their old file-derived names
+    // now go by the font's own name.
+    final renamed = {
+      for (final f in _user)
+        if (familyFromFile(f.fileName) != f.family)
+          familyFromFile(f.fileName): f.family,
+    };
+    if (renamed.isNotEmpty) {
+      List<String> fix(List<String> l) =>
+          {for (final f in l) renamed[f] ?? f}.toList();
+      _settings.recentFonts = fix(recent);
+      _settings.favoriteFonts = fix(favorites);
     }
     notifyListeners();
   }
@@ -287,6 +386,7 @@ class FontCatalog extends ChangeNotifier {
         f.fileName,
         group: name,
         importedAt: f.importedAt,
+        info: f.info,
       );
       final meta = index[f.fileName];
       index[f.fileName] = {if (meta is Map) ...meta, 'g': name};
@@ -313,8 +413,13 @@ class FontCatalog extends ChangeNotifier {
     return base.replaceAll(RegExp(r'[_]+'), ' ').trim();
   }
 
+  /// Loads a font file under the font's own name (read from inside the
+  /// file, as Photoshop and the OS do); the file name is only a fallback,
+  /// and stays an alias so projects that used it still find the font.
   Future<String?> _register(String fileName, Uint8List bytes) async {
-    final family = familyFromFile(fileName);
+    final info = FontFaceInfo.read(bytes);
+    final legacy = familyFromFile(fileName);
+    final family = info?.faceName ?? legacy;
     if (family.isEmpty || _user.any((f) => f.family == family)) return null;
     try {
       final loader = FontLoader(family)
@@ -328,8 +433,10 @@ class FontCatalog extends ChangeNotifier {
           fileName,
           group: meta is Map ? (meta['g'] as String? ?? '') : '',
           importedAt: t is int ? DateTime.fromMillisecondsSinceEpoch(t) : null,
+          info: info,
         ),
       );
+      FontRegistry.addFace(family, info, [legacy]);
       TextLayoutCache.instance.clear();
       return family;
     } catch (e) {

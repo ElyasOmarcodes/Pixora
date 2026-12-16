@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../../core/fonts/font_names.dart';
 import '../../core/psd/psd_descriptor.dart';
 import '../../core/psd/psd_reader.dart' show CmykToRgb, naiveCmykToRgb;
 import '../model/blend.dart';
@@ -385,7 +386,38 @@ abstract final class PsdMapping {
     return null;
   }
 
-  /// A PostScript name for a family/weight/italic (written to PSDs).
+  /// The font a PSD should name for [family] at [weight] / [italic]: the
+  /// real PostScript name of the face that draws it, and Photoshop's Faux
+  /// Bold / Faux Italic where the app synthesises them (a Regular-only
+  /// font drawn bold), so Photoshop shows the same thing.
+  static ({String name, bool fauxBold, bool fauxItalic}) psFont(
+    String family,
+    int weight,
+    bool italic,
+  ) {
+    final face = FontRegistry.face(family, weight: weight, italic: italic);
+    if (face == null || face.postScript.isEmpty) {
+      return (
+        name: postScriptName(family, weight, italic),
+        fauxBold: false,
+        fauxItalic: false,
+      );
+    }
+    if (face.variable) {
+      // Every weight is a named instance of the variable font.
+      final base = face.postScript.split('-').first;
+      final name = postScriptName(base, weight, italic);
+      return (name: name, fauxBold: false, fauxItalic: false);
+    }
+    return (
+      name: face.postScript,
+      fauxBold: weight >= 600 && face.weight < 600,
+      fauxItalic: italic && !face.italic,
+    );
+  }
+
+  /// A PostScript name for a family/weight/italic by the usual
+  /// `Family-Style` convention (fonts the app can't look up).
   static String postScriptName(String family, int weight, bool italic) {
     final w = switch (weight) {
       <= 0 => 'Regular',

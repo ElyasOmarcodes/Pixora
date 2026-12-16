@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pixora/core/fonts/font_catalog.dart';
+import 'package:pixora/core/fonts/font_names.dart';
 import 'package:pixora/core/psd/psd_reader.dart';
 import 'package:pixora/document/assets/asset_store.dart';
 import 'package:pixora/document/model/blend.dart';
@@ -298,5 +300,50 @@ void main() {
     expect(exporter.report.bakedEffects, ['soft']);
     final before = await _render(a);
     expect(_diff(before, await _render(b)), lessThan(2));
+  });
+
+  test('fonts go out by real PostScript name, faux bold kept', () async {
+    FontRegistry.clear();
+    FontCatalog.registerBundled();
+    TextLayer text(String family, int weight) => TextLayer(
+      LayerProps(name: family, transform: const LayerTransform(x: 100, y: 50)),
+      text: 'سلام',
+      fontFamily: family,
+      fontWeight: weight,
+      fontSize: 30,
+    );
+    final doc = PixDocument(
+      name: 'fonts',
+      width: 200,
+      height: 100,
+      layers: [text('Lalezar', 700), text('Vazirmatn', 700), text('Amiri', 0)],
+    );
+    final a = EditorController(document: doc, assets: AssetStore());
+    final bytes = await PsdExporter(a.renderer).export(doc);
+    final byName = {
+      for (final l in readPsd(bytes).allLayers)
+        if (l.text != null) l.name: l.text!.styles.first,
+    };
+    final runs = [
+      for (final n in ['Lalezar', 'Vazirmatn', 'Amiri']) byName[n]!,
+    ];
+    expect(runs.map((r) => r.font), [
+      'Lalezar-Regular',
+      'Vazirmatn-Bold',
+      'Amiri-Regular',
+    ]);
+    expect(runs.map((r) => r.fauxBold), [true, false, false]);
+    final back = importPsd(
+      bytes,
+      PsdImportOptions(fontNames: FontRegistry.snapshot()),
+    );
+    expect(back.report.missingFonts, isEmpty);
+    final texts = back.document.allLayers.whereType<TextLayer>().toList()
+      ..sort((a, b) => a.props.name.compareTo(b.props.name));
+    expect(texts.map((t) => (t.fontFamily, t.fontWeight)), [
+      ('Amiri', 400),
+      ('Lalezar', 700),
+      ('Vazirmatn', 700),
+    ]);
   });
 }

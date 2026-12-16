@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:image/image.dart' as img;
 
+import '../../core/fonts/font_names.dart';
 import '../../core/psd/psd_descriptor.dart';
 import '../../core/psd/psd_model.dart';
 import '../../core/psd/psd_reader.dart';
@@ -38,6 +39,7 @@ class PsdImportOptions {
     this.smartObjects = true,
     this.preserveLook = true,
     this.availableFonts,
+    this.fontNames,
     this.cmyk,
     this.maxDepth = 3,
   });
@@ -58,6 +60,11 @@ class PsdImportOptions {
   /// Font families the app can draw; used to report missing fonts and to
   /// match PostScript names. Null = don't check.
   final Set<String>? availableFonts;
+
+  /// Every installed font by name key ([FontRegistry.snapshot]): PostScript,
+  /// full, family and old file names → (family to use, weight or 0 to keep
+  /// the text's, italic). Matched before [availableFonts].
+  final Map<String, (String, int, bool)>? fontNames;
 
   /// CMYK → RGB (the app's print profile); naive when null.
   final CmykToRgb? cmyk;
@@ -674,6 +681,19 @@ class _PsdImporter {
 
   ({String family, int weight, bool italic}) _font(String ps, String layer) {
     final f = PsdMapping.parseFontName(ps);
+    // The font's own names first, as Photoshop matches: the PostScript
+    // name exactly, then the family the name spells.
+    final names = o.fontNames;
+    if (names != null) {
+      final hit =
+          names[FontRegistry.key(ps)] ?? names[FontRegistry.key(f.family)];
+      if (hit != null) {
+        final (family, weight, italic) = hit;
+        return weight > 0
+            ? (family: family, weight: weight, italic: italic || f.italic)
+            : (family: family, weight: f.weight, italic: f.italic);
+      }
+    }
     final avail = o.availableFonts;
     if (avail == null) return f;
     final match = PsdMapping.matchFont(f.family, ps, avail);

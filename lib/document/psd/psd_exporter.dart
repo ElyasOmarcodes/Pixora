@@ -351,10 +351,10 @@ class PsdExporter {
     final text = t.displayText;
     final rtl = _rtl(text);
     final size = t.fontSize;
-    String ps(String family) {
-      final name = PsdMapping.postScriptName(family, t.fontWeight, t.italic);
-      report.fonts.add(name);
-      return name;
+    ({String name, bool fauxBold, bool fauxItalic}) ps(String family) {
+      final f = PsdMapping.psFont(family, t.fontWeight, t.italic);
+      report.fonts.add(f.name);
+      return f;
     }
 
     // Runs: split where a span starts or ends.
@@ -377,10 +377,13 @@ class PsdExporter {
           color = s.color ?? color;
         }
       }
+      final font = ps(family);
       runs.add(
         PsdTextRun(
           length: b - a,
-          font: ps(family),
+          font: font.name,
+          fauxBold: font.fauxBold,
+          fauxItalic: font.fauxItalic,
           size: size,
           color: color.toARGB32(),
           tracking: t.letterSpacing / size * 1000,
@@ -391,10 +394,13 @@ class PsdExporter {
       );
     }
     if (runs.isEmpty) {
+      final font = ps(t.fontFamily);
       runs.add(
         PsdTextRun(
           length: 1,
-          font: ps(t.fontFamily),
+          font: font.name,
+          fauxBold: font.fauxBold,
+          fauxItalic: font.fauxItalic,
           size: size,
           color: t.fill.primary.toARGB32(),
         ),
