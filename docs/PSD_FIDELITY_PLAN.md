@@ -217,8 +217,28 @@ overlays د لاندې انځور سره ګډېږي، clip شوي blend لایر
 (د clip شویو لایرونو سره هم)، او د blend اوږده نومونه (`linearDodge`).
 
 پاتې: Pattern Overlay په PSD export کې اوس پکسل کېږي (بڼه یې ساتل کېږي، خو په
-Photoshop کې د pattern په توګه نه سمېږي)؛ "Transparency Shapes Layer" off؛
-adjustment لایرونه (۷).
+Photoshop کې د pattern په توګه نه سمېږي)؛ "Transparency Shapes Layer" off.
+
+### د Adjustment لایرونو حالت (اندازه شوی)
+
+منځنی توپیر د ټولو ۵۶۹ فایلونو: **۱۲.۶ → ۹.۹**؛ د `adjustments` فولډر (۴۰ فایله):
+**۱۵.۰ → ۸.۵**. د RGB فایلونه اوس نږدې دقیق دي (Curves ۰.۰۲، Invert ۰.۰۰،
+Exposure ۰.۰۱، Threshold ۰.۰۱، Levels ۰.۳، Hue/Saturation Colorize ۰.۵).
+
+پلي شوي (لوستل، انځورول، بېرته لیکل): Curves (`curv`)، Levels (`levl`)،
+Hue/Saturation (`hue2`، د رنګ ساحې او Colorize سره)، Brightness/Contrast
+(`brit` + `CgEd`، نوی او Legacy)، Exposure (`expA`)، Invert (`nvrt`)، Posterize
+(`post`)، Threshold (`thrs`)، Gradient Map (`grdm`). د Photoshop فورمولونه
+(psd-tools نه) د GPU په یوه shader کې: د هر چینل جدول، د روښانتیا جدول، یا ۳۳³
+رنګ مکعب. Opacity، Fill، mask، blend mode، clip (د لاندې لایر سره)، pass-through
+ګروپونه، او یو adjustment چې په بل adjustment clip وي.
+
+پاتې حدود: په Grayscale او CMYK اسنادو کې Photoshop adjustment د هماغه رنګ په
+فضا کې کوي، موږ یې په RGB کې کوو (توپیر ۱۰–۵۰)؛ Color Balance، Vibrance،
+Selective Color، Channel Mixer، Photo Filter، Black & White او Color Lookup لا
+نه لوستل کېږي (یادښت ورکول کېږي)؛ Gradient Map د midpoint او smoothness پرته.
+فعالیت: هر adjustment د لاندې برخې یو raster او یو shader pass لري؛ په سکرین
+کې پایله cache کېږي، نو د پاس لایرونو سمون یې نه بیا جوړوي.
 
 ## ۱۲. صادقانه حدود
 
