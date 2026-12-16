@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/painting.dart';
 
+import '../effects/adjust.dart';
 import '../model/warp.dart';
 import 'blend_shader.dart';
 
@@ -265,6 +266,13 @@ class DispersionFilter extends PixFilter {
 
 /// Image ▸ Adjustments ▸ Curves / Levels: every channel mapped through a
 /// lookup table ([lut]: interleaved R, G, B, 256 entries each).
+/// Image ▸ Adjustments (Hue/Saturation, Threshold, Posterize, …): see
+/// [ColorOp].
+class ColorOpFilter extends PixFilter {
+  const ColorOpFilter(this.op);
+  final ColorOp op;
+}
+
 class ToneFilter extends PixFilter {
   const ToneFilter(this.lut);
   final Uint8List lut;
@@ -533,6 +541,7 @@ abstract final class FilterEngine {
         VignetteFilter v => _vignette(img, v, rect, res),
         DispersionFilter d => _dispersion(img, d, space, rect, res),
         ToneFilter t => BlendShader.lookup(img, t.lut),
+        ColorOpFilter c => BlendShader.adjust(img, c.op),
         DistortFilter d => _distort(img, d, rect, res),
         GlitchFilter g => _glitch(img, g, res * space.meanPer),
       };

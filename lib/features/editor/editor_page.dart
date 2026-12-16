@@ -1264,6 +1264,14 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         _ui.panel = ToolPanel.brush;
       case final SmartObjectLayer s:
         unawaited(_editSmart(s));
+      case final AdjustmentLayer a:
+        _showEffectPanel(
+          a.id,
+          EffectsPageResult(
+            ToolPanel.effect,
+            effectId: a.props.effects.firstOrNull?.id,
+          ),
+        );
       case GroupLayer() || null:
         _ui.showLayers = true;
     }

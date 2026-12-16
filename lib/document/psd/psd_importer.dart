@@ -22,6 +22,7 @@ import '../model/mask.dart';
 import '../model/patterns.dart';
 import '../model/text_span_style.dart';
 import '../model/warp.dart';
+import 'psd_adjust.dart';
 import 'psd_effects.dart';
 import 'psd_mapping.dart';
 import 'psd_vector.dart';
@@ -275,12 +276,23 @@ class _PsdImporter {
         );
         return _withMask(g, l, _groupBounds(l));
       case PsdLayerKind.adjustment:
-        report.note(
-          PsdNoteKind.adjustmentSkipped,
-          l.name,
-          l.adjustmentKey ?? '',
+        final fx = PsdAdjust.read(l.adjustmentKey ?? '', l.info);
+        if (fx == null) {
+          report.note(
+            PsdNoteKind.adjustmentSkipped,
+            l.name,
+            l.adjustmentKey ?? '',
+          );
+          return null;
+        }
+        final a = AdjustmentLayer(
+          _props(l, const LayerTransform()).copyWith(effects: [fx]),
         );
-        return null;
+        return _withMask(
+          a,
+          l,
+          Rect.fromLTWH(0, 0, _psd.width.toDouble(), _psd.height.toDouble()),
+        );
       case PsdLayerKind.text:
         report.texts++;
         return _text(l);

@@ -19,6 +19,7 @@ import '../model/layer_stroke.dart';
 import 'bevel_engine.dart';
 import 'blend_shader.dart';
 import 'mask_jobs.dart';
+import '../effects/adjust.dart';
 import '../model/patterns.dart';
 import '../model/layer_transform.dart';
 import '../model/mask.dart';
@@ -68,6 +69,8 @@ Rect _ownLocalRect(Layer layer) {
     DrawingLayer l => drawingRect(l),
     GroupLayer g => unionBounds(g.children),
     SmartObjectLayer l => centred(l.width, l.height),
+    // Covers the canvas; drawn by the layer list (see paintLayers).
+    AdjustmentLayer _ => Rect.zero,
   };
 }
 
@@ -330,8 +333,7 @@ class DocumentRenderer {
       ..save()
       ..clipRect(bounds)
       ..saveLayer(bounds, Paint());
-    if (BlendShader.program != null &&
-        doc.layers.any((l) => l.props.blendMode.shaderCode != null)) {
+    if (doc.layers.any(_needsBackdropDeep)) {
       // Shader blend modes need the whole backdrop at once.
       paintLayers(
         canvas,
@@ -374,14 +376,13 @@ class DocumentRenderer {
   }) {
     bool shown(Layer l) => l.props.visible && !hidden.contains(l.id);
     list = _passThrough(list, shown);
-    if (BlendShader.program != null &&
-        list.any(
-          (l) =>
-              !l.props.clip &&
-              l.props.blendMode.shaderCode != null &&
-              shown(l) &&
-              l.props.opacity > 0,
-        )) {
+    if (list.any(
+      (l) =>
+          shown(l) &&
+          l.props.opacity > 0 &&
+          (l is AdjustmentLayer || !l.props.clip) &&
+          _needsBackdrop(l),
+    )) {
       _paintLayersBlended(canvas, list, hidden, under, area, underKey);
       return;
     }
@@ -478,6 +479,75 @@ class DocumentRenderer {
     0, 0, 0, 0, 255,
   ]);
 
+  /// Whether [l] is painted from a raster of what lies beneath it: shader
+  /// blend modes, and adjustment layers.
+  static bool _needsBackdrop(Layer l) => l is AdjustmentLayer
+      ? BlendShader.adjustProgram != null
+      : BlendShader.program != null && l.props.blendMode.shaderCode != null;
+
+  /// [_needsBackdrop], also for layers in Pass Through groups (they reach
+  /// the layers beneath the group).
+  static bool _needsBackdropDeep(Layer l) =>
+      _needsBackdrop(l) ||
+      l is GroupLayer && l.passThrough && l.children.any(_needsBackdropDeep);
+
+  /// [img] through [layer]'s adjustments (null: none changes anything).
+  static ui.Image? _adjusted(ui.Image img, AdjustmentLayer layer) {
+    ui.Image? out;
+    for (final e in layer.props.effects) {
+      if (!e.enabled) continue;
+      final op = Adjust.of(e);
+      if (op == null) continue;
+      final next = BlendShader.adjust(out ?? img, op);
+      if (next == null) continue;
+      out?.dispose();
+      out = next;
+    }
+    return out;
+  }
+
+  /// Draws, over [area], [current] mixed toward [adjusted] by [layer]'s
+  /// opacity × fill and mask (Photoshop's adjustment layer): exact for
+  /// any alpha, as current·(1 − k) + adjusted·k.
+  void _mixAdjusted(
+    Canvas c,
+    AdjustmentLayer layer,
+    Rect area,
+    ui.Image current,
+    void Function(Canvas c) adjusted,
+  ) {
+    final p = layer.props;
+    final k = (p.opacity * p.fillOpacity).clamp(0.0, 1.0);
+    final src = Rect.fromLTWH(
+      0,
+      0,
+      current.width.toDouble(),
+      current.height.toDouble(),
+    );
+    final img = Paint()..filterQuality = FilterQuality.medium;
+    if (k >= 1 && !p.hasMask) {
+      adjusted(c);
+      return;
+    }
+    void weight(BlendMode mode) {
+      c.saveLayer(area, Paint()..blendMode = mode);
+      c.drawRect(area, Paint()..color = Color.fromRGBO(255, 255, 255, k));
+      if (p.hasMask) _applyMask(c, layer, area);
+      c.restore();
+    }
+
+    c.saveLayer(area, Paint());
+    c.saveLayer(area, Paint());
+    c.drawImageRect(current, src, area, img);
+    weight(BlendMode.dstOut);
+    c.restore();
+    c.saveLayer(area, Paint()..blendMode = BlendMode.plus);
+    adjusted(c);
+    weight(BlendMode.dstIn);
+    c.restore();
+    c.restore();
+  }
+
   /// A Pass Through group whose layers can blend straight onto the canvas.
   static bool _flatPass(Layer l, bool Function(Layer) shown) {
     if (l is! GroupLayer || !l.passThrough || !shown(l)) return false;
@@ -531,7 +601,7 @@ class DocumentRenderer {
     var r = area;
     if (r == null) {
       for (final l in list) {
-        if (!shown(l)) continue;
+        if (!shown(l) || l is AdjustmentLayer) continue;
         final b = layerDocumentBounds(l).inflate(64);
         r = r == null ? b : r.expandToInclude(b);
       }
@@ -572,8 +642,22 @@ class DocumentRenderer {
         j++;
       }
       final unit = list.sublist(i, j);
-      final code = base.props.blendMode.shaderCode;
-      if (code == null || !shown(base) || base.props.opacity <= 0) {
+      final adjusting = BlendShader.adjustProgram != null;
+      final adjustBase =
+          adjusting && base is AdjustmentLayer && !base.props.clip;
+      final clippedAdjust =
+          adjusting &&
+          unit
+              .skip(1)
+              .any(
+                (x) => x is AdjustmentLayer && shown(x) && x.props.opacity > 0,
+              );
+      final code = BlendShader.program == null
+          ? null
+          : base.props.blendMode.shaderCode;
+      if (!shown(base) ||
+          base.props.opacity <= 0 ||
+          (code == null && !adjustBase && !clippedAdjust)) {
         paintLayers(accCanvas, unit, hidden: hidden);
       } else {
         final below = acc.endRecording();
@@ -598,28 +682,146 @@ class DocumentRenderer {
           continue;
         }
         final dst = raster((c) => c.drawPicture(below));
-        // The unit on its own, in Normal mode.
-        final src = raster((c) {
-          final clipped = [
-            for (final x in unit.skip(1))
-              if (shown(x)) x,
-          ];
-          if (clipped.isEmpty) {
-            paintLayer(c, base, hidden: hidden, asClipBase: true);
-          } else {
-            c.saveLayer(null, Paint());
-            paintLayer(c, base, hidden: hidden, asClipBase: true);
-            c.saveLayer(null, Paint()..blendMode = BlendMode.srcATop);
-            for (final x in clipped) {
-              paintLayer(c, x, hidden: hidden);
-            }
-            c
-              ..restore()
-              ..restore();
+        final full = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+        final imgPaint = Paint()..filterQuality = FilterQuality.medium;
+        // [adj] blended onto [cur] in [mode], keeping [cur]'s alpha.
+        void blended(Canvas c, ui.Image cur, ui.Image adj, PixBlendMode mode) {
+          if (mode == PixBlendMode.normal) {
+            c.drawImageRect(adj, full, area0, imgPaint);
+            return;
           }
-        });
-        final out = BlendShader.composite(src, dst, code, base.id.hashCode);
-        src.dispose();
+          c
+            ..saveLayer(area0, Paint())
+            ..drawImageRect(cur, full, area0, imgPaint)
+            ..saveLayer(area0, Paint()..blendMode = mode.engine)
+            ..drawImageRect(adj, full, area0, imgPaint)
+            ..restore()
+            ..saveLayer(area0, Paint()..blendMode = BlendMode.dstIn)
+            ..drawImageRect(cur, full, area0, imgPaint)
+            ..restore()
+            ..restore();
+        }
+
+        // [cur] through adjustment layer [a]: a new image.
+        ui.Image adjust(ui.Image cur, AdjustmentLayer a) {
+          final adj = _adjusted(cur, a);
+          if (adj == null) {
+            return raster((c) => c.drawImageRect(cur, full, area0, imgPaint));
+          }
+          final out = raster(
+            (c) => _mixAdjusted(
+              c,
+              a,
+              area0,
+              cur,
+              (c) => blended(c, cur, adj, a.props.blendMode),
+            ),
+          );
+          adj.dispose();
+          return out;
+        }
+
+        final clipped = [
+          for (final x in unit.skip(1))
+            if (shown(x)) x,
+        ];
+        final ui.Image out;
+        if (adjustBase) {
+          // An adjustment layer: what lies beneath, adjusted; layers
+          // clipped to it show through its mask, within what is beneath.
+          var cur = adjust(dst, base);
+          final pending = <Layer>[];
+          void flush() {
+            if (pending.isEmpty) return;
+            final prev = cur;
+            final layers = List.of(pending);
+            pending.clear();
+            cur = raster((c) {
+              c.drawImageRect(prev, full, area0, imgPaint);
+              c.saveLayer(area0, Paint());
+              for (final x in layers) {
+                paintLayer(c, x, hidden: hidden);
+              }
+              if (base.props.hasMask) _applyMask(c, base, area0);
+              // An adjustment layer's shape is what lies beneath it.
+              c
+                ..saveLayer(area0, Paint()..blendMode = BlendMode.dstIn)
+                ..drawImageRect(dst, full, area0, imgPaint)
+                ..restore()
+                ..restore();
+            });
+            prev.dispose();
+          }
+
+          for (final x in clipped) {
+            if (x is AdjustmentLayer) {
+              // Adjustments clipped to it follow it, in order.
+              flush();
+              final prev = cur;
+              cur = adjust(prev, x);
+              prev.dispose();
+            } else {
+              pending.add(x);
+            }
+          }
+          flush();
+          out = cur;
+        } else {
+          // The unit on its own, in Normal mode; adjustment layers clipped
+          // to it change the base (and the layers clipped below them).
+          var src = raster(
+            (c) => paintLayer(c, base, hidden: hidden, asClipBase: true),
+          );
+          final pending = <Layer>[];
+          void flush() {
+            if (pending.isEmpty) return;
+            final prev = src;
+            final layers = List.of(pending);
+            pending.clear();
+            src = raster((c) {
+              c
+                ..saveLayer(null, Paint())
+                ..drawImageRect(prev, full, area0, imgPaint)
+                ..saveLayer(null, Paint()..blendMode = BlendMode.srcATop);
+              for (final x in layers) {
+                paintLayer(c, x, hidden: hidden);
+              }
+              c
+                ..restore()
+                ..restore();
+            });
+            prev.dispose();
+          }
+
+          for (final x in clipped) {
+            if (adjusting && x is AdjustmentLayer) {
+              flush();
+              final prev = src;
+              src = adjust(prev, x);
+              prev.dispose();
+            } else {
+              pending.add(x);
+            }
+          }
+          flush();
+          if (code != null) {
+            out = BlendShader.composite(src, dst, code, base.id.hashCode);
+          } else {
+            out = raster((c) {
+              c
+                ..drawImageRect(dst, full, area0, imgPaint)
+                ..drawImageRect(
+                  src,
+                  full,
+                  area0,
+                  Paint()
+                    ..filterQuality = FilterQuality.medium
+                    ..blendMode = base.props.blendMode.engine,
+                );
+            });
+          }
+          src.dispose();
+        }
         dst.dispose();
         below.dispose();
         if (key != null) {
@@ -670,6 +872,8 @@ class DocumentRenderer {
   }) {
     final props = layer.props;
     if (props.opacity <= 0) return;
+    // Adjustment layers change what is beneath them (paintLayers).
+    if (layer is AdjustmentLayer) return;
     final blend = asClipBase ? BlendMode.srcOver : props.blendMode.engine;
 
     if (cache != null && layer is! GroupLayer && _isExpensive(layer)) {
@@ -3048,6 +3252,9 @@ class DocumentRenderer {
         paintLayers(canvas, g.children, hidden: hidden);
       case SmartObjectLayer l:
         paintSmartContent(canvas, l);
+      case AdjustmentLayer _:
+        // Applied to what is below it by paintLayers.
+        break;
       case RasterLayer l:
         final img = assets.imageOf(l.assetId);
         final dst = Rect.fromCenter(

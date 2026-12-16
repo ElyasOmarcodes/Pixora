@@ -7,6 +7,7 @@ import '../model/fill.dart';
 import '../model/warp.dart';
 import '../render/color_matrix.dart';
 import '../render/filter_engine.dart';
+import 'adjust.dart';
 import 'tone.dart';
 
 /// adjust / filter: colour; blur / noise: pixel filters (applied before
@@ -1116,6 +1117,144 @@ class EffectRegistry {
         },
       ),
     );
+    // Image ▸ Adjustments in Photoshop's formulas (also the adjustment
+    // layers' settings): a colour op on the GPU.
+    PixFilter? op(LayerEffect e, Rect _) => switch (Adjust.of(e)) {
+      final o? => ColorOpFilter(o),
+      null => null,
+    };
+    for (final (type, params) in [
+      (
+        'brightnessContrast',
+        const [
+          EffectParam.number(
+            'brightness',
+            min: -150,
+            max: 150,
+            defaultValue: 0,
+          ),
+          EffectParam.number('contrast', min: -50, max: 100, defaultValue: 0),
+          EffectParam.number(
+            'legacy',
+            min: 0,
+            max: 1,
+            defaultValue: 0,
+            step: 1,
+          ),
+        ],
+      ),
+      (
+        'exposure',
+        const [
+          EffectParam.number('exposure', min: -20, max: 20, defaultValue: 0),
+          EffectParam.number('offset', min: -0.5, max: 0.5, defaultValue: 0),
+          EffectParam.number('gamma', min: 0.01, max: 9.99, defaultValue: 1),
+        ],
+      ),
+      (
+        'hueSaturation',
+        [
+          const EffectParam.number('hue', min: -180, max: 180, defaultValue: 0),
+          const EffectParam.number(
+            'saturation',
+            min: -100,
+            max: 100,
+            defaultValue: 0,
+          ),
+          const EffectParam.number(
+            'lightness',
+            min: -100,
+            max: 100,
+            defaultValue: 0,
+          ),
+          const EffectParam.number(
+            'range',
+            min: 0,
+            max: 6,
+            defaultValue: 0,
+            step: 1,
+          ),
+          const EffectParam.number(
+            'colorize',
+            min: 0,
+            max: 1,
+            defaultValue: 0,
+            step: 1,
+          ),
+          const EffectParam.number(
+            'colorHue',
+            min: 0,
+            max: 360,
+            defaultValue: 0,
+          ),
+          const EffectParam.number(
+            'colorSaturation',
+            min: 0,
+            max: 100,
+            defaultValue: 25,
+          ),
+          const EffectParam.number(
+            'colorLightness',
+            min: -100,
+            max: 100,
+            defaultValue: 0,
+          ),
+          for (final k in HueSat.rangeParams())
+            EffectParam.number(
+              k,
+              min: -360,
+              max: 720,
+              defaultValue: HueSat.rangeDefault(k),
+            ),
+        ],
+      ),
+      (
+        'posterize',
+        const [
+          EffectParam.number(
+            'levels',
+            min: 2,
+            max: 255,
+            defaultValue: 4,
+            step: 1,
+          ),
+        ],
+      ),
+      (
+        'threshold',
+        const [
+          EffectParam.number(
+            'level',
+            min: 1,
+            max: 255,
+            defaultValue: 128,
+            step: 1,
+          ),
+        ],
+      ),
+      (
+        'gradientMap',
+        const [
+          EffectParam.number(
+            'reverse',
+            min: 0,
+            max: 1,
+            defaultValue: 0,
+            step: 1,
+          ),
+        ],
+      ),
+    ]) {
+      register(
+        EffectDefinition(
+          type: type,
+          category: EffectCategory.filter,
+          params: params,
+          filter: op,
+        ),
+      );
+    }
+
     // Glitch looks: one filter, four starting points.
     for (final (type, d) in const [
       (

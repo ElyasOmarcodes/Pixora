@@ -7,6 +7,7 @@ import '../../document/model/effect.dart';
 import '../../document/model/layer.dart';
 import '../../l10n/app_localizations.dart';
 import 'editor_scope.dart';
+import 'panels/adjustment_editors.dart';
 import 'panels/effect_panels.dart';
 import 'panels/panel_common.dart';
 import 'panels/tone_panels.dart';
@@ -126,6 +127,12 @@ const fxCatalog = <FxEntry>[
   ),
   FxEntry('curves', FxGroup.color, Icons.show_chart_rounded),
   FxEntry('levels', FxGroup.color, Icons.equalizer_rounded),
+  FxEntry('brightnessContrast', FxGroup.color, Icons.brightness_6_rounded),
+  FxEntry('hueSaturation', FxGroup.color, Icons.palette_rounded),
+  FxEntry('exposure', FxGroup.color, Icons.exposure_rounded),
+  FxEntry('gradientMap', FxGroup.color, Icons.gradient_rounded),
+  FxEntry('posterize', FxGroup.color, Icons.filter_b_and_w_rounded),
+  FxEntry('threshold', FxGroup.color, Icons.contrast_rounded),
   FxEntry('adjust', FxGroup.color, Icons.tune_rounded, panel: ToolPanel.adjust),
   FxEntry(
     'filters',
@@ -171,6 +178,12 @@ String fxLabel(AppLocalizations l, String key) => switch (key) {
   'dataMosh' => l.fxDataMosh,
   'curves' => l.fxCurves,
   'levels' => l.fxLevels,
+  'brightnessContrast' => l.fxBrightnessContrast,
+  'hueSaturation' => l.fxHueSaturation,
+  'exposure' => l.fxExposure,
+  'gradientMap' => l.fxGradientMap,
+  'posterize' => l.fxPosterize,
+  'threshold' => l.fxThreshold,
   'maximum' => l.fxMaximum,
   'minimum' => l.fxMinimum,
   'offset' => l.fxOffset,
@@ -342,6 +355,7 @@ List<FxControl> filterControls(AppLocalizations l, String type) => [
 List<FxControl> _filterControls(AppLocalizations l, String type) {
   String px(double v) => '${v.toStringAsFixed(v < 10 ? 1 : 0)} px';
   String pct(double v) => '${v.round()}%';
+  String fxInt(double v) => '${v.round()}';
   String frac(double v) => '${(v * 100).round()}%';
   return switch (type) {
     'gaussianBlur' => [FxSlider('radius', l.radius, format: px)],
@@ -402,6 +416,23 @@ List<FxControl> _filterControls(AppLocalizations l, String type) {
     ],
     'curves' => [FxEffectCustom((c) => CurvesEditor(ctx: c))],
     'levels' => [FxEffectCustom((c) => LevelsEditor(ctx: c))],
+    'brightnessContrast' => [
+      FxSlider('brightness', l.brightness, format: fxInt),
+      FxSlider('contrast', l.contrast, format: fxInt),
+      FxToggle('legacy', l.fxUseLegacy),
+    ],
+    'hueSaturation' => [FxEffectCustom((c) => HueSatEditor(ctx: c))],
+    'exposure' => [
+      FxSlider('exposure', l.fxExposure, format: (v) => v.toStringAsFixed(2)),
+      FxSlider('offset', l.fxOffset, format: (v) => v.toStringAsFixed(4)),
+      FxSlider('gamma', l.fxGamma, format: (v) => v.toStringAsFixed(2)),
+    ],
+    'gradientMap' => [
+      FxEffectCustom((c) => GradientMapEditor(ctx: c)),
+      FxToggle('reverse', l.reverse),
+    ],
+    'posterize' => [FxSlider('levels', l.fxLevels, format: fxInt)],
+    'threshold' => [FxSlider('level', l.fxThresholdLevel, format: fxInt)],
     'glitch' || 'rgbSplit' || 'vhsGlitch' || 'dataMosh' => [
       FxLabel(l.fxRgbSplit),
       FxSlider('split', l.distance, format: px),

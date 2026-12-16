@@ -15,6 +15,7 @@ import '../model/layer_transform.dart';
 import '../model/warp.dart';
 import '../render/document_renderer.dart';
 import '../render/text_layout.dart';
+import 'psd_adjust.dart';
 import 'psd_effects.dart';
 import 'psd_mapping.dart';
 
@@ -161,6 +162,18 @@ class PsdExporter {
       ..hidden = !p.visible
       ..locked = p.locked
       ..blendInterior = p.blendInterior;
+
+    if (l is AdjustmentLayer) {
+      // One adjustment per Photoshop layer: the first one.
+      final fx = p.effects.where((e) => e.enabled).firstOrNull;
+      final blocks = fx == null
+          ? const <(String, Uint8List)>[]
+          : PsdAdjust.write(fx);
+      if (blocks.isEmpty) return null;
+      o.blocks.addAll(blocks);
+      o.mask = await _mask(l);
+      return o;
+    }
 
     // Styles Photoshop has; the rest is baked into the pixels.
     final mapped = [

@@ -338,6 +338,20 @@ class ContextDock extends StatelessWidget {
         DockItem(Icons.border_style_rounded, l.stroke, panel: ToolPanel.stroke),
         ...effects,
       ],
+      AdjustmentLayer a => [
+        DockItem(
+          Icons.tune_rounded,
+          l.edit,
+          onTap: () => commands.editEffect(
+            a.id,
+            a.adjustment,
+            a.props.effects.firstOrNull?.id,
+          ),
+        ),
+        ...basics,
+        div,
+        ...look,
+      ],
       SmartObjectLayer s => [
         DockItem(
           Icons.edit_note_rounded,

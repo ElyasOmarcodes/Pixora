@@ -15,6 +15,7 @@ import 'package:pixora/document/model/layer_transform.dart';
 import 'package:pixora/document/model/layer.dart';
 import 'package:pixora/document/psd/psd_exporter.dart';
 import 'package:pixora/document/psd/psd_importer.dart';
+import 'package:pixora/document/render/blend_shader.dart';
 import 'package:pixora/document/render/document_renderer.dart';
 import 'package:pixora/editor/editor_controller.dart';
 
@@ -432,5 +433,30 @@ void main() {
     expect(fills.single.fill.isPattern, isTrue);
     final e = await _open(r);
     expect(_diff(await _render(e), psd.composite!), lessThan(1));
+  });
+
+  test('adjustment layers open, look like Photoshop and save back', () async {
+    await BlendShader.load();
+    for (final (name, types) in [
+      ('real/adjust-curves.psd', {'curves'}),
+      ('real/adjust-huesat.psd', {'hueSaturation'}),
+      ('real/adjust-nested.psd', {'curves', 'exposure'}),
+    ]) {
+      final psd = readPsd(_bytes(name));
+      final (a, b, _, bytes) = await _trip(name);
+      final adj = _flat(a.document.layers).whereType<AdjustmentLayer>();
+      expect({for (final x in adj) x.adjustment}, types, reason: name);
+      final comp = psd.composite!;
+      expect(_diff(await _render(a), comp), lessThan(1.5), reason: name);
+      // Written back as Photoshop adjustment layers, same settings.
+      final back = _flat(b.document.layers).whereType<AdjustmentLayer>();
+      expect(
+        [for (final x in back) x.props.effects.single.params],
+        [for (final x in adj) x.props.effects.single.params],
+        reason: name,
+      );
+      expect(readPsd(bytes).layers.length, psd.layers.length, reason: name);
+      expect(_diff(await _render(b), comp), lessThan(1.5), reason: name);
+    }
   });
 }

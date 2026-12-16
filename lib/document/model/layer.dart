@@ -21,8 +21,19 @@ part 'layer_icon.dart';
 part 'layer_path.dart';
 part 'layer_drawing.dart';
 part 'layer_smart.dart';
+part 'layer_adjust.dart';
 
-enum LayerKind { raster, text, shape, group, icon, path, drawing, smart }
+enum LayerKind {
+  raster,
+  text,
+  shape,
+  group,
+  icon,
+  path,
+  drawing,
+  smart,
+  adjust,
+}
 
 /// Properties every layer has, regardless of its kind.
 @immutable
@@ -295,7 +306,8 @@ sealed class Layer {
       RasterLayer() ||
       GroupLayer() ||
       DrawingLayer() ||
-      SmartObjectLayer() => const <PixFill>[],
+      SmartObjectLayer() ||
+      AdjustmentLayer() => const <PixFill>[],
     },
   ];
 
@@ -349,6 +361,7 @@ sealed class Layer {
       'path' => PathLayer.fromJson(props, m),
       'drawing' => DrawingLayer.fromJson(props, m),
       'smart' => SmartObjectLayer.fromJson(props, m),
+      'adjust' => AdjustmentLayer.fromJson(props, m),
       _ => null,
     };
   }

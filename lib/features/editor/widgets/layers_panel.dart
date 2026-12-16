@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../document/effects/adjust.dart';
 import '../../../document/model/blend.dart';
 import '../../../document/model/document.dart';
 import '../../../document/model/layer.dart';
@@ -544,6 +545,12 @@ class _LayerRow extends StatelessWidget {
         editor.setExpanded(g.id, !g.expanded);
       case SmartObjectLayer s:
         commands.editSmart(s);
+      case AdjustmentLayer a:
+        commands.editEffect(
+          a.id,
+          a.adjustment,
+          a.props.effects.firstOrNull?.id,
+        );
     }
   }
 
@@ -1195,7 +1202,14 @@ class _Thumb extends StatelessWidget {
                     a: pix.checkerA,
                     b: pix.checkerB,
                   ),
-                  LayerThumbImage(layer: layer, editor: editor),
+                  if (layer case final AdjustmentLayer a)
+                    // Photoshop shows the adjustment's icon.
+                    ColoredBox(
+                      color: color.withValues(alpha: 0.14),
+                      child: Icon(fxIcon(a.adjustment), color: color),
+                    )
+                  else
+                    LayerThumbImage(layer: layer, editor: editor),
                 ],
               ),
             ),
@@ -1321,6 +1335,27 @@ class _ActionBar extends StatelessWidget {
                     ? () => commands.openPanel(ToolPanel.mask)
                     : null,
                 active: primary?.props.hasMaskLayer ?? false,
+              ),
+              // Photoshop's New Fill or Adjustment Layer button.
+              PopupMenuButton<String>(
+                tooltip: l.newAdjustmentLayer,
+                icon: const Icon(Icons.contrast_rounded),
+                onSelected: (type) {
+                  final a = e.addAdjustmentLayer(type, name: fxLabel(l, type));
+                  commands.editEffect(a.id, type, a.props.effects.first.id);
+                },
+                itemBuilder: (context) => [
+                  for (final t in Adjust.types)
+                    PopupMenuItem(
+                      value: t,
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(fxIcon(t)),
+                        title: Text(fxLabel(l, t)),
+                      ),
+                    ),
+                ],
               ),
               action(
                 Icons.copy_all_rounded,

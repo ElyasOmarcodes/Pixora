@@ -389,6 +389,20 @@ class EditorController extends ChangeNotifier {
     return layer;
   }
 
+  /// Photoshop's Layer ▸ New Adjustment Layer: [type] (Curves, Levels,
+  /// Hue/Saturation …) over the selected layer, changing everything
+  /// beneath it. Returns the new layer.
+  AdjustmentLayer addAdjustmentLayer(String type, {required String name}) {
+    final layer = AdjustmentLayer(
+      LayerProps(
+        name: _nextName(name),
+        effects: [LayerEffect(type: type)],
+      ),
+    );
+    apply('add_adjustment', (d) => _insertAtCursor(d, layer), select: layer.id);
+    return layer;
+  }
+
   /// Swaps the pixels of a raster layer, keeping its on-canvas width.
   Future<void> replaceImage(String id, Uint8List bytes) async {
     final current = _document.layerById(id);

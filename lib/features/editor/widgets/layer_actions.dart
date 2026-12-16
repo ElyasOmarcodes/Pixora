@@ -217,6 +217,23 @@ List<QuickAction> quickActionsFor(
       rasterize,
       delete,
     ],
+    AdjustmentLayer a => [
+      QuickAction(
+        Icons.tune_rounded,
+        l.edit,
+        () =>
+            cmd.editEffect(a.id, a.adjustment, a.props.effects.firstOrNull?.id),
+      ),
+      blend,
+      fill,
+      clip,
+      mask,
+      duplicate,
+      toFront,
+      toBack,
+      rename,
+      delete,
+    ],
     SmartObjectLayer s => [
       QuickAction(
         Icons.edit_note_rounded,

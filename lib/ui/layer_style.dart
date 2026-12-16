@@ -16,6 +16,7 @@ abstract final class LayerStyle {
     LayerKind.path => const Color(0xFF0FB9B1),
     LayerKind.drawing => const Color(0xFFF43F5E),
     LayerKind.smart => const Color(0xFFF5A524),
+    LayerKind.adjust => const Color(0xFF64748B),
   };
 
   static IconData icon(LayerKind k) => switch (k) {
@@ -27,6 +28,7 @@ abstract final class LayerStyle {
     LayerKind.path => Icons.draw_rounded,
     LayerKind.drawing => Icons.brush_rounded,
     LayerKind.smart => Icons.filter_none_rounded,
+    LayerKind.adjust => Icons.contrast_rounded,
   };
 
   static String label(AppLocalizations l, LayerKind k) => switch (k) {
@@ -38,6 +40,7 @@ abstract final class LayerStyle {
     LayerKind.path => l.vector,
     LayerKind.drawing => l.drawing,
     LayerKind.smart => l.smartObject,
+    LayerKind.adjust => l.adjustmentLayer,
   };
 }
 
