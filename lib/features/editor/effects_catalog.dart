@@ -500,7 +500,9 @@ List<FxControl> _filterControls(AppLocalizations l, String type) {
 
 /// Every effect on [layer] the user can switch or edit, in Photoshop's
 /// order for the layers list: filters (smart filters), then styles.
+/// An adjustment layer's effects are its adjustment: none are listed.
 List<LayerEffect> listedEffects(Layer layer) => [
-  for (final e in layer.props.effects)
-    if (EffectRegistry.instance[e.type] != null) e,
+  if (layer is! AdjustmentLayer)
+    for (final e in layer.props.effects)
+      if (EffectRegistry.instance[e.type] != null) e,
 ];

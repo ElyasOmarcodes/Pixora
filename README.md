@@ -29,6 +29,7 @@
   - بېرته/بيا کول (Undo/Redo) د هر کار لپاره، په خپله ساتنه (autosave).
   - خروجي PNG/JPG په 0.5× / 1× / 2× — ساتل يا شريکول.
   - د کمپيوټر لپاره کيبورډ شارټکټونه (Ctrl+Z، Ctrl+D، Delete، غشي …).
+- **نسخه 0.37.0** — د Photoshop د تنظیم (Adjustment) لایې: Curves، Levels، Hue/Saturation، Brightness/Contrast، Exposure، Invert، Posterize، Threshold او Gradient Map اوس د PSD نه د سمون وړ راځي، د Photoshop په فورمولونو انځورېږي او بېرته PSD ته لیکل کېږي؛ په لایرونو پینل کې د نوې تنظیم لایې تڼۍ؛ Gradient/Pattern Overlay د blend modes سره؛ pass-through ګروپونه؛ د PSD وفاداري ښه شوه (منځنی توپیر ۱۲.۶ → ۹.۹).
 - **نسخه 0.36.0 — د فوتوشاپ (PSD/PSB) پرانیستل، سمول او بیرته ثبتول؛ بشپړ Smart Object**
   - **پرانیستل:** د کور پاڼې «د فوتوشاپ فایل پرانیستل» کارت، یا Open with / Share له نورو اپونو. لایرونه، ګروپونه، Blend modes، Opacity/Fill، Clipping، ماسکونه (raster + vector)، د سمون وړ متن (فونټ، اندازه، رنګ، فاصله، د پاراګراف بکس، RTL)، شکلونه، Fill لایرونه، د لایر سټایلونه (Shadow، Glow، Bevel، Satin، Color Overlay، Stroke) او سمارټ آبجکټونه د خپلې منځپانګې سره (PSB/PNG/JPEG، تړلې کاپۍ، Warp او Perspective).
   - **انتخابونه:** متن د سمون وړ یا د انځور په توګه؛ سمارټ آبجکټونه د سمون وړ؛ «د فوتوشاپ بڼه وساته». وروسته راپور: ورک فونټونه (د «فونټونه راوړل» تڼۍ سره) او هغه څه چې نږدې جوړ شول.
