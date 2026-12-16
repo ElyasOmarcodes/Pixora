@@ -360,6 +360,7 @@ class DocumentRenderer {
     Object? underKey,
   }) {
     bool shown(Layer l) => l.props.visible && !hidden.contains(l.id);
+    list = _passThrough(list, shown);
     if (BlendShader.program != null &&
         list.any(
           (l) =>
@@ -390,18 +391,76 @@ class DocumentRenderer {
             null,
             Paint()..blendMode = base.props.blendMode.engine,
           );
-          paintLayer(canvas, base, hidden: hidden, asClipBase: true);
-          canvas.saveLayer(null, Paint()..blendMode = BlendMode.srcATop);
-          for (final c in clipped) {
-            paintLayer(canvas, c, hidden: hidden);
+          if (clipped.every((c) => c.props.blendMode == PixBlendMode.normal)) {
+            paintLayer(canvas, base, hidden: hidden, asClipBase: true);
+            canvas.saveLayer(null, Paint()..blendMode = BlendMode.srcATop);
+            for (final c in clipped) {
+              paintLayer(canvas, c, hidden: hidden);
+            }
+            canvas.restore();
+          } else {
+            // A clipped Multiply, Color Dodge… blends with the base's
+            // colours, as in Photoshop: each is cut to the base's shape
+            // first, then blended onto it in its own mode.
+            final rec = ui.PictureRecorder();
+            paintLayer(Canvas(rec), base, hidden: hidden, asClipBase: true);
+            final shape = rec.endRecording();
+            canvas.drawPicture(shape);
+            for (final c in clipped) {
+              canvas.saveLayer(
+                null,
+                Paint()..blendMode = c.props.blendMode.engine,
+              );
+              paintLayer(canvas, c, hidden: hidden, asClipBase: true);
+              canvas
+                ..saveLayer(null, Paint()..blendMode = BlendMode.dstIn)
+                ..drawPicture(shape)
+                ..restore()
+                ..restore();
+            }
+            shape.dispose();
           }
-          canvas
-            ..restore()
-            ..restore();
+          canvas.restore();
         }
       }
       i = j;
     }
+  }
+
+  /// [list] with its Pass Through groups opened up: their layers blend
+  /// straight onto what lies beneath, as in Photoshop. A group that needs
+  /// to be a picture of its own first (opacity, mask, styles, or layers
+  /// clipped to it) stays one.
+  static List<Layer> _passThrough(
+    List<Layer> list,
+    bool Function(Layer) shown,
+  ) {
+    bool opens(int i) {
+      final l = list[i];
+      if (l is! GroupLayer || !l.passThrough || !shown(l)) return false;
+      final p = l.props;
+      if (p.clip || p.opacity < 1 || p.fillOpacity < 1 || p.hasMask) {
+        return false;
+      }
+      if (p.effects.any((e) => e.enabled)) return false;
+      if (p.stroke?.visible ?? false) return false;
+      if (i + 1 < list.length && list[i + 1].props.clip) return false;
+      final kids = l.children;
+      return kids.isNotEmpty && !kids.first.props.clip;
+    }
+
+    var any = false;
+    for (var i = 0; i < list.length && !any; i++) {
+      any = opens(i);
+    }
+    if (!any) return list;
+    return [
+      for (var i = 0; i < list.length; i++)
+        if (opens(i))
+          ..._passThrough((list[i] as GroupLayer).children, shown)
+        else
+          list[i],
+    ];
   }
 
   /// [paintLayers] for lists with shader blend modes (Dissolve, Linear
@@ -1655,7 +1714,7 @@ class DocumentRenderer {
     _Stamp shapeStamp,
     Rect local,
   ) {
-    if (layer.props.hasMask) return null;
+    if (!_hasVectorOutline(layer)) return null;
     final width = s.position == StrokePosition.center ? s.size : s.size * 2;
     void Function(Canvas c)? outline;
     switch (layer) {

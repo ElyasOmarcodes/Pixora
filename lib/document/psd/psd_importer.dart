@@ -257,15 +257,19 @@ class _PsdImporter {
       case PsdLayerKind.group:
         report.groups++;
         final children = _layers(l.children.reversed.toList());
-        if (l.sectionBlendKey == 'pass' || l.blendKey == 'pass') {
-          if (_hasBlend(l.children)) {
-            report.note(PsdNoteKind.passThrough, l.name);
-          }
+        final pass = (l.sectionBlendKey ?? l.blendKey) == 'pass';
+        // Pass Through is drawn as Photoshop does, except in a faded or
+        // masked group (there the group is composited on its own).
+        if (pass &&
+            _hasBlend(l.children) &&
+            (l.opacity < 255 || l.mask != null || l.vectorMask != null)) {
+          report.note(PsdNoteKind.passThrough, l.name);
         }
         final g = GroupLayer(
           _props(l, const LayerTransform()),
           children: children,
           expanded: l.section == PsdSection.openFolder,
+          passThrough: pass,
         );
         return _withMask(g, l, _groupBounds(l));
       case PsdLayerKind.adjustment:
@@ -555,7 +559,7 @@ class _PsdImporter {
       report.note(PsdNoteKind.textVertical, l.name);
       keepLook = true;
     }
-    final missingBefore = report.missingFonts.length;
+    _fontMissing = false;
     if (asImage) {
       if (!hasPixels) return null;
       report.note(PsdNoteKind.textAsImage, l.name);
@@ -608,7 +612,7 @@ class _PsdImporter {
       keepLook = true;
     }
     // A font that isn't installed: Photoshop's letters until it is.
-    if (report.missingFonts.length > missingBefore) keepLook = true;
+    if (_fontMissing) keepLook = true;
 
     final rtl = RegExp(r'[֐-ࣿיִ-﷿ﹰ-﻿]').hasMatch(t.text);
     final j = t.paragraphs.isEmpty ? 0 : t.paragraphs.first.justification;
@@ -715,6 +719,9 @@ class _PsdImporter {
     return layer.withProps(layer.props.copyWith(look: look)) as T;
   }
 
+  /// Set by [_font] when a font isn't installed.
+  bool _fontMissing = false;
+
   ({String family, int weight, bool italic}) _font(String ps, String layer) {
     final f = PsdMapping.parseFontName(ps);
     // The font's own names first, as Photoshop matches: the PostScript
@@ -737,6 +744,7 @@ class _PsdImporter {
       return (family: match, weight: f.weight, italic: f.italic);
     }
     report.missingFonts[ps] = f.family;
+    _fontMissing = true;
     report.note(PsdNoteKind.fontMissing, layer, ps);
     return f;
   }

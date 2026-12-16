@@ -1026,6 +1026,7 @@ final class GroupLayer extends Layer {
     super.props, {
     List<Layer> children = const [],
     this.expanded = true,
+    this.passThrough = false,
   }) : children = List.unmodifiable(children);
 
   final List<Layer> children;
@@ -1033,17 +1034,32 @@ final class GroupLayer extends Layer {
   /// UI state for the layers panel, persisted so a project reopens as left.
   final bool expanded;
 
+  /// Photoshop's Pass Through: the group is no separate picture — its
+  /// layers blend straight onto what lies beneath it (a Multiply layer
+  /// inside darkens the layers under the group too). Off: the group is
+  /// composited on its own first, then blended with its own mode.
+  final bool passThrough;
+
   @override
   LayerKind get kind => LayerKind.group;
 
   @override
-  GroupLayer withProps(LayerProps props) =>
-      GroupLayer(props, children: children, expanded: expanded);
+  GroupLayer withProps(LayerProps props) => GroupLayer(
+    props,
+    children: children,
+    expanded: expanded,
+    passThrough: passThrough,
+  );
 
-  GroupLayer copyWith({List<Layer>? children, bool? expanded}) => GroupLayer(
+  GroupLayer copyWith({
+    List<Layer>? children,
+    bool? expanded,
+    bool? passThrough,
+  }) => GroupLayer(
     props,
     children: children ?? this.children,
     expanded: expanded ?? this.expanded,
+    passThrough: passThrough ?? this.passThrough,
   );
 
   @override
@@ -1055,12 +1071,14 @@ final class GroupLayer extends Layer {
   @override
   Json contentToJson() => {
     if (!expanded) 'expanded': false,
+    if (passThrough) 'pass': true,
     'children': [for (final c in children) c.toJson()],
   };
 
   static GroupLayer fromJson(LayerProps props, Json m) => GroupLayer(
     props.copyWith(transform: const LayerTransform()),
     expanded: readBool(m['expanded'], true),
+    passThrough: readBool(m['pass']),
     children: [
       for (final c in readList(m['children']))
         if (c is Map) ?Layer.fromJson(readMap(c)),
@@ -1072,8 +1090,10 @@ final class GroupLayer extends Layer {
       other is GroupLayer &&
       other.props == props &&
       other.expanded == expanded &&
+      other.passThrough == passThrough &&
       listEquals(other.children, children);
 
   @override
-  int get hashCode => Object.hash(props, expanded, Object.hashAll(children));
+  int get hashCode =>
+      Object.hash(props, expanded, passThrough, Object.hashAll(children));
 }

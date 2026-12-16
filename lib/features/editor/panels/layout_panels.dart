@@ -42,8 +42,33 @@ class _OpacityPanelState extends State<OpacityPanel> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final group = layer is GroupLayer ? layer as GroupLayer : null;
+    final pass = group?.passThrough ?? false;
     final current = layer.props.blendMode;
-    final chips = <Widget>[];
+    final chips = <Widget>[
+      // Groups: Photoshop's Pass Through — its layers blend straight onto
+      // what lies beneath.
+      if (group != null) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: ChoiceChip(
+            label: const Text('Pass Through', textDirection: TextDirection.ltr),
+            selected: pass,
+            onSelected: (_) => editor.updateLayer(
+              layer.id,
+              (x) => (x as GroupLayer)
+                  .copyWith(passThrough: true)
+                  .update((p) => p.copyWith(blendMode: PixBlendMode.normal)),
+              label: 'blend',
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          child: VerticalDivider(width: 1, color: theme.dividerColor),
+        ),
+      ],
+    ];
     BlendCategory? lastCategory;
     for (final m in PixBlendMode.photoshopOrder) {
       if (lastCategory != null && m.category != lastCategory) {
@@ -70,10 +95,11 @@ class _OpacityPanelState extends State<OpacityPanel> {
             onExit: (_) => editor.cancelPreview(),
             child: ChoiceChip(
               label: Text(m.label, textDirection: TextDirection.ltr),
-              selected: current == m,
-              onSelected: (_) => editor.updateProps(
+              selected: !pass && current == m,
+              onSelected: (_) => editor.updateLayer(
                 layer.id,
-                (p) => p.copyWith(blendMode: m),
+                (x) => (x is GroupLayer ? x.copyWith(passThrough: false) : x)
+                    .update((p) => p.copyWith(blendMode: m)),
                 label: 'blend',
               ),
             ),

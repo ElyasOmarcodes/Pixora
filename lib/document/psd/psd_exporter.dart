@@ -181,6 +181,7 @@ class PsdExporter {
     );
 
     if (l is GroupLayer) {
+      if (l.passThrough) o.blendKey = 'pass';
       o
         ..children = await convert(l.children)
         ..open = l.expanded;
