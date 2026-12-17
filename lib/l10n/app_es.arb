@@ -1161,5 +1161,7 @@
   "crashSendVia": "Enviar el informe",
   "crashOtherApp": "Otra app",
   "crashContinue": "Continuar",
-  "crashLog": "Informes de fallos"
+  "crashLog": "Informes de fallos",
+  "premiumFSmart": "Objetos inteligentes (convertir, editar contenido, colocar PSD)",
+  "premiumGroupLayers": "Capas"
 }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/premium/premium.dart';
 import '../../premium/premium_page.dart';
+import '../../premium/pro_badge.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../document/model/layer.dart';
 import '../../../editor/editor_controller.dart';
@@ -20,6 +21,7 @@ class DockItem {
     this.onTap,
     this.destructive = false,
     this.enabled = true,
+    this.pro,
   }) : divider = false;
 
   /// A thin separator between groups of related tools.
@@ -30,6 +32,7 @@ class DockItem {
       onTap = null,
       destructive = false,
       enabled = true,
+      pro = null,
       divider = true;
 
   final IconData icon;
@@ -38,6 +41,9 @@ class DockItem {
   final VoidCallback? onTap;
   final bool destructive;
   final bool enabled;
+
+  /// Needs Premium: marked PRO, and asks for it when tapped.
+  final PremiumFeature? pro;
   final bool divider;
 }
 
@@ -112,8 +118,11 @@ class ContextDock extends StatelessWidget {
     if (layer == null) {
       return [
         DockItem(Icons.title_rounded, l.text, onTap: onAddText),
-        DockItem(Icons.add_photo_alternate_rounded, l.image, onTap: onAddImage),
-        DockItem(Icons.layers_rounded, l.placePsd, onTap: onPlacePsd),
+        DockItem(
+          Icons.add_photo_alternate_rounded,
+          l.image,
+          panel: ToolPanel.addImage,
+        ),
         DockItem(Icons.category_rounded, l.shape, panel: ToolPanel.addShape),
         DockItem(
           Icons.format_color_fill_rounded,
@@ -171,6 +180,7 @@ class ContextDock extends StatelessWidget {
           Icons.filter_none_rounded,
           l.convertToSmartObject,
           onTap: editor.convertToSmartObject,
+          pro: PremiumFeature.smartObject,
         ),
         DockItem(Icons.deselect_rounded, l.deselect, onTap: editor.deselect),
       ];
@@ -227,7 +237,12 @@ class ContextDock extends StatelessWidget {
       DockItem(Icons.blur_on_rounded, l.shadow, panel: ToolPanel.shadow),
       DockItem(Icons.flare_rounded, l.glow, panel: ToolPanel.glow),
       DockItem(Icons.texture_rounded, l.bevel, panel: ToolPanel.bevel),
-      DockItem(Icons.view_in_ar_rounded, l.threeD, panel: ToolPanel.extrude),
+      DockItem(
+        Icons.view_in_ar_rounded,
+        l.threeD,
+        panel: ToolPanel.extrude,
+        pro: PremiumFeature.extrude3d,
+      ),
     ];
     return switch (layer) {
       TextLayer t => [
@@ -357,6 +372,7 @@ class ContextDock extends StatelessWidget {
           Icons.edit_note_rounded,
           l.editContents,
           onTap: () => commands.editSmart(s),
+          pro: PremiumFeature.smartObject,
         ),
         DockItem(
           Icons.find_replace_rounded,
@@ -408,12 +424,10 @@ class ContextDock extends StatelessWidget {
               ? null
               : () async {
                   final panel = item.panel;
-                  if (panel == ToolPanel.extrude &&
-                      ui.panel != panel &&
-                      !await requirePremium(
-                        context,
-                        PremiumFeature.extrude3d,
-                      )) {
+                  final pro = item.pro;
+                  if (pro != null &&
+                      (panel == null || ui.panel != panel) &&
+                      !await requirePremium(context, pro)) {
                     return;
                   }
                   if (panel != null) {
@@ -541,7 +555,11 @@ class _DockButton extends StatelessWidget {
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(item.icon, color: color, size: 23),
+              child: WithProBadge(
+                pro: item.pro != null,
+                inset: -3,
+                child: Center(child: Icon(item.icon, color: color, size: 23)),
+              ),
             ),
             const SizedBox(height: 4),
             Text(

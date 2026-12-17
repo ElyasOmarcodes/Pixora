@@ -31,8 +31,14 @@ class PanelHooks {
     required this.maskPen,
     required this.selectTool,
     required this.selectionPen,
+    required this.addImage,
+    required this.addSvg,
+    required this.placePsd,
   });
   final VoidCallback addIcon;
+  final VoidCallback addImage;
+  final VoidCallback addSvg;
+  final VoidCallback placePsd;
   final VoidCallback startPen;
   final VoidCallback startBrush;
   final MaskPenTarget maskPen;
@@ -71,6 +77,12 @@ class ToolPanelHost extends StatelessWidget {
           onIcons: hooks.addIcon,
           onPen: hooks.startPen,
           onBrush: hooks.startBrush,
+        );
+      case ToolPanel.addImage:
+        return AddImagePanel(
+          onImage: hooks.addImage,
+          onSvg: hooks.addSvg,
+          onPsd: hooks.placePsd,
         );
       case ToolPanel.background:
         return BackgroundPanel(editor: editor);

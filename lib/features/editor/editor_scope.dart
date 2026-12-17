@@ -10,6 +10,7 @@ import '../../editor/tools/warp_tool.dart';
 /// Which contextual tool panel is open.
 enum ToolPanel {
   addShape,
+  addImage,
   background,
 
   /// Blur, noise, vignette … on the canvas background.
@@ -131,15 +132,45 @@ class EditorUiState extends ChangeNotifier {
 
   set mode(ToolMode m) {
     if (_mode == m) return;
+    if (m == ToolMode.hand) {
+      toggleHand();
+      return;
+    }
+    _beforeHand = null;
     _mode = m;
     selection.setActive(m == ToolMode.select);
     if (m != ToolMode.select && _panel == ToolPanel.selection) _panel = null;
     notifyListeners();
   }
 
+  /// The tool the hand interrupted (warp, mask, selection…).
+  ToolMode? _beforeHand;
+
+  /// The hand pans the view for a moment, as Photoshop's space bar: the
+  /// layer stays selected, the panel open, and turning the hand off goes
+  /// back to the tool that was in use (warp corners, mask brush…), rather
+  /// than dropping it.
+  void toggleHand() {
+    if (_mode == ToolMode.hand) {
+      final back = _beforeHand ?? ToolMode.move;
+      _beforeHand = null;
+      _mode = back;
+    } else {
+      _beforeHand = _mode;
+      _mode = ToolMode.hand;
+    }
+    selection.setActive(
+      _mode == ToolMode.select || _beforeHand == ToolMode.select,
+    );
+    notifyListeners();
+  }
+
   set panel(ToolPanel? p) {
     if (_panel == p) return;
     _panel = p;
+    // Another panel while panning: the hand no longer returns to the old
+    // tool.
+    _beforeHand = null;
     // The mask panel drives the mask tool.
     if (p == ToolPanel.mask) {
       _mode = ToolMode.mask;

@@ -1161,5 +1161,7 @@
   "crashSendVia": "Raporu gönder",
   "crashOtherApp": "Başka uygulama",
   "crashContinue": "Devam",
-  "crashLog": "Çökme raporları"
+  "crashLog": "Çökme raporları",
+  "premiumFSmart": "Akıllı nesneler (dönüştür, içeriği düzenle, PSD yerleştir)",
+  "premiumGroupLayers": "Katmanlar"
 }

@@ -320,6 +320,7 @@ class SelectionPanel extends StatelessWidget {
                 PanelTile(
                   icon: Icons.person_search_rounded,
                   label: l.selectSubject,
+                  pro: true,
                   onTap: () async {
                     final platform = AppScope.of(context).platform;
                     if (await requirePremium(
@@ -333,6 +334,7 @@ class SelectionPanel extends StatelessWidget {
                 PanelTile(
                   icon: Icons.auto_fix_high_rounded,
                   label: l.refineEdge,
+                  pro: true,
                   onTap: has
                       ? () async {
                           if (!await requirePremium(

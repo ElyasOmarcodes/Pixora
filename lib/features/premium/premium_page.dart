@@ -44,6 +44,7 @@ String premiumFeatureName(AppLocalizations l, PremiumFeature f) => switch (f) {
   PremiumFeature.proBlur => l.premiumFProBlur,
   PremiumFeature.distort => l.premiumFDistort,
   PremiumFeature.proColor => l.premiumFProColor,
+  PremiumFeature.smartObject => l.premiumFSmart,
 };
 
 String premiumGroupName(AppLocalizations l, PremiumGroup g) => switch (g) {
@@ -51,6 +52,7 @@ String premiumGroupName(AppLocalizations l, PremiumGroup g) => switch (g) {
   PremiumGroup.effects => l.premiumGroupEffects,
   PremiumGroup.blur => l.premiumGroupBlur,
   PremiumGroup.color => l.premiumGroupColor,
+  PremiumGroup.layers => l.premiumGroupLayers,
   PremiumGroup.output => l.premiumGroupOutput,
 };
 
@@ -59,6 +61,7 @@ IconData premiumGroupIcon(PremiumGroup g) => switch (g) {
   PremiumGroup.effects => Icons.blur_on_rounded,
   PremiumGroup.blur => Icons.lens_blur_rounded,
   PremiumGroup.color => Icons.tune_rounded,
+  PremiumGroup.layers => Icons.filter_none_rounded,
   PremiumGroup.output => Icons.print_rounded,
 };
 
@@ -71,6 +74,7 @@ IconData premiumFeatureIcon(PremiumFeature f) => switch (f) {
   PremiumFeature.printMode => Icons.print_rounded,
   PremiumFeature.highResExport => Icons.hd_rounded,
   PremiumFeature.contourEditor => Icons.show_chart_rounded,
+  PremiumFeature.smartObject => Icons.filter_none_rounded,
   PremiumFeature.proBlur => Icons.motion_photos_on_rounded,
   PremiumFeature.distort => Icons.waves_rounded,
   PremiumFeature.proColor => Icons.ssid_chart_rounded,

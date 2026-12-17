@@ -7,6 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/crash/crash_reporter.dart';
+import '../../core/premium/premium.dart';
+import '../premium/premium_page.dart';
+import '../../core/imaging/image_formats.dart';
 import '../../core/colors/print_profile.dart';
 import '../home/widgets/color_mode_sheet.dart';
 import '../home/widgets/psd_import_sheet.dart';
@@ -106,6 +109,18 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     maskPen: _maskPen,
     selectTool: _selectTool,
     selectionPen: _selectionPen,
+    addImage: () {
+      _ui.panel = null;
+      unawaited(_addImage());
+    },
+    addSvg: () {
+      _ui.panel = null;
+      unawaited(_addSvg());
+    },
+    placePsd: () {
+      _ui.panel = null;
+      unawaited(_placePsd());
+    },
   );
   late final SelectTool _selectTool = SelectTool(_ui.selection);
   final SelectionPenTarget _selectionPen = SelectionPenTarget();
@@ -131,9 +146,20 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   /// Points the pen at what it should edit: the selected vector layer in
   /// pen mode, the mask outline in mask-pen mode. Leaving the pen tidies
   /// the path (re-centred) or removes an empty one.
+  ToolPanel? _lastPanel;
+
   void _syncPen() {
     final pen = _ui.penState;
     final p = _ui.panel;
+    if (p == ToolPanel.selection && _lastPanel != ToolPanel.selection) {
+      // Opening Selection works on the selected layer (what it samples
+      // and what cut, copy, fill… change); with none, on the whole canvas.
+      final id = _editor.selectedId;
+      _ui.selection.targetId = id != null && !_editor.hasMultiSelection
+          ? id
+          : null;
+    }
+    _lastPanel = p;
     // Leaving the brush tidies the drawing (re-centred) or removes an
     // empty one.
     final sel = _editor.selectedLayer;
@@ -654,6 +680,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   /// Photoshop's "Place Embedded": a PSD becomes a smart object holding
   /// its layers.
   Future<void> _placePsd([PickedFile? file]) async {
+    if (!await requirePremium(context, PremiumFeature.smartObject) ||
+        !mounted) {
+      return;
+    }
     file ??= await _services.platform.pickPsdFile();
     if (file == null || !mounted) return;
     final p = await _readPsd(file);
@@ -674,6 +704,25 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     if (PlatformServices.isPsd(picked.bytes)) return _placePsd(picked);
     try {
       await _editor.addImage(picked.bytes, name: l.image);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l.imageOpenFailed)));
+    }
+  }
+
+  /// An SVG file, drawn sharp at the document's size.
+  Future<void> _addSvg() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final picked = await _services.platform.pickSvgFile();
+    if (picked == null || !mounted) return;
+    final doc = _editor.document;
+    try {
+      final png = await ImageFormats.normalize(
+        picked.name,
+        picked.bytes,
+        svgSize: math.min(4096, math.max(doc.width, doc.height)).toDouble(),
+      );
+      await _editor.addImage(png, name: l.image);
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l.imageOpenFailed)));
     }
@@ -769,6 +818,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   /// Opens the content in a nested editor; on "apply" every linked
   /// instance gets the new content.
   Future<void> _editSmart(SmartObjectLayer layer) async {
+    if (!await requirePremium(context, PremiumFeature.smartObject) ||
+        !mounted) {
+      return;
+    }
     if (_editor.isPreviewing) _editor.commit('edit');
     final outer = _editor.document;
     final content = layer.content.copyWith(

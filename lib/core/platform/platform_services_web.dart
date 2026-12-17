@@ -115,6 +115,9 @@ class WebPlatformServices extends PlatformServices {
   Future<PickedFile?> pickPsdFile() => _pick(FileType.any);
 
   @override
+  Future<PickedFile?> pickSvgFile() => _pick(FileType.any);
+
+  @override
   Future<List<PickedFile>> pickFontFiles() async {
     final files = await FilePicker.pickFiles(
       type: FileType.custom,

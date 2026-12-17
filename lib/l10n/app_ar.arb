@@ -1161,5 +1161,7 @@
   "crashSendVia": "أرسل التقرير",
   "crashOtherApp": "تطبيق آخر",
   "crashContinue": "متابعة",
-  "crashLog": "تقارير الأعطال"
+  "crashLog": "تقارير الأعطال",
+  "premiumFSmart": "الكائنات الذكية (تحويل، تحرير المحتوى، إدراج PSD)",
+  "premiumGroupLayers": "الطبقات"
 }

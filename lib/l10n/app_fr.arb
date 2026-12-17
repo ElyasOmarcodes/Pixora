@@ -1161,5 +1161,7 @@
   "crashSendVia": "Envoyer le rapport",
   "crashOtherApp": "Autre app",
   "crashContinue": "Continuer",
-  "crashLog": "Rapports de plantage"
+  "crashLog": "Rapports de plantage",
+  "premiumFSmart": "Objets dynamiques (convertir, modifier le contenu, importer un PSD)",
+  "premiumGroupLayers": "Calques"
 }

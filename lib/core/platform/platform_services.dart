@@ -130,6 +130,10 @@ abstract class PlatformServices {
   /// Lets the user pick a Photoshop document (.psd / .psb), unconverted.
   Future<PickedFile?> pickPsdFile();
 
+  /// Lets the user pick an SVG file (phones list every file: galleries
+  /// don't show SVGs).
+  Future<PickedFile?> pickSvgFile();
+
   /// Lets the user pick font files (.ttf / .otf).
   Future<List<PickedFile>> pickFontFiles();
 

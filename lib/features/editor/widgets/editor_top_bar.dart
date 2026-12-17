@@ -190,8 +190,7 @@ class EditorTopBar extends StatelessWidget {
         icon: Icons.pan_tool_rounded,
         tooltip: l.handTool,
         active: ui.mode == ToolMode.hand,
-        onTap: () =>
-            ui.mode = ui.mode == ToolMode.hand ? ToolMode.move : ToolMode.hand,
+        onTap: () => ui.toggleHand(),
       ),
       const _Divider(),
       _ToolButton(
@@ -676,9 +675,7 @@ class _CompactBar extends StatelessWidget {
                               : l.moveTool,
                           fg: fg,
                           active: ui.mode == ToolMode.hand,
-                          onTap: () => ui.mode = ui.mode == ToolMode.hand
-                              ? ToolMode.move
-                              : ToolMode.hand,
+                          onTap: ui.toggleHand,
                         ),
                       ),
                       cell(_ZoomChip(canvas: bar.canvas, color: fg)),

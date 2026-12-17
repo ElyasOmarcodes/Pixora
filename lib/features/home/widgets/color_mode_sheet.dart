@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/colors/print_profile.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../premium/pro_badge.dart';
 
 /// What a new document is for (Photoshop's Color Mode): the screen (RGB)
 /// or print (CMYK on coated or uncoated paper). Returns null for screen,
@@ -91,6 +92,10 @@ class _ColorModeSheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
+                  if (value is PrintPaper) ...[
+                    const ProBadge(),
+                    const SizedBox(width: 8),
+                  ],
                   if (current != null && chosen) ...[
                     Icon(Icons.check_circle_rounded, color: scheme.primary),
                     const SizedBox(width: 8),

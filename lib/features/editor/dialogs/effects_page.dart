@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/premium/premium.dart';
 import '../../premium/premium_page.dart';
+import '../../premium/pro_badge.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../document/effects/effect_registry.dart';
 import '../../../document/model/effect.dart';
@@ -252,6 +253,9 @@ class _EffectsPage extends StatelessWidget {
                                   : _previewLayer(layer, entry.key),
                               base: layer,
                               assets: editor,
+                              pro:
+                                  Premium.featureOfEffect(entry.key) != null ||
+                                  entry.panel == ToolPanel.extrude,
                               onTap: () =>
                                   unawaited(_pick(context, layer, entry)),
                             ),
@@ -396,8 +400,12 @@ class _FxCard extends StatelessWidget {
     required this.base,
     required this.assets,
     required this.onTap,
+    this.pro = false,
   });
   final double width;
+
+  /// A Premium effect: marked PRO.
+  final bool pro;
   final String label;
   final IconData icon;
   final bool on;
@@ -431,25 +439,30 @@ class _FxCard extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AspectRatio(
-              aspectRatio: 1.15,
-              child: preview == null
-                  ? Icon(icon, size: 34, color: scheme.primary)
-                  : ThumbBackdrop(
-                      layer: base!,
-                      editor: assets,
-                      a: scheme.surfaceContainerHighest,
-                      b: scheme.surfaceContainerLow,
-                      builder: (context, a, b) => CustomPaint(
-                        painter: _PreviewPainter(
-                          preview!,
-                          assets,
-                          MediaQuery.devicePixelRatioOf(context),
-                          a,
-                          b,
+            WithProBadge(
+              pro: pro,
+              small: false,
+              inset: 5,
+              child: AspectRatio(
+                aspectRatio: 1.15,
+                child: preview == null
+                    ? Icon(icon, size: 34, color: scheme.primary)
+                    : ThumbBackdrop(
+                        layer: base!,
+                        editor: assets,
+                        a: scheme.surfaceContainerHighest,
+                        b: scheme.surfaceContainerLow,
+                        builder: (context, a, b) => CustomPaint(
+                          painter: _PreviewPainter(
+                            preview!,
+                            assets,
+                            MediaQuery.devicePixelRatioOf(context),
+                            a,
+                            b,
+                          ),
                         ),
                       ),
-                    ),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),

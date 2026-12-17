@@ -1413,5 +1413,7 @@
   "crashSendVia": "Send the report",
   "crashOtherApp": "Other app",
   "crashContinue": "Continue",
-  "crashLog": "Crash reports"
+  "crashLog": "Crash reports",
+  "premiumFSmart": "Smart Objects (convert, edit contents, place PSD)",
+  "premiumGroupLayers": "Layers"
 }

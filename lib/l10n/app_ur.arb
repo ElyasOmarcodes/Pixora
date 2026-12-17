@@ -1161,5 +1161,7 @@
   "crashSendVia": "رپورٹ بھیجیں",
   "crashOtherApp": "دوسری ایپ",
   "crashContinue": "جاری رکھیں",
-  "crashLog": "کریش رپورٹس"
+  "crashLog": "کریش رپورٹس",
+  "premiumFSmart": "اسمارٹ آبجیکٹ (تبدیل، مواد میں ترمیم، PSD رکھنا)",
+  "premiumGroupLayers": "لیئرز"
 }

@@ -17,6 +17,9 @@ import '../effects_catalog.dart';
 import 'layer_actions.dart';
 import 'layer_thumbs.dart';
 import 'mask_thumb.dart';
+import '../../../core/premium/premium.dart';
+import '../../premium/premium_page.dart';
+import '../../premium/pro_badge.dart';
 
 /// One visible row of the layer tree.
 class _Row {
@@ -1340,7 +1343,11 @@ class _ActionBar extends StatelessWidget {
               PopupMenuButton<String>(
                 tooltip: l.newAdjustmentLayer,
                 icon: const Icon(Icons.contrast_rounded),
-                onSelected: (type) {
+                onSelected: (type) async {
+                  final pro = Premium.featureOfEffect(type);
+                  if (pro != null && !await requirePremium(context, pro)) {
+                    return;
+                  }
                   final a = e.addAdjustmentLayer(type, name: fxLabel(l, type));
                   commands.editEffect(a.id, type, a.props.effects.first.id);
                 },
@@ -1353,6 +1360,9 @@ class _ActionBar extends StatelessWidget {
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(fxIcon(t)),
                         title: Text(fxLabel(l, t)),
+                        trailing: Premium.featureOfEffect(t) == null
+                            ? null
+                            : const ProBadge(),
                       ),
                     ),
                 ],

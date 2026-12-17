@@ -10,6 +10,9 @@ import '../../../editor/editor_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../ui/layer_style.dart';
 import '../../../ui/widgets/pressable.dart';
+import '../../../core/premium/premium.dart';
+import '../../premium/premium_page.dart';
+import '../../premium/pro_badge.dart';
 import '../editor_scope.dart';
 import '../../../ui/widgets/pix_dialog.dart';
 
@@ -73,11 +76,15 @@ class QuickAction {
     this.run, {
     this.destructive = false,
     this.enabled = true,
+    this.pro,
   });
   final IconData icon;
   final String label;
   final VoidCallback run;
   final bool destructive;
+
+  /// Needs Premium (marked PRO; asks for it first).
+  final PremiumFeature? pro;
 
   /// Shown dimmed and does nothing when false (e.g. nothing to paste).
   final bool enabled;
@@ -427,7 +434,7 @@ List<QuickAction> quickActionsFor(
       QuickAction(Icons.filter_none_rounded, l.convertToSmartObject, () {
         e.select(id);
         e.convertToSmartObject();
-      }),
+      }, pro: PremiumFeature.smartObject),
     );
   }
   // Groups: out of the myGroup group, or into the nearest sibling group.
@@ -606,7 +613,12 @@ class QuickEditGrid extends StatelessWidget {
                 _QuickTile(
                   action: a,
                   onTap: a.enabled
-                      ? () {
+                      ? () async {
+                          final pro = a.pro;
+                          if (pro != null &&
+                              !await requirePremium(context, pro)) {
+                            return;
+                          }
                           onPicked();
                           a.run();
                         }
@@ -644,7 +656,11 @@ class _QuickTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(action.icon, color: color, size: 20),
+            WithProBadge(
+              pro: action.pro != null,
+              inset: -6,
+              child: Icon(action.icon, color: color, size: 20),
+            ),
             const SizedBox(height: 3),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),

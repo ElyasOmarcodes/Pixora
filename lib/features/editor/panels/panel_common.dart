@@ -6,6 +6,7 @@ import '../../../document/model/layer.dart';
 import '../../../editor/editor_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../ui/widgets/pressable.dart';
+import '../../premium/pro_badge.dart';
 
 /// Typed edits on the selected layer, mapped onto preview/commit.
 extension SelectedLayerEdits on EditorController {
@@ -34,7 +35,11 @@ class PanelTile extends StatelessWidget {
     this.selected = false,
     this.width = 76,
     this.iconWidget,
+    this.pro = false,
   });
+
+  /// A Premium tool: marked PRO.
+  final bool pro;
 
   final IconData? icon;
   final Widget? iconWidget;
@@ -66,12 +71,17 @@ class PanelTile extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            iconWidget ??
-                Icon(
-                  icon,
-                  color: onTap == null ? fg.withValues(alpha: 0.35) : fg,
-                  size: 24,
-                ),
+            WithProBadge(
+              pro: pro,
+              inset: -4,
+              child:
+                  iconWidget ??
+                  Icon(
+                    icon,
+                    color: onTap == null ? fg.withValues(alpha: 0.35) : fg,
+                    size: 24,
+                  ),
+            ),
             const SizedBox(height: 6),
             Text(
               label,

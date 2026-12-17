@@ -16,6 +16,7 @@ import '../../../ui/widgets/color_picker.dart';
 import '../../../ui/widgets/pix_slider.dart';
 import '../../../ui/widgets/pressable.dart';
 import 'panel_common.dart';
+import '../../premium/pro_badge.dart';
 
 // ------------------------------------------------------------- previews
 
@@ -1531,6 +1532,100 @@ class ShapeStylePanel extends StatelessWidget {
         ),
         const SizedBox(height: 8),
       ],
+    );
+  }
+}
+
+/// The Image button's choices, like the Shape menu: a picture from the
+/// gallery, an SVG file, or a PSD placed as a smart object.
+class AddImagePanel extends StatelessWidget {
+  const AddImagePanel({
+    super.key,
+    required this.onImage,
+    required this.onSvg,
+    required this.onPsd,
+  });
+
+  final VoidCallback onImage;
+  final VoidCallback onSvg;
+  final VoidCallback onPsd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    Widget card(
+      IconData icon,
+      String label,
+      Color tint,
+      VoidCallback onTap, {
+      bool pro = false,
+    }) => Expanded(
+      child: Pressable(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        scale: 0.94,
+        semanticLabel: label,
+        child: WithProBadge(
+          pro: pro,
+          inset: 6,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: scheme.onSurface.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(PixTokens.radiusL),
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [tint, Color.lerp(tint, Colors.black, 0.25)!],
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 24),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: Row(
+        children: [
+          card(Icons.image_rounded, l.image, scheme.primary, onImage),
+          card(Icons.polyline_rounded, 'SVG', const Color(0xFFF59E0B), onSvg),
+          card(
+            Icons.layers_rounded,
+            'PSD',
+            const Color(0xFF31A8FF),
+            onPsd,
+            pro: true,
+          ),
+        ],
+      ),
     );
   }
 }

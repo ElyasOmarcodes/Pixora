@@ -1161,5 +1161,7 @@
   "crashSendVia": "راپور ولېږئ",
   "crashOtherApp": "بل اپ",
   "crashContinue": "دوام",
-  "crashLog": "د بندېدو راپورونه"
+  "crashLog": "د بندېدو راپورونه",
+  "premiumFSmart": "سمارټ آبجکټ (بدلول، د منځپانګې سمون، د PSD ځای پر ځای کول)",
+  "premiumGroupLayers": "لایې"
 }

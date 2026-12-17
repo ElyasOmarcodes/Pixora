@@ -25,6 +25,7 @@ import '../../../document/model/document.dart';
 import '../../../editor/editor_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../ui/widgets/pressable.dart';
+import '../../premium/pro_badge.dart';
 
 /// Export formats: extension → MIME type.
 const exportFormats = {
@@ -253,6 +254,17 @@ class _ExportSheetState extends State<_ExportSheet> {
     _SizePreset.veryHigh => l.sizeVeryHigh,
     _SizePreset.max => l.sizeMax,
   };
+
+  /// The long side [p] exports at (custom: as typed).
+  int _presetLong(_SizePreset p) {
+    final d = _doc;
+    final long = math.max(d.width, d.height).round();
+    return switch (p) {
+      _SizePreset.original => long,
+      _SizePreset.custom => 0,
+      _ => p.longSide.round(),
+    };
+  }
 
   /// Exports longer than this (px) are Premium.
   static const _freeMaxSide = 2560;
@@ -546,7 +558,16 @@ class _ExportSheetState extends State<_ExportSheet> {
                 children: [
                   for (final p in _SizePreset.values)
                     ChoiceChip(
-                      label: Text(_presetLabel(l, p)),
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_presetLabel(l, p)),
+                          if (_presetLong(p) > _freeMaxSide) ...[
+                            const SizedBox(width: 6),
+                            const ProBadge(small: true),
+                          ],
+                        ],
+                      ),
                       selected: _preset == p,
                       onSelected: (_) => setState(() {
                         if (p == _SizePreset.custom) {

@@ -1161,5 +1161,7 @@
   "crashSendVia": "ارسال گزارش",
   "crashOtherApp": "برنامهٔ دیگر",
   "crashContinue": "ادامه",
-  "crashLog": "گزارش‌های خرابی"
+  "crashLog": "گزارش‌های خرابی",
+  "premiumFSmart": "اسمارت آبجکت (تبدیل، ویرایش محتوا، جای‌گذاری PSD)",
+  "premiumGroupLayers": "لایه‌ها"
 }

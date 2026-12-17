@@ -29,14 +29,16 @@ enum PremiumFeature {
   contourEditor(PremiumGroup.color),
   // Print & export
   printMode(PremiumGroup.output),
-  highResExport(PremiumGroup.output);
+  highResExport(PremiumGroup.output),
+  // Layers
+  smartObject(PremiumGroup.layers);
 
   const PremiumFeature(this.group);
   final PremiumGroup group;
 }
 
 /// How the Premium page groups the features.
-enum PremiumGroup { ai, effects, blur, color, output }
+enum PremiumGroup { ai, effects, blur, color, layers, output }
 
 /// A plan as sold: price in US dollars.
 class PremiumPlan {

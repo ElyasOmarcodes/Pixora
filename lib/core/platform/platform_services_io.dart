@@ -281,6 +281,16 @@ class IoPlatformServices extends PlatformServices {
   }
 
   @override
+  Future<PickedFile?> pickSvgFile() async {
+    final file = await FilePicker.pickFile(
+      type: info.isMobile ? FileType.any : FileType.custom,
+      allowedExtensions: info.isMobile ? null : const ['svg'],
+    );
+    if (file == null) return null;
+    return PickedFile(file.name, await file.readAsBytes());
+  }
+
+  @override
   Future<String?> pickFolder() =>
       info.isDesktop ? FilePicker.getDirectoryPath() : Future.value(null);
 
