@@ -69,8 +69,9 @@ abstract final class PixoraFormat {
     for (final e in assets.entries) {
       if (!ProjectFonts.keepsFont(doc, e.key)) continue;
       final (family, locked) = ProjectFonts.parse(e.key)!;
-      final path = 'fonts/${n++}.${locked ? 'pxfont' : 'ttf'}';
-      final data = locked ? ProjectFonts.scramble(e.value, family) : e.value;
+      // Every embedded font is sealed: only Pixora can read it back.
+      final path = 'fonts/${n++}.pxfont';
+      final data = ProjectFonts.seal(e.value, family);
       archive.add(ArchiveFile.bytes(path, data));
       fonts.add((family, path, locked));
     }
@@ -124,9 +125,11 @@ abstract final class PixoraFormat {
       final data = archive.find(path)?.readBytes();
       if (data == null) continue;
       final locked = f.getAttribute('locked') == '1';
-      assets[ProjectFonts.key(family, locked: locked)] = locked
-          ? ProjectFonts.scramble(data, family)
-          : data;
+      // Sealed (PXF2) since 0.39; older files: plain, or scrambled if
+      // locked.
+      assets[ProjectFonts.key(family, locked: locked)] =
+          ProjectFonts.open(data, family) ??
+          (locked ? ProjectFonts.scramble(data, family) : data);
     }
     return (
       StoredProject(doc, assets),

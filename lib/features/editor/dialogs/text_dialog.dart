@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/utils/calendars.dart';
 
@@ -75,6 +76,62 @@ class _TextEditorPageState extends State<_TextEditorPage> {
         ..addListener(() => setState(() {}));
   late String _font = widget.fontFamily;
   final FocusNode _focus = FocusNode();
+
+  /// Size of the writing field's text: small by default so a whole
+  /// paragraph fits and any part of it is easy to reach. Only this field
+  /// changes; the text on the canvas keeps its own size. Remembered.
+  static double _fieldSize = 18;
+  static bool _sizeLoaded = false;
+  static const _sizeKey = 'text.fieldSize';
+  final Map<int, Offset> _pointers = {};
+  double? _pinchStart;
+  double _pinchFrom = 18;
+
+  double get _spread {
+    final p = _pointers.values.toList();
+    return (p[0] - p[1]).distance;
+  }
+
+  void _pinchDown(PointerDownEvent e) {
+    _pointers[e.pointer] = e.position;
+    if (_pointers.length == 2) {
+      _pinchStart = _spread;
+      _pinchFrom = _fieldSize;
+    }
+  }
+
+  void _pinchMove(PointerMoveEvent e) {
+    if (!_pointers.containsKey(e.pointer)) return;
+    _pointers[e.pointer] = e.position;
+    final start = _pinchStart;
+    if (_pointers.length == 2 && start != null && start > 20) {
+      _setFieldSize(_pinchFrom * _spread / start);
+    }
+  }
+
+  void _pinchUp(PointerEvent e) {
+    _pointers.remove(e.pointer);
+    if (_pointers.length < 2) _pinchStart = null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_sizeLoaded) {
+      _sizeLoaded = true;
+      SharedPreferences.getInstance().then((p) {
+        final v = p.getDouble(_sizeKey);
+        if (v != null && mounted) setState(() => _fieldSize = v);
+      });
+    }
+  }
+
+  void _setFieldSize(double v) {
+    final next = v.clamp(12.0, 48.0).roundToDouble();
+    if (next == _fieldSize) return;
+    setState(() => _fieldSize = next);
+    SharedPreferences.getInstance().then((p) => p.setDouble(_sizeKey, next));
+  }
 
   @override
   void dispose() {
@@ -259,41 +316,72 @@ class _TextEditorPageState extends State<_TextEditorPage> {
                     ),
                     child: Focus(
                       onFocusChange: (_) => setState(() {}),
-                      child: Center(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(20),
-                          child: TextField(
-                            controller: _c,
-                            focusNode: _focus,
-                            autofocus: true,
-                            maxLines: null,
-                            textAlign: TextAlign.center,
-                            textDirection: dir,
-                            keyboardType: TextInputType.multiline,
-                            cursorColor: scheme.primary,
-                            cursorWidth: 2.5,
-                            style: TextStyle(
-                              fontFamily: fontFamily,
-                              fontFamilyFallback: FontCatalog.fallback,
-                              fontSize: 32,
-                              height: 1.45,
-                              color: scheme.onSurface,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: l.typeSomething,
-                              hintStyle: TextStyle(
-                                fontFamily: fontFamily,
-                                color: scheme.onSurfaceVariant.withValues(
-                                  alpha: 0.5,
+                      child: Stack(
+                        children: [
+                          // Two fingers resize the field's text (raw
+                          // pointers: scrolling and selecting still work).
+                          Listener(
+                            onPointerDown: _pinchDown,
+                            onPointerMove: _pinchMove,
+                            onPointerUp: _pinchUp,
+                            onPointerCancel: _pinchUp,
+                            child: Center(
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.fromLTRB(
+                                  18,
+                                  18,
+                                  18,
+                                  56,
+                                ),
+                                child: TextField(
+                                  controller: _c,
+                                  focusNode: _focus,
+                                  autofocus: true,
+                                  maxLines: null,
+                                  // Short titles centred; paragraphs from the
+                                  // start of the line, easier to read and edit.
+                                  textAlign:
+                                      _c.text.length > 40 ||
+                                          _c.text.contains('\n')
+                                      ? TextAlign.start
+                                      : TextAlign.center,
+                                  textDirection: dir,
+                                  keyboardType: TextInputType.multiline,
+                                  cursorColor: scheme.primary,
+                                  cursorWidth: 2.5,
+                                  style: TextStyle(
+                                    fontFamily: fontFamily,
+                                    fontFamilyFallback: FontCatalog.fallback,
+                                    fontSize: _fieldSize,
+                                    height: 1.5,
+                                    color: scheme.onSurface,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: l.typeSomething,
+                                    hintStyle: TextStyle(
+                                      fontFamily: fontFamily,
+                                      color: scheme.onSurfaceVariant.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                    ),
+                                    filled: false,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                  ),
                                 ),
                               ),
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
                             ),
                           ),
-                        ),
+                          PositionedDirectional(
+                            end: 10,
+                            bottom: 10,
+                            child: _FieldZoom(
+                              size: _fieldSize,
+                              onChanged: _setFieldSize,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -630,6 +718,45 @@ class _InsertSheetState extends State<_InsertSheet> {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// − size + : the writing field's text size (not the layer's).
+class _FieldZoom extends StatelessWidget {
+  const _FieldZoom({required this.size, required this.onChanged});
+  final double size;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    Widget button(IconData icon, double delta, String tip) => IconButton(
+      tooltip: tip,
+      visualDensity: VisualDensity.compact,
+      iconSize: 20,
+      onPressed: () => onChanged(size + delta),
+      icon: Icon(icon),
+    );
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: const StadiumBorder(),
+      elevation: 1,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(Icons.text_decrease_rounded, -2, l.fieldTextSmaller),
+          Text(
+            '${size.round()}',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          button(Icons.text_increase_rounded, 2, l.fieldTextLarger),
         ],
       ),
     );

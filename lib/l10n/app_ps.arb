@@ -1163,5 +1163,12 @@
   "crashContinue": "دوام",
   "crashLog": "د بندېدو راپورونه",
   "premiumFSmart": "سمارټ آبجکټ (بدلول، د منځپانګې سمون، د PSD ځای پر ځای کول)",
-  "premiumGroupLayers": "لایې"
+  "premiumGroupLayers": "لایې",
+  "fieldTextSmaller": "دلته کوچنی متن (نه په کانواس)",
+  "fieldTextLarger": "دلته لوی متن (نه په کانواس)",
+  "expandAllGroups": "ټول ګروپونه پرانیزه",
+  "collapseAllGroups": "ټول ګروپونه وتړه",
+  "hideGuides": "پټ یې کړه",
+  "showGuides": "ښکاره یې کړه",
+  "guidesHiddenNote": "لارښود کرښې پټې دي — تر څو بیا ښکاره نشي، نه نښلي."
 }

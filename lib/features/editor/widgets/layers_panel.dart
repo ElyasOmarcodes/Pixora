@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 
 import '../../../app/theme/app_theme.dart';
@@ -138,7 +139,75 @@ class _LayersPanelState extends State<LayersPanel> {
   void dispose() {
     _changes.dispose();
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  // ------------------------------------------------------------ reveal
+
+  final ScrollController _scroll = ScrollController();
+  final Map<String, GlobalKey> _rowKeys = {};
+  String? _revealed;
+
+  /// Like Photoshop: a layer picked on the canvas opens the groups that
+  /// hold it and the list scrolls to it.
+  void _maybeReveal() {
+    final id = e.selectedId;
+    if (id == null) {
+      _revealed = null;
+      return;
+    }
+    if (!widget.active || _filtering || id == _revealed) return;
+    _revealed = id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || e.selectedId != id) return;
+      e.revealLayer(id);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(id));
+    });
+  }
+
+  void _scrollTo(String id, {bool again = true}) {
+    if (!mounted || !_scroll.hasClients) return;
+    final ctx = _rowKeys[id]?.currentContext;
+    if (ctx != null) {
+      final box = ctx.findRenderObject();
+      if (box is RenderBox && box.attached) {
+        final viewport = RenderAbstractViewport.of(box);
+        final top = viewport.getOffsetToReveal(box, 0).offset;
+        final bottom = viewport.getOffsetToReveal(box, 1).offset;
+        final now = _scroll.offset;
+        // Already in full view (tapped in the list): leave it.
+        if (now >= bottom - 1 && now <= top + 1) return;
+        _scroll.animateTo(
+          viewport
+              .getOffsetToReveal(box, 0.35)
+              .offset
+              .clamp(0.0, _scroll.position.maxScrollExtent),
+          duration: PixTokens.medium,
+          curve: PixTokens.emphasized,
+        );
+      }
+      return;
+    }
+    if (!again) return;
+    // Not built yet (far down a long list): jump near it, then align.
+    final rows = _treeRows(e.document);
+    final i = rows.indexWhere((r) => r.layer.id == id);
+    if (i < 0) return;
+    final pos = _scroll.position;
+    _scroll.jumpTo(
+      (i * 56.0 - pos.viewportDimension * 0.35).clamp(0.0, pos.maxScrollExtent),
+    );
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollTo(id, again: false),
+    );
+  }
+
+  GlobalKey _rowKey(String id) {
+    if (_rowKeys.length > 4 * (e.document.allLayers.length + 8)) {
+      _rowKeys.removeWhere((k, _) => !e.document.contains(k));
+    }
+    return _rowKeys.putIfAbsent(id, GlobalKey.new);
   }
 
   // --------------------------------------------------------------- rows
@@ -231,6 +300,7 @@ class _LayersPanelState extends State<LayersPanel> {
     return ListenableBuilder(
       listenable: widget.active ? _changes : _idle,
       builder: (context, _) {
+        _maybeReveal();
         final doc = e.document;
         final rows = _filtering ? _filteredRows(doc) : _treeRows(doc);
         final count = doc.allLayers.length;
@@ -312,6 +382,25 @@ class _LayersPanelState extends State<LayersPanel> {
             ),
           ),
           const Spacer(),
+          if (e.document.allLayers.any((x) => x is GroupLayer))
+            Builder(
+              builder: (_) {
+                // One button: opens every group while any is folded,
+                // else folds them all.
+                final open = !e.document.allLayers.any(
+                  (x) => x is GroupLayer && !x.expanded,
+                );
+                return IconButton(
+                  tooltip: open ? l.collapseAllGroups : l.expandAllGroups,
+                  onPressed: () => e.setAllExpanded(!open),
+                  icon: Icon(
+                    open
+                        ? Icons.unfold_less_rounded
+                        : Icons.unfold_more_rounded,
+                  ),
+                );
+              },
+            ),
           IconButton(
             tooltip: l.searchLayers,
             isSelected: _searching,
@@ -480,48 +569,53 @@ class _LayersPanelState extends State<LayersPanel> {
   Widget _list(List<_Row> rows) {
     Widget row(int i) {
       final r = rows[i];
-      return _LayerRow(
+      return KeyedSubtree(
         key: ValueKey(r.layer.id),
-        index: i,
-        row: r,
-        editor: e,
-        commands: widget.commands,
-        selected: e.isSelected(r.layer.id),
-        primary: e.selectedId == r.layer.id && !e.hasMultiSelection,
-        selectMode: _selectMode,
-        reorderable: !_filtering,
-        breadcrumb: _filtering && r.parentId != null
-            ? e.document.layerById(r.parentId)?.props.name
-            : null,
-        renaming: _renamingId == r.layer.id,
-        fxOpen: !_fxFolded.contains(r.layer.id),
-        onToggleFx: () => setState(() {
-          if (!_fxFolded.remove(r.layer.id)) _fxFolded.add(r.layer.id);
-        }),
-        onTap: () => _tap(r.layer, rows),
-        onLongPress: () {
-          HapticFeedback.mediumImpact();
-          setState(() => _selectMode = true);
-          if (!e.isSelected(r.layer.id)) e.toggleSelect(r.layer.id);
-        },
-        onStartRename: () => setState(() => _renamingId = r.layer.id),
-        onEndRename: (name) {
-          setState(() => _renamingId = null);
-          if (name != null && name.trim().isNotEmpty) {
-            e.rename(r.layer.id, name.trim());
-          }
-        },
+        child: _LayerRow(
+          key: _rowKey(r.layer.id),
+          index: i,
+          row: r,
+          editor: e,
+          commands: widget.commands,
+          selected: e.isSelected(r.layer.id),
+          primary: e.selectedId == r.layer.id && !e.hasMultiSelection,
+          selectMode: _selectMode,
+          reorderable: !_filtering,
+          breadcrumb: _filtering && r.parentId != null
+              ? e.document.layerById(r.parentId)?.props.name
+              : null,
+          renaming: _renamingId == r.layer.id,
+          fxOpen: !_fxFolded.contains(r.layer.id),
+          onToggleFx: () => setState(() {
+            if (!_fxFolded.remove(r.layer.id)) _fxFolded.add(r.layer.id);
+          }),
+          onTap: () => _tap(r.layer, rows),
+          onLongPress: () {
+            HapticFeedback.mediumImpact();
+            setState(() => _selectMode = true);
+            if (!e.isSelected(r.layer.id)) e.toggleSelect(r.layer.id);
+          },
+          onStartRename: () => setState(() => _renamingId = r.layer.id),
+          onEndRename: (name) {
+            setState(() => _renamingId = null);
+            if (name != null && name.trim().isNotEmpty) {
+              e.rename(r.layer.id, name.trim());
+            }
+          },
+        ),
       );
     }
 
     if (_filtering) {
       return ListView.builder(
+        controller: _scroll,
         padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
         itemCount: rows.length,
         itemBuilder: (_, i) => row(i),
       );
     }
     return ReorderableListView.builder(
+      scrollController: _scroll,
       buildDefaultDragHandles: false,
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
       itemCount: rows.length,

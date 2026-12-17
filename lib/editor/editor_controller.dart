@@ -635,6 +635,45 @@ class EditorController extends ChangeNotifier {
     _silent((d) => d.replaceLayer(g.copyWith(expanded: expanded)));
   }
 
+  /// Opens or folds every group (the layers panel's Expand / Collapse all).
+  void setAllExpanded(bool expanded) {
+    var changed = false;
+    List<Layer> walk(List<Layer> list) => [
+      for (final l in list)
+        if (l is GroupLayer)
+          () {
+            if (l.expanded != expanded) changed = true;
+            return l.copyWith(expanded: expanded, children: walk(l.children));
+          }()
+        else
+          l,
+    ];
+    final layers = walk(_document.layers);
+    if (!changed) return;
+    _silent((d) => d.copyWith(layers: layers));
+  }
+
+  /// Opens the groups holding [id], so the layers panel shows it.
+  void revealLayer(String id) {
+    final closed = [
+      for (final g in _document.ancestorsOf(id))
+        if (!g.expanded) g.id,
+    ];
+    if (closed.isEmpty) return;
+    final ids = closed.toSet();
+    List<Layer> walk(List<Layer> list) => [
+      for (final l in list)
+        if (l is GroupLayer)
+          l.copyWith(
+            expanded: ids.contains(l.id) ? true : null,
+            children: walk(l.children),
+          )
+        else
+          l,
+    ];
+    _silent((d) => d.copyWith(layers: walk(d.layers)));
+  }
+
   /// Transforms layers as one rigid unit (used for groups and
   /// multi-selections, by the transform tool and the arrange panel).
   void transformLayers(

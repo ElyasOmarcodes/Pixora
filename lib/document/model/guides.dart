@@ -128,6 +128,7 @@ class CanvasGuides {
     this.grid = const GridSpec(),
     List<double> vertical = const [],
     List<double> horizontal = const [],
+    this.hidden = false,
   }) : vertical = List.unmodifiable(vertical),
        horizontal = List.unmodifiable(horizontal);
 
@@ -141,6 +142,14 @@ class CanvasGuides {
   /// y positions of horizontal guides, in canvas pixels.
   final List<double> horizontal;
 
+  /// Guides kept but not shown for now (Photoshop's View › Show › Guides):
+  /// hidden guides neither draw nor snap.
+  final bool hidden;
+
+  /// The guides on screen (none while [hidden]).
+  List<double> get shownVertical => hidden ? const [] : vertical;
+  List<double> get shownHorizontal => hidden ? const [] : horizontal;
+
   bool get isEmpty =>
       grid == const GridSpec() && vertical.isEmpty && horizontal.isEmpty;
 
@@ -148,10 +157,18 @@ class CanvasGuides {
     GridSpec? grid,
     List<double>? vertical,
     List<double>? horizontal,
+    bool? hidden,
   }) => CanvasGuides(
     grid: grid ?? this.grid,
     vertical: vertical ?? this.vertical,
     horizontal: horizontal ?? this.horizontal,
+    // A guide added while they are hidden shows them all again.
+    hidden:
+        hidden ??
+        (((vertical?.length ?? 0) > this.vertical.length ||
+                (horizontal?.length ?? 0) > this.horizontal.length)
+            ? false
+            : this.hidden),
   );
 
   /// Grid lines that are axis-aligned in canvas pixels (only when the grid
@@ -168,6 +185,7 @@ class CanvasGuides {
     'grid': grid.toJson(),
     if (vertical.isNotEmpty) 'vertical': vertical,
     if (horizontal.isNotEmpty) 'horizontal': horizontal,
+    if (hidden) 'hidden': true,
   };
 
   static CanvasGuides fromJson(Object? json) {
@@ -176,6 +194,7 @@ class CanvasGuides {
       grid: GridSpec.fromJson(m['grid']),
       vertical: [for (final v in readList(m['vertical'])) readDouble(v)],
       horizontal: [for (final v in readList(m['horizontal'])) readDouble(v)],
+      hidden: m['hidden'] == true,
     );
   }
 
@@ -183,10 +202,15 @@ class CanvasGuides {
   bool operator ==(Object other) =>
       other is CanvasGuides &&
       other.grid == grid &&
+      other.hidden == hidden &&
       listEquals(other.vertical, vertical) &&
       listEquals(other.horizontal, horizontal);
 
   @override
-  int get hashCode =>
-      Object.hash(grid, Object.hashAll(vertical), Object.hashAll(horizontal));
+  int get hashCode => Object.hash(
+    grid,
+    hidden,
+    Object.hashAll(vertical),
+    Object.hashAll(horizontal),
+  );
 }

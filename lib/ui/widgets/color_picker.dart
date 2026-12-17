@@ -15,6 +15,7 @@ import '../../projects/canvas_presets.dart';
 import 'checkerboard.dart';
 import 'pix_slider.dart';
 import 'pressable.dart';
+import 'resizable_sheet.dart';
 
 /// Where the eyedropper reads colours from: the editor registers a
 /// function that renders the current design.
@@ -243,11 +244,10 @@ Future<Color?> showPixColorPicker(
   required Color initial,
   ValueChanged<Color>? onLive,
 }) {
-  return showModalBottomSheet<Color>(
+  return showResizableSheet<Color>(
     context: context,
-    isScrollControlled: true,
+    id: 'color',
     useSafeArea: true,
-    showDragHandle: true,
     builder: (_) => _PickerSheet(initial: initial, onLive: onLive),
   );
 }
@@ -467,9 +467,7 @@ class _PickerSheetState extends State<_PickerSheet> {
     );
 
     return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.92,
-      ),
+      constraints: const BoxConstraints(),
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           20,

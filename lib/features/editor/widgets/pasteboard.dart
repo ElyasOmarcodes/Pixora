@@ -4,6 +4,7 @@ import '../../../app/app_scope.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../ui/widgets/color_picker.dart';
+import '../../../ui/widgets/resizable_sheet.dart';
 
 /// Patterns for the area around the canvas, as in Figma, Canva and
 /// Procreate's workspace backgrounds.
@@ -95,10 +96,9 @@ void paintPasteboardPattern(
 /// The pasteboard's settings: colour, pattern and whether layers moved
 /// off the canvas stay there (opened by a long press outside the canvas).
 Future<void> showPasteboardSheet(BuildContext context) =>
-    showModalBottomSheet<void>(
+    showResizableSheet<void>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
+      id: 'pasteboard',
       builder: (_) => const _PasteboardSheet(),
     );
 

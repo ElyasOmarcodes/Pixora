@@ -480,11 +480,26 @@ class _RulerPanelState extends State<RulerPanel> {
                 children: [
                   Expanded(
                     child: Text(
-                      l.guidesCount(count),
+                      guides.hidden ? l.guidesHiddenNote : l.guidesCount(count),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
+                  ),
+                  // Out of sight for now, kept for later (no snapping
+                  // while hidden).
+                  TextButton.icon(
+                    onPressed: count == 0
+                        ? null
+                        : () => editor.updateGuides(
+                            (x) => x.copyWith(hidden: !x.hidden),
+                          ),
+                    icon: Icon(
+                      guides.hidden
+                          ? Icons.visibility_rounded
+                          : Icons.visibility_off_rounded,
+                    ),
+                    label: Text(guides.hidden ? l.showGuides : l.hideGuides),
                   ),
                   TextButton.icon(
                     onPressed: count == 0

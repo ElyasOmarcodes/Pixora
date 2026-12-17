@@ -64,6 +64,7 @@ import 'widgets/export_sheet.dart';
 import 'widgets/layer_actions.dart';
 import 'widgets/layers_panel.dart';
 import 'widgets/smart_edit_banner.dart';
+import '../../ui/widgets/resizable_sheet.dart';
 
 /// What a nested editor ("Edit contents" of a smart object) hands back.
 class SmartEditResult {
@@ -1324,10 +1325,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
 
   /// Pattern from a layer chosen in the layers list (as in Selection).
   Future<Uint8List?> _patternFromLayer() async {
-    final id = await showModalBottomSheet<String>(
+    final id = await showResizableSheet<String>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      id: 'layers',
       builder: (_) => LayerPickSheet(
         editor: _editor,
         current: _editor.selectedId,

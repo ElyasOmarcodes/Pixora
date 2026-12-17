@@ -1415,5 +1415,12 @@
   "crashContinue": "Continue",
   "crashLog": "Crash reports",
   "premiumFSmart": "Smart Objects (convert, edit contents, place PSD)",
-  "premiumGroupLayers": "Layers"
+  "premiumGroupLayers": "Layers",
+  "fieldTextSmaller": "Smaller text here (not on the canvas)",
+  "fieldTextLarger": "Larger text here (not on the canvas)",
+  "expandAllGroups": "Expand all groups",
+  "collapseAllGroups": "Collapse all groups",
+  "hideGuides": "Hide",
+  "showGuides": "Show",
+  "guidesHiddenNote": "Guides are hidden — they don't snap until shown again."
 }

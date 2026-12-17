@@ -67,7 +67,7 @@ Rect _ownLocalRect(Layer layer) {
     IconLayer l => centred(l.width, l.height),
     PathLayer l => pathLayerRect(l),
     DrawingLayer l => drawingRect(l),
-    GroupLayer g => unionBounds(g.children),
+    GroupLayer g => g.artboard?.rect ?? unionBounds(g.children),
     SmartObjectLayer l => centred(l.width, l.height),
     // Covers the canvas; drawn by the layer list (see paintLayers).
     AdjustmentLayer _ => Rect.zero,
@@ -127,6 +127,10 @@ Rect layerDocumentBounds(Layer layer) {
 
 bool hitTestLayer(Layer layer, Offset docPoint, {double tolerance = 0}) {
   if (layer is GroupLayer) {
+    // Nothing of an artboard shows outside it.
+    if (layer.artboard case final a?) {
+      if (!a.rect.inflate(tolerance).contains(docPoint)) return false;
+    }
     return layer.children.any(
       (c) => c.props.visible && hitTestLayer(c, docPoint, tolerance: tolerance),
     );
@@ -275,6 +279,10 @@ class DocumentRenderer {
     paintLayer(canvas, backgroundLayerOf(doc));
   }
 
+  static void paintArtboardBackground(Canvas canvas, Artboard a) {
+    if (a.color case final c?) canvas.drawRect(a.rect, Paint()..color = c);
+  }
+
   /// Paints [doc] in document coordinates (0,0)-(width,height).
   void paint(Canvas canvas, PixDocument doc, {Set<String> hidden = const {}}) {
     cache?.beginFrame();
@@ -325,8 +333,39 @@ class DocumentRenderer {
   bool _paintFlattened(Canvas canvas, PixDocument doc, Set<String> hidden) {
     final region = this.region, active = this.active;
     if (cache == null || region == null || active == null) return false;
+    final area = region.intersect(doc.bounds);
+    if (area.isEmpty) return true;
+    return _flattenList(
+      canvas,
+      doc.layers,
+      area,
+      hidden,
+      (hidden.toList()..sort()).join('|'),
+      active,
+      under: (c) => paintBackground(c, doc),
+      underKey: _backgroundKey(doc),
+      underArea: doc.bounds,
+      slot: '',
+    );
+  }
+
+  /// [_paintFlattened] for one list of siblings over [under] (the
+  /// document's background, or an artboard's). False, having drawn
+  /// nothing, when it does not apply.
+  bool _flattenList(
+    Canvas canvas,
+    List<Layer> layers,
+    Rect area,
+    Set<String> hidden,
+    String hiddenKey,
+    Set<String> active, {
+    required void Function(Canvas c) under,
+    required Object underKey,
+    required Rect underArea,
+    required String slot,
+  }) {
     bool shown(Layer l) => l.props.visible && !hidden.contains(l.id);
-    final list = _passThrough(doc.layers, shown);
+    final list = _passThrough(layers, shown);
     bool backdrop(List<Layer> u) => u.any(
       (l) =>
           shown(l) &&
@@ -334,8 +373,6 @@ class DocumentRenderer {
           (l is AdjustmentLayer || !l.props.clip) &&
           _needsBackdrop(l),
     );
-    final area = region.intersect(doc.bounds);
-    if (area.isEmpty) return true;
     // Units: a layer and the layers clipped to it.
     final units = <List<Layer>>[];
     var i = 0;
@@ -353,23 +390,65 @@ class DocumentRenderer {
     // A shader blend or adjustment above a layer being edited needs that
     // layer beneath it at paint time: not flattened.
     if (units.skip(first).any(backdrop)) return false;
-    final hiddenKey = (hidden.toList()..sort()).join('|');
     // Under the first layer being edited, with the background: exact for
     // every blend mode, since it is what those layers blend with.
     _drawRun(
       canvas,
-      doc,
       [for (final u in units.take(first)) ...u],
       area,
       hidden,
       hiddenKey,
-      background: true,
-      slot: '__under__',
+      under: under,
+      underKey: underKey,
+      underArea: underArea,
+      slot: '$slot/__under__',
     );
     var k = first;
     while (k < units.length) {
-      if (isActive(units[k]) || !_associative(units[k])) {
-        paintLayers(canvas, units[k], hidden: hidden);
+      final u = units[k];
+      if (isActive(u) && u.length == 1 && _openArtboard(u.single, shown)) {
+        // A layer being edited inside an artboard: the artboard's other
+        // layers still come from flattened images.
+        final g = u.single as GroupLayer;
+        final a = g.artboard!;
+        final inner = area.intersect(a.rect);
+        if (!inner.isEmpty) {
+          canvas
+            ..save()
+            ..clipRect(a.rect)
+            ..saveLayer(a.rect, Paint());
+          void bg(Canvas c) => paintArtboardBackground(c, a);
+          final done = _flattenList(
+            canvas,
+            g.children,
+            inner,
+            hidden,
+            hiddenKey,
+            active,
+            under: bg,
+            underKey: a,
+            underArea: a.rect,
+            slot: g.id,
+          );
+          if (!done) {
+            paintLayers(
+              canvas,
+              g.children,
+              hidden: hidden,
+              under: bg,
+              underKey: a,
+              area: a.rect,
+            );
+          }
+          canvas
+            ..restore()
+            ..restore();
+        }
+        k++;
+        continue;
+      }
+      if (isActive(u) || !_associative(u)) {
+        paintLayers(canvas, u, hidden: hidden);
         k++;
         continue;
       }
@@ -384,17 +463,26 @@ class DocumentRenderer {
       final run = [for (final u in units.sublist(k, m)) ...u];
       _drawRun(
         canvas,
-        doc,
         run,
         area,
         hidden,
         hiddenKey,
-        background: false,
-        slot: run.first.id,
+        slot: '$slot/${run.first.id}',
       );
       k = m;
     }
     return true;
+  }
+
+  /// An artboard painted as a plain clipped picture of its layers (no
+  /// opacity, mask or styles of its own), so it can be opened up.
+  static bool _openArtboard(Layer l, bool Function(Layer) shown) {
+    if (l is! GroupLayer || l.artboard == null || !shown(l)) return false;
+    final p = l.props;
+    if (p.opacity < 1 || p.fillOpacity < 1 || p.hasMask) return false;
+    if (p.blendMode != PixBlendMode.normal) return false;
+    if (p.effects.any((e) => e.enabled)) return false;
+    return !(p.stroke?.visible ?? false);
   }
 
   static bool _holdsAny(Layer l, Set<String> ids) {
@@ -430,36 +518,37 @@ class DocumentRenderer {
   /// changing, or holds a result still computing, is painted directly.
   void _drawRun(
     Canvas canvas,
-    PixDocument doc,
     List<Layer> layers,
     Rect area0,
     Set<String> hidden,
     String hiddenKey, {
-    required bool background,
+    void Function(Canvas c)? under,
+    Object? underKey,
+    Rect? underArea,
     required String slot,
   }) {
-    if (layers.isEmpty && !background) return;
+    if (layers.isEmpty && under == null) return;
     void draw(Canvas c) {
-      if (!background) {
+      if (under == null) {
         paintLayers(c, layers, hidden: hidden);
       } else if (layers.isEmpty) {
-        paintBackground(c, doc);
+        under(c);
       } else {
         // Shader blends and adjustments in it see the background too.
         paintLayers(
           c,
           layers,
           hidden: hidden,
-          under: (c) => paintBackground(c, doc),
-          underKey: _backgroundKey(doc),
-          area: doc.bounds,
+          under: under,
+          underKey: underKey,
+          area: underArea,
         );
       }
     }
 
     final key = _RunKey(
       layers,
-      background ? _backgroundKey(doc) : null,
+      under == null ? null : underKey,
       pixelScale,
       area0,
       TextLayoutCache.generation,
@@ -3627,7 +3716,16 @@ class DocumentRenderer {
     }
     switch (layer) {
       case GroupLayer g:
-        paintLayers(canvas, g.children, hidden: hidden);
+        if (g.artboard case final a?) {
+          canvas
+            ..save()
+            ..clipRect(a.rect);
+          paintArtboardBackground(canvas, a);
+          paintLayers(canvas, g.children, hidden: hidden);
+          canvas.restore();
+        } else {
+          paintLayers(canvas, g.children, hidden: hidden);
+        }
       case SmartObjectLayer l:
         paintSmartContent(canvas, l);
       case AdjustmentLayer _:

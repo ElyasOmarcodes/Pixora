@@ -84,10 +84,12 @@ abstract final class GuideGeometry {
         for (var i = 0; i < g.grid.horizontalLines.length; i++)
           GuideLineRef(GuideLineKind.gridHorizontal, i),
       ],
-      for (var i = 0; i < g.vertical.length; i++)
-        GuideLineRef(GuideLineKind.guideVertical, i),
-      for (var i = 0; i < g.horizontal.length; i++)
-        GuideLineRef(GuideLineKind.guideHorizontal, i),
+      if (!g.hidden) ...[
+        for (var i = 0; i < g.vertical.length; i++)
+          GuideLineRef(GuideLineKind.guideVertical, i),
+        for (var i = 0; i < g.horizontal.length; i++)
+          GuideLineRef(GuideLineKind.guideHorizontal, i),
+      ],
     ];
   }
 

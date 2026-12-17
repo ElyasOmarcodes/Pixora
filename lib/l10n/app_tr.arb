@@ -1163,5 +1163,12 @@
   "crashContinue": "Devam",
   "crashLog": "Çökme raporları",
   "premiumFSmart": "Akıllı nesneler (dönüştür, içeriği düzenle, PSD yerleştir)",
-  "premiumGroupLayers": "Katmanlar"
+  "premiumGroupLayers": "Katmanlar",
+  "fieldTextSmaller": "Burada daha küçük metin (tuvalde değil)",
+  "fieldTextLarger": "Burada daha büyük metin (tuvalde değil)",
+  "expandAllGroups": "Tüm grupları genişlet",
+  "collapseAllGroups": "Tüm grupları daralt",
+  "hideGuides": "Gizle",
+  "showGuides": "Göster",
+  "guidesHiddenNote": "Kılavuzlar gizli — yeniden gösterilene kadar yapışmaz."
 }

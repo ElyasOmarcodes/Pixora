@@ -17,6 +17,7 @@ import '../../../ui/widgets/pix_slider.dart';
 import '../../../ui/widgets/pressable.dart';
 import 'panel_common.dart';
 import '../../premium/pro_badge.dart';
+import '../../../ui/widgets/resizable_sheet.dart';
 
 // ------------------------------------------------------------- previews
 
@@ -133,14 +134,11 @@ class AddShapePanel extends StatelessWidget {
     BuildContext context,
     String title,
     List<Widget> Function(BuildContext sheet) tiles,
-  ) => showModalBottomSheet<void>(
+  ) => showResizableSheet<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+    id: 'vector',
     builder: (sheet) => ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(sheet).height * 0.7,
-      ),
+      constraints: const BoxConstraints(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

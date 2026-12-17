@@ -1163,5 +1163,12 @@
   "crashContinue": "Continuer",
   "crashLog": "Rapports de plantage",
   "premiumFSmart": "Objets dynamiques (convertir, modifier le contenu, importer un PSD)",
-  "premiumGroupLayers": "Calques"
+  "premiumGroupLayers": "Calques",
+  "fieldTextSmaller": "Texte plus petit ici (pas sur le canevas)",
+  "fieldTextLarger": "Texte plus grand ici (pas sur le canevas)",
+  "expandAllGroups": "Développer tous les groupes",
+  "collapseAllGroups": "Réduire tous les groupes",
+  "hideGuides": "Masquer",
+  "showGuides": "Afficher",
+  "guidesHiddenNote": "Les repères sont masqués : ils n'aimantent plus jusqu'à leur réaffichage."
 }

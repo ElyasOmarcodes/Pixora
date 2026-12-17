@@ -1163,5 +1163,12 @@
   "crashContinue": "متابعة",
   "crashLog": "تقارير الأعطال",
   "premiumFSmart": "الكائنات الذكية (تحويل، تحرير المحتوى، إدراج PSD)",
-  "premiumGroupLayers": "الطبقات"
+  "premiumGroupLayers": "الطبقات",
+  "fieldTextSmaller": "نص أصغر هنا (ليس على اللوحة)",
+  "fieldTextLarger": "نص أكبر هنا (ليس على اللوحة)",
+  "expandAllGroups": "توسيع كل المجموعات",
+  "collapseAllGroups": "طي كل المجموعات",
+  "hideGuides": "إخفاء",
+  "showGuides": "إظهار",
+  "guidesHiddenNote": "الأدلة مخفية — لا تلتصق حتى تظهر مجددًا."
 }

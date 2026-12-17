@@ -1163,5 +1163,12 @@
   "crashContinue": "Continuar",
   "crashLog": "Informes de fallos",
   "premiumFSmart": "Objetos inteligentes (convertir, editar contenido, colocar PSD)",
-  "premiumGroupLayers": "Capas"
+  "premiumGroupLayers": "Capas",
+  "fieldTextSmaller": "Texto más pequeño aquí (no en el lienzo)",
+  "fieldTextLarger": "Texto más grande aquí (no en el lienzo)",
+  "expandAllGroups": "Expandir todos los grupos",
+  "collapseAllGroups": "Contraer todos los grupos",
+  "hideGuides": "Ocultar",
+  "showGuides": "Mostrar",
+  "guidesHiddenNote": "Las guías están ocultas: no se ajustan hasta volver a mostrarlas."
 }

@@ -1163,5 +1163,12 @@
   "crashContinue": "جاری رکھیں",
   "crashLog": "کریش رپورٹس",
   "premiumFSmart": "اسمارٹ آبجیکٹ (تبدیل، مواد میں ترمیم، PSD رکھنا)",
-  "premiumGroupLayers": "لیئرز"
+  "premiumGroupLayers": "لیئرز",
+  "fieldTextSmaller": "یہاں چھوٹا متن (کینوس پر نہیں)",
+  "fieldTextLarger": "یہاں بڑا متن (کینوس پر نہیں)",
+  "expandAllGroups": "تمام گروپ کھولیں",
+  "collapseAllGroups": "تمام گروپ بند کریں",
+  "hideGuides": "چھپائیں",
+  "showGuides": "دکھائیں",
+  "guidesHiddenNote": "گائیڈز چھپے ہیں — دوبارہ دکھانے تک سنیپ نہیں ہوں گے۔"
 }

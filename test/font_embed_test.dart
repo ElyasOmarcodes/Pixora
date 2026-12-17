@@ -35,16 +35,52 @@ void main() {
     final zip = ZipDecoder().decodeBytes(bytes);
     final files = [for (final f in zip) f.name];
     expect(files.where((n) => n.startsWith('fonts/')).length, 2);
-    // The locked one is not a font file inside the zip.
-    final locked = zip.firstWhere((f) => f.name.endsWith('.pxfont'));
-    final raw = Uint8List.fromList(locked.readBytes()!);
-    expect(raw.length, ttf.length);
-    expect(raw.sublist(0, 4), isNot(ttf.sublist(0, 4)));
+    // No font file inside the zip: every font is sealed.
+    for (final f in zip.where((f) => f.name.startsWith('fonts/'))) {
+      expect(f.name.endsWith('.pxfont'), isTrue);
+      final raw = Uint8List.fromList(f.readBytes()!);
+      expect(ProjectFonts.isSealed(raw), isTrue);
+      expect(raw.length, ttf.length + 16);
+      // No trace of the font's tables in the clear.
+      expect(String.fromCharCodes(raw).contains('glyf'), isFalse);
+    }
 
     final (project, _) = PixoraFormat.decode(bytes);
     expect(project.assets[ProjectFonts.key('Mine', locked: false)], ttf);
     expect(project.assets[ProjectFonts.key('Secret', locked: true)], ttf);
     expect(project.assets.keys.any((k) => k.contains('Unused')), isFalse);
+  });
+
+  test('fonts used inside smart objects are embedded', () {
+    final inner = doc(['Inner']);
+    final d = PixDocument(
+      name: 'o',
+      width: 100,
+      height: 100,
+      layers: [
+        SmartObjectLayer(
+          LayerProps(name: 'so'),
+          contentId: 'c1',
+          content: inner,
+        ),
+      ],
+    );
+    expect(ProjectFonts.usedFamilies(d), contains('Inner'));
+    final bytes = PixoraFormat.encode(d, {
+      ProjectFonts.key('Inner', locked: true): ttf,
+    });
+    final (project, _) = PixoraFormat.decode(bytes);
+    expect(project.assets[ProjectFonts.key('Inner', locked: true)], ttf);
+  });
+
+  test('sealed fonts round-trip and older files still open', () {
+    final sealed = ProjectFonts.seal(ttf, 'F');
+    expect(ProjectFonts.open(sealed, 'F'), ttf);
+    expect(ProjectFonts.open(sealed, 'G'), isNot(ttf));
+    // A 0.38 locked font (scrambled) inside a project still reads.
+    final old = ProjectFonts.scramble(ttf, 'F');
+    expect(ProjectFonts.isSealed(old), isFalse);
+    expect(ProjectFonts.scramble(old, 'F'), ttf);
   });
 
   test('keys round-trip', () {

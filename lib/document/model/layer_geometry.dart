@@ -34,6 +34,7 @@ class Similarity {
 Layer applySimilarity(Layer layer, Similarity s) => switch (layer) {
   GroupLayer g => g.copyWith(
     children: [for (final c in g.children) applySimilarity(c, s)],
+    artboard: g.artboard == null ? null : _artboardMoved(g.artboard!, s),
   ),
   _ => layer.update((p) {
     final t = p.transform;
@@ -50,6 +51,28 @@ Layer applySimilarity(Layer layer, Similarity s) => switch (layer) {
   }),
 };
 
+/// An artboard under [s]: it stays upright (its centre follows, its size
+/// scales).
+Artboard _artboardMoved(Artboard a, Similarity s) {
+  final r = a.rect;
+  return a.copyWith(
+    rect: Rect.fromCenter(
+      center: s.apply(r.center),
+      width: r.width * s.scale,
+      height: r.height * s.scale,
+    ),
+  );
+}
+
+Artboard _artboardFlipped(Artboard a, Offset axis, bool horizontal) {
+  final r = a.rect;
+  return a.copyWith(
+    rect: horizontal
+        ? Rect.fromLTWH(2 * axis.dx - r.right, r.top, r.width, r.height)
+        : Rect.fromLTWH(r.left, 2 * axis.dy - r.bottom, r.width, r.height),
+  );
+}
+
 /// Mirrors a layer across the vertical (horizontal = true) or horizontal
 /// line through [axis].
 Layer applyFlip(Layer layer, Offset axis, {required bool horizontal}) =>
@@ -59,6 +82,9 @@ Layer applyFlip(Layer layer, Offset axis, {required bool horizontal}) =>
           for (final c in g.children)
             applyFlip(c, axis, horizontal: horizontal),
         ],
+        artboard: g.artboard == null
+            ? null
+            : _artboardFlipped(g.artboard!, axis, horizontal),
       ),
       _ => layer.update((p) {
         final t = p.transform;

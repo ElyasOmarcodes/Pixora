@@ -16,6 +16,9 @@ import 'layer_transform.dart';
 import 'mask.dart';
 import 'patterns.dart';
 import 'text_span_style.dart';
+import 'artboard.dart';
+
+export 'artboard.dart';
 
 part 'layer_icon.dart';
 part 'layer_path.dart';
@@ -1040,6 +1043,7 @@ final class GroupLayer extends Layer {
     List<Layer> children = const [],
     this.expanded = true,
     this.passThrough = false,
+    this.artboard,
   }) : children = List.unmodifiable(children);
 
   final List<Layer> children;
@@ -1053,6 +1057,12 @@ final class GroupLayer extends Layer {
   /// composited on its own first, then blended with its own mode.
   final bool passThrough;
 
+  /// Set when the group is an artboard: a canvas of its own, its layers
+  /// clipped to it.
+  final Artboard? artboard;
+
+  bool get isArtboard => artboard != null;
+
   @override
   LayerKind get kind => LayerKind.group;
 
@@ -1062,17 +1072,21 @@ final class GroupLayer extends Layer {
     children: children,
     expanded: expanded,
     passThrough: passThrough,
+    artboard: artboard,
   );
 
   GroupLayer copyWith({
     List<Layer>? children,
     bool? expanded,
     bool? passThrough,
+    Artboard? artboard,
+    bool clearArtboard = false,
   }) => GroupLayer(
     props,
     children: children ?? this.children,
     expanded: expanded ?? this.expanded,
     passThrough: passThrough ?? this.passThrough,
+    artboard: clearArtboard ? null : (artboard ?? this.artboard),
   );
 
   @override
@@ -1085,6 +1099,7 @@ final class GroupLayer extends Layer {
   Json contentToJson() => {
     if (!expanded) 'expanded': false,
     if (passThrough) 'pass': true,
+    if (artboard != null) 'artboard': artboard!.toJson(),
     'children': [for (final c in children) c.toJson()],
   };
 
@@ -1092,6 +1107,7 @@ final class GroupLayer extends Layer {
     props.copyWith(transform: const LayerTransform()),
     expanded: readBool(m['expanded'], true),
     passThrough: readBool(m['pass']),
+    artboard: Artboard.fromJson(m['artboard']),
     children: [
       for (final c in readList(m['children']))
         if (c is Map) ?Layer.fromJson(readMap(c)),
@@ -1104,9 +1120,15 @@ final class GroupLayer extends Layer {
       other.props == props &&
       other.expanded == expanded &&
       other.passThrough == passThrough &&
+      other.artboard == artboard &&
       listEquals(other.children, children);
 
   @override
-  int get hashCode =>
-      Object.hash(props, expanded, passThrough, Object.hashAll(children));
+  int get hashCode => Object.hash(
+    props,
+    expanded,
+    passThrough,
+    artboard,
+    Object.hashAll(children),
+  );
 }

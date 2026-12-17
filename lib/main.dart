@@ -14,6 +14,7 @@ import 'document/render/blend_shader.dart';
 import 'editor/actions/action_registry.dart';
 import 'features/settings/settings_page.dart' show kAppVersion;
 import 'projects/project_repository.dart';
+import 'ui/widgets/resizable_sheet.dart';
 
 /// [args] carries files passed on the command line — how Windows and Linux
 /// hand over a double-clicked `.pixora` file.
@@ -40,6 +41,7 @@ Future<void> main(List<String> args) async {
   fonts.init().ignore();
   RecentColors.instance.load().ignore();
   PatternLibrary.instance.load().ignore();
+  SheetHeights.load().ignore();
 
   await shader;
   await proofShader;

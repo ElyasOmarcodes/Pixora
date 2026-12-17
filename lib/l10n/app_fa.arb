@@ -1163,5 +1163,12 @@
   "crashContinue": "ادامه",
   "crashLog": "گزارش‌های خرابی",
   "premiumFSmart": "اسمارت آبجکت (تبدیل، ویرایش محتوا، جای‌گذاری PSD)",
-  "premiumGroupLayers": "لایه‌ها"
+  "premiumGroupLayers": "لایه‌ها",
+  "fieldTextSmaller": "متن کوچک‌تر در اینجا (نه روی بوم)",
+  "fieldTextLarger": "متن بزرگ‌تر در اینجا (نه روی بوم)",
+  "expandAllGroups": "باز کردن همه گروه‌ها",
+  "collapseAllGroups": "بستن همه گروه‌ها",
+  "hideGuides": "پنهان",
+  "showGuides": "نمایش",
+  "guidesHiddenNote": "خطوط راهنما پنهان‌اند — تا دوباره نمایش داده نشوند، چسبیدن ندارند."
 }

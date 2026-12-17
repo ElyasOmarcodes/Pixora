@@ -566,10 +566,10 @@ class TransformTool extends EditorTool {
     if (opts.guides) {
       final (gx, gy) = doc.guides.gridLinesPx(doc.size);
       xs
-        ..addAll(doc.guides.vertical)
+        ..addAll(doc.guides.shownVertical)
         ..addAll(gx);
       ys
-        ..addAll(doc.guides.horizontal)
+        ..addAll(doc.guides.shownHorizontal)
         ..addAll(gy);
     }
     if (opts.layers) {

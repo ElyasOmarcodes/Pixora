@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -8,19 +7,19 @@ import '../../premium/premium_page.dart';
 import '../../../app/app_scope.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../document/model/layer.dart';
-import '../../../document/render/document_renderer.dart';
 import '../../../editor/editor_controller.dart';
 import '../../../editor/selection/pixel_selection.dart';
 import '../../../editor/selection/selection_controller.dart';
 import '../../../editor/tools/select_tool.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../ui/layer_style.dart';
-import '../../../ui/widgets/checkerboard.dart';
 import '../../../ui/widgets/color_picker.dart';
 import '../../../ui/widgets/pix_slider.dart';
 import '../editor_scope.dart';
 import 'panel_common.dart';
+import '../widgets/layer_thumbs.dart';
 import '../../../ui/widgets/pix_dialog.dart';
+import '../../../ui/widgets/resizable_sheet.dart';
 
 /// Photoshop's Select menu as one bottom panel: where to select (whole
 /// canvas or one layer), the selection tools, how a new selection combines
@@ -204,10 +203,9 @@ class SelectionPanel extends StatelessWidget {
                           _toast(context, l.needLayerFirst);
                           return;
                         }
-                        final id = await showModalBottomSheet<String>(
+                        final id = await showResizableSheet<String>(
                           context: context,
-                          isScrollControlled: true,
-                          showDragHandle: true,
+                          id: 'layers',
                           builder: (_) => LayerPickSheet(
                             editor: editor,
                             current: targetLayer?.id ?? picked?.id,
@@ -881,9 +879,7 @@ class LayerPickSheet extends StatelessWidget {
     walk(editor.document.layers, 0);
     return SafeArea(
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-        ),
+        constraints: const BoxConstraints(),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -920,9 +916,7 @@ class LayerPickSheet extends StatelessWidget {
                             width: 1.5,
                           ),
                         ),
-                        child: CustomPaint(
-                          painter: _ThumbPainter(layer, editor),
-                        ),
+                        child: LayerThumbImage(layer: layer, editor: editor),
                       ),
                       title: Text(
                         layer.props.name,
@@ -943,37 +937,4 @@ class LayerPickSheet extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ThumbPainter extends CustomPainter {
-  _ThumbPainter(this.layer, this.editor);
-  final Layer layer;
-  final EditorController editor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    paintCheckerboard(
-      canvas,
-      Offset.zero & size,
-      const Color(0xFFFFFFFF),
-      const Color(0xFFE6E6EE),
-      cell: 6,
-    );
-    final box = layerDocumentBounds(layer);
-    if (box.isEmpty || !box.isFinite) return;
-    final s = math.min(
-      (size.width - 4) / box.width,
-      (size.height - 4) / box.height,
-    );
-    canvas
-      ..save()
-      ..translate(size.width / 2, size.height / 2)
-      ..scale(s)
-      ..translate(-box.center.dx, -box.center.dy);
-    editor.viewRenderer(s * 2).paintLayer(canvas, layer);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_ThumbPainter old) => old.layer != layer;
 }
