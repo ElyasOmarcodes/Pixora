@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/crash/crash_reporter.dart';
 import '../../core/colors/print_profile.dart';
 import '../home/widgets/color_mode_sheet.dart';
 import '../home/widgets/psd_import_sheet.dart';
@@ -310,6 +311,18 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     }
     // Fonts the project carries (plain ones join the user's fonts).
     if (widget.nested) return;
+    final doc = widget.project.document;
+    var bytes = 0;
+    for (final b in widget.project.assets.values) {
+      bytes += b.length;
+    }
+    CrashReporter.instance.beginEditing(
+      doc.name,
+      info:
+          '${doc.allLayers.length} layers, ${doc.width.round()}×'
+          '${doc.height.round()} px, ${(bytes / 1048576).toStringAsFixed(1)} '
+          'MB of images',
+    );
     unawaited(_services.fonts.useProjectFonts(widget.project.assets));
     unawaited(
       _services.projects
@@ -321,6 +334,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (!widget.nested) CrashReporter.instance.endEditing();
     Eyedropper.capture = widget.nested ? _outerCapture : null;
     PrintProfile.activePaper.value = widget.nested ? _outerPaper : null;
     _saveTimer?.cancel();
@@ -339,7 +353,41 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
 
   bool get _dirty => _editor.revision != _savedRevision;
 
+  /// When the oldest unsaved change was made: autosave waits for a pause
+  /// in editing, but never longer than [_maxUnsaved] (continuous editing
+  /// used to put saving off until the app was gone).
+  DateTime? _unsavedSince;
+  static const _maxUnsaved = Duration(seconds: 8);
+  int _stepRevision = 0;
+
+  /// Leaving the app (another app, the home screen, the screen off): save
+  /// now — Android may end a background app without warning.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (widget.nested) return;
+    final away =
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused;
+    CrashReporter.instance.background(
+      state == AppLifecycleState.hidden || state == AppLifecycleState.paused,
+    );
+    if (away && _dirty && _services.settings.autosave) {
+      if (_editor.isPreviewing) _editor.commit('edit');
+      _saveTimer?.cancel();
+      unawaited(_save());
+    }
+  }
+
   void _onEditorChanged() {
+    if (!widget.nested && _editor.revision != _stepRevision) {
+      _stepRevision = _editor.revision;
+      final label = _editor.history.undoLabel;
+      CrashReporter.instance.step(
+        '${label ?? 'change'} · ${_editor.document.allLayers.length} layers'
+        '${_editor.selectedId == null ? '' : ' · selected ${_editor.selectedLayer?.runtimeType}'}',
+      );
+    }
     // Colour pickers work in ink for print documents.
     PrintProfile.activePaper.value = PrintPaper.of(_editor.document.print);
     if (_editor.selectedId != _lastSelection) {
@@ -359,8 +407,11 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         _services.settings.autosave &&
         _dirty &&
         !_editor.isPreviewing) {
+      final since = _unsavedSince ??= DateTime.now();
       _saveTimer?.cancel();
-      _saveTimer = Timer(const Duration(milliseconds: 1400), _save);
+      _saveTimer = DateTime.now().difference(since) > _maxUnsaved
+          ? Timer(Duration.zero, _save)
+          : Timer(const Duration(milliseconds: 1400), _save);
     }
     // Live previews (dragging, pen, sliders) repaint the canvas and the
     // widgets that listen to the editor themselves; rebuilding the whole
@@ -379,6 +430,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     try {
       final doc = _editor.document;
       final rev = _editor.revision;
+      final started = DateTime.now();
       final thumb = await _editor.renderer.renderPng(doc, maxSide: 420);
       await _services.projects.save(
         doc,
@@ -386,6 +438,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         thumbnail: thumb,
       );
       _savedRevision = rev;
+      // Changes made while writing stay unsaved, counted from then.
+      _unsavedSince = _dirty ? started : null;
+      CrashReporter.instance.saved();
       if (mounted) setState(() {});
     } catch (e) {
       debugPrint('Pixora: save failed: $e');

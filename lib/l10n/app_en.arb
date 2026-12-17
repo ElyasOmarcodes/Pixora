@@ -1378,5 +1378,40 @@
   "fxBlues": "Blues",
   "fxMagentas": "Magentas",
   "fxThresholdLevel": "Threshold level",
-  "fxAdjustNote": "Changes every layer below it"
+  "fxAdjustNote": "Changes every layer below it",
+  "crashTitle": "Pixora closed unexpectedly",
+  "crashCauseMemory": "The phone ran out of memory for the app.",
+  "crashCauseNative": "A crash in the graphics or system code.",
+  "crashCauseCrash": "An error in the app.",
+  "crashCauseFreeze": "The app stopped responding.",
+  "crashCauseKilled": "The system stopped the app.",
+  "crashCauseUnknown": "The app stopped while you were editing.",
+  "crashSaved": "Your work on «{project}» was saved at {time}.",
+  "@crashSaved": {
+    "placeholders": {
+      "project": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "crashNotSaved": "«{project}» was not saved during this session.",
+  "@crashNotSaved": {
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "crashSendHint": "Sending this report helps fix the problem. It holds only technical details and the project's name — no images or texts from your design.",
+  "crashDetails": "Technical details",
+  "crashCopy": "Copy",
+  "crashCopied": "Report copied",
+  "crashPasteHint": "Report copied — paste it in the chat",
+  "crashSendVia": "Send the report",
+  "crashOtherApp": "Other app",
+  "crashContinue": "Continue",
+  "crashLog": "Crash reports"
 }

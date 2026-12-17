@@ -134,6 +134,10 @@ class MainActivity : FlutterActivity() {
                         ),
                     )
                     "model" -> result.success("${Build.MANUFACTURER} ${Build.MODEL}")
+                    // Crash report: why the system ended the last run
+                    // (out of memory, a native crash, a freeze…).
+                    "lastExit" -> result.success(lastExit())
+                    "memory" -> result.success(memoryInfo())
                     else -> result.notImplemented()
                 }
             }
@@ -238,6 +242,57 @@ class MainActivity : FlutterActivity() {
         }
         walk(rootId, "", 0)
         return mapOf("folder" to name, "files" to files)
+    }
+
+    private fun lastExit(): Map<String, Any?>? {
+        if (Build.VERSION.SDK_INT < 30) return null
+        return try {
+            val am = getSystemService(android.app.ActivityManager::class.java)
+            val e = am.getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull()
+                ?: return null
+            var trace: String? = null
+            // Freezes come with a readable thread dump (native crashes with
+            // a binary tombstone, left out).
+            if (e.reason == android.app.ApplicationExitInfo.REASON_ANR) {
+                try {
+                    e.traceInputStream?.use { s ->
+                        val buf = ByteArray(24 * 1024)
+                        val n = s.read(buf)
+                        if (n > 0) trace = String(buf, 0, n)
+                    }
+                } catch (_: Throwable) {}
+            }
+            mapOf(
+                "reason" to e.reason,
+                "status" to e.status,
+                "description" to e.description,
+                "timestamp" to e.timestamp,
+                "pss" to e.pss,
+                "rss" to e.rss,
+                "importance" to e.importance,
+                "trace" to trace,
+            )
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun memoryInfo(): Map<String, Any?> {
+        val am = getSystemService(android.app.ActivityManager::class.java)
+        val mi = android.app.ActivityManager.MemoryInfo()
+        am.getMemoryInfo(mi)
+        val rt = Runtime.getRuntime()
+        return mapOf(
+            "avail" to mi.availMem,
+            "total" to mi.totalMem,
+            "low" to mi.lowMemory,
+            "threshold" to mi.threshold,
+            "nativeHeap" to android.os.Debug.getNativeHeapAllocatedSize(),
+            "javaHeap" to (rt.totalMemory() - rt.freeMemory()),
+            "memoryClass" to am.memoryClass,
+            "largeMemoryClass" to am.largeMemoryClass,
+            "sdk" to Build.VERSION.SDK_INT,
+        )
     }
 
     private fun segmentSubject(rgba: ByteArray, width: Int, height: Int, result: MethodChannel.Result) {

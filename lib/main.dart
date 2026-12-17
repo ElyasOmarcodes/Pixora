@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'app/app_scope.dart';
 import 'app/pixora_app.dart';
 import 'core/colors/recent_colors.dart';
+import 'core/crash/crash_reporter.dart';
 import 'core/fonts/font_catalog.dart';
 import 'core/patterns/pattern_library.dart';
 import 'core/platform/platform_services.dart';
@@ -11,12 +12,16 @@ import 'core/settings/app_settings.dart';
 import 'core/colors/print_profile.dart';
 import 'document/render/blend_shader.dart';
 import 'editor/actions/action_registry.dart';
+import 'features/settings/settings_page.dart' show kAppVersion;
 import 'projects/project_repository.dart';
 
 /// [args] carries files passed on the command line — how Windows and Linux
 /// hand over a double-clicked `.pixora` file.
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Catches errors from here on, and finds out whether the last run
+  // crashed (its report is shown once the app is up).
+  await CrashReporter.instance.init(version: kAppVersion);
   // Edge to edge, like native Android apps: the app draws behind
   // transparent status and navigation bars.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge).ignore();

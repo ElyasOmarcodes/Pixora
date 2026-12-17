@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
+import '../../core/crash/crash_reporter.dart';
+import '../crash/crash_report_page.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/widgets/pixora_logo.dart';
 import '../onboarding/onboarding.dart';
@@ -37,7 +39,20 @@ class _SplashPageState extends State<SplashPage>
     // Language → permissions → intro on first launch; home afterwards.
     final page = await Onboarding.firstPage(context);
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
+    final nav = Navigator.of(context);
+    final crash = CrashReporter.instance.pending;
+    CrashReporter.instance.pending = null;
+    if (crash != null) {
+      // Over the home page: what happened last time, and how to report it.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => nav.push(
+          MaterialPageRoute<void>(
+            builder: (_) => CrashReportPage(report: crash),
+          ),
+        ),
+      );
+    }
+    nav.pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: PixTokens.slow,
         pageBuilder: (_, _, _) => page,

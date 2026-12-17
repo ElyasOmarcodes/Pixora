@@ -159,6 +159,10 @@ class DocumentRenderer {
   /// is short, so the app (its toolbar icons too) keeps drawing.
   static void trimMemory([LayerRasterCache? cache]) {
     cache?.clear();
+    for (final img in _blendCache.values) {
+      img.dispose();
+    }
+    _blendCache.clear();
     _ShapeSource.trim();
     MaskJobCache.instance.trim();
   }
