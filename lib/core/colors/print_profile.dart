@@ -242,11 +242,41 @@ class PrintProfile {
   }
 
   static ui.FragmentProgram? _program;
+  static ui.FragmentProgram? _filterProgram;
+  ui.ImageFilter? _filter;
+
+  /// The soft proof as a GPU image filter for a layer of the canvas (no
+  /// copy of the screen each frame); null where the engine can't (Skia).
+  ui.ImageFilter? get proofFilter {
+    if (_filter != null) return _filter;
+    final prog = _filterProgram;
+    final lut = _lutImage;
+    if (prog == null ||
+        lut == null ||
+        !ui.ImageFilter.isShaderFilterSupported) {
+      return null;
+    }
+    try {
+      final shader = prog.fragmentShader()
+        ..setFloat(2, n.toDouble())
+        ..setImageSampler(1, lut);
+      return _filter = ui.ImageFilter.shader(shader);
+    } catch (e) {
+      debugPrint('Pixora: soft-proof filter unavailable: $e');
+      _filterProgram = null;
+      return null;
+    }
+  }
 
   /// Loads the soft-proof shader (call once at startup).
   static Future<void> loadShader() async {
     try {
       _program = await ui.FragmentProgram.fromAsset('shaders/cmyk_proof.frag');
+      if (ui.ImageFilter.isShaderFilterSupported) {
+        _filterProgram = await ui.FragmentProgram.fromAsset(
+          'shaders/cmyk_proof_filter.frag',
+        );
+      }
     } catch (e) {
       debugPrint('Pixora: soft-proof shader unavailable: $e');
     }

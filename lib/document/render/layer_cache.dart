@@ -51,9 +51,9 @@ class LayerRasterCache {
   /// Memory budget in pixels (4 bytes each).
   final int maxPixels;
 
-  final LinkedHashMap<(Layer, double, int, int), CachedLayer> _entries =
-      LinkedHashMap();
-  final Map<(Layer, double, int, int), int> _used = {};
+  final LinkedHashMap<(Layer, double, int, int, ui.Rect?), CachedLayer>
+  _entries = LinkedHashMap();
+  final Map<(Layer, double, int, int, ui.Rect?), int> _used = {};
   int _pixels = 0;
   int _frame = 0;
 
@@ -63,7 +63,8 @@ class LayerRasterCache {
   /// frame, filled graphics memory and closed the app on large projects.
   void beginFrame() => _frame++;
 
-  bool _pinned((Layer, double, int, int) k) => (_used[k] ?? -9) >= _frame - 1;
+  bool _pinned((Layer, double, int, int, ui.Rect?) k) =>
+      (_used[k] ?? -9) >= _frame - 1;
 
   /// Makes room for a bitmap of [pixels], dropping only bitmaps not in the
   /// working set, and tells whether it now fits.
@@ -94,20 +95,29 @@ class LayerRasterCache {
     return last != null && last.$1 != key && now - last.$2 < 350;
   }
 
-  CachedLayer? lookup((Layer, double, int, int) key) {
+  /// The bitmap for [key], if kept. With [pin] it joins the working set
+  /// (see [beginFrame]); without, it stays free to make room.
+  CachedLayer? lookup(
+    (Layer, double, int, int, ui.Rect?) key, {
+    bool pin = true,
+  }) {
     final hit = _entries.remove(key);
     if (hit != null) {
       _entries[key] = hit;
-      _used[key] = _frame;
+      if (pin) _used[key] = _frame;
     }
     return hit;
   }
 
-  void put((Layer, double, int, int) key, CachedLayer entry) {
+  void put(
+    (Layer, double, int, int, ui.Rect?) key,
+    CachedLayer entry, {
+    bool pin = true,
+  }) {
     final old = _entries.remove(key);
     if (old != null) _drop(old);
     _entries[key] = entry;
-    _used[key] = _frame;
+    if (pin) _used[key] = _frame;
     _pixels += entry.pixels;
     while (_pixels > maxPixels && _entries.length > 1) {
       final k = _entries.keys.first;

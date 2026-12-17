@@ -147,7 +147,23 @@ class DocumentRenderer {
     this.cache,
     this.pixelScale = 1,
     this.live = false,
+    this.region,
+    this.active,
   });
+
+  /// The layers being edited (the selection) when painting the on-screen
+  /// canvas with [cache] and [region]: everything else is drawn from
+  /// flattened images — the layers under them as one image, the ones
+  /// above as another — as Photoshop, Procreate and Krita do, so a frame
+  /// costs the same with ten layers or five hundred.
+  final Set<String>? active;
+
+  /// The part of the document (document space) the picture being drawn
+  /// can show: cached bitmaps cover only this much of each layer. A
+  /// zoomed-in canvas, or a shape reaching far past the page, no longer
+  /// keeps bitmaps of pixels nobody sees — that filled the memory budget,
+  /// and the layers left out were re-rendered every frame.
+  final Rect? region;
 
   /// Drawing for the on-screen canvas (also when rendering its cached
   /// bitmaps): slow filters may show their last result while a layer
@@ -159,6 +175,10 @@ class DocumentRenderer {
   /// is short, so the app (its toolbar icons too) keeps drawing.
   static void trimMemory([LayerRasterCache? cache]) {
     cache?.clear();
+    for (final (img, _) in _runs.values) {
+      img.dispose();
+    }
+    _runs.clear();
     for (final img in _blendCache.values) {
       img.dispose();
     }
@@ -264,18 +284,270 @@ class DocumentRenderer {
       ..clipRect(bounds)
       // Isolate the document so blend modes never mix with the UI behind.
       ..saveLayer(bounds, Paint());
-    paintLayers(
-      canvas,
-      doc.layers,
-      hidden: hidden,
-      under: (c) => paintBackground(c, doc),
-      // What the background looks like, for reusing shader-blended results.
-      underKey: (doc.background, doc.backgroundEffects, doc.width, doc.height),
-      area: bounds,
-    );
+    if (!_paintFlattened(canvas, doc, hidden)) {
+      paintLayers(
+        canvas,
+        doc.layers,
+        hidden: hidden,
+        under: (c) => paintBackground(c, doc),
+        // What the background looks like, for reusing shader-blended results.
+        underKey: _backgroundKey(doc),
+        area: bounds,
+      );
+    }
     canvas
       ..restore()
       ..restore();
+  }
+
+  /// What the background looks like, as a value: every edit copies the
+  /// document and with it the list of background effects, so the list
+  /// itself never matched — results made for the background were redone
+  /// for every frame of a drag.
+  static Object _backgroundKey(PixDocument doc) => (
+    doc.background,
+    Object.hashAll(doc.backgroundEffects),
+    doc.width,
+    doc.height,
+  );
+
+  /// Flattened images of runs of layers that are not being edited (see
+  /// [active]), most recent last.
+  static final LinkedHashMap<_RunKey, (ui.Image, Rect)> _runs = LinkedHashMap();
+
+  /// Counts layers drawn from a result still being computed (a style, a
+  /// stroke, an image not decoded yet): a run drawn with one is not kept.
+  static int _inexact = 0;
+
+  /// [paint] with idle layers from flattened images. False when it does
+  /// not apply (not the canvas, or shader blend modes that need what lies
+  /// beneath at paint time).
+  bool _paintFlattened(Canvas canvas, PixDocument doc, Set<String> hidden) {
+    final region = this.region, active = this.active;
+    if (cache == null || region == null || active == null) return false;
+    bool shown(Layer l) => l.props.visible && !hidden.contains(l.id);
+    final list = _passThrough(doc.layers, shown);
+    bool backdrop(List<Layer> u) => u.any(
+      (l) =>
+          shown(l) &&
+          l.props.opacity > 0 &&
+          (l is AdjustmentLayer || !l.props.clip) &&
+          _needsBackdrop(l),
+    );
+    final area = region.intersect(doc.bounds);
+    if (area.isEmpty) return true;
+    // Units: a layer and the layers clipped to it.
+    final units = <List<Layer>>[];
+    var i = 0;
+    while (i < list.length) {
+      var j = i + 1;
+      while (j < list.length && list[j].props.clip) {
+        j++;
+      }
+      units.add(list.sublist(i, j));
+      i = j;
+    }
+    bool isActive(List<Layer> u) => u.any((l) => _holdsAny(l, active));
+    var first = units.indexWhere(isActive);
+    if (first < 0) first = units.length;
+    // A shader blend or adjustment above a layer being edited needs that
+    // layer beneath it at paint time: not flattened.
+    if (units.skip(first).any(backdrop)) return false;
+    final hiddenKey = (hidden.toList()..sort()).join('|');
+    // Under the first layer being edited, with the background: exact for
+    // every blend mode, since it is what those layers blend with.
+    _drawRun(
+      canvas,
+      doc,
+      [for (final u in units.take(first)) ...u],
+      area,
+      hidden,
+      hiddenKey,
+      background: true,
+      slot: '__under__',
+    );
+    var k = first;
+    while (k < units.length) {
+      if (isActive(units[k]) || !_associative(units[k])) {
+        paintLayers(canvas, units[k], hidden: hidden);
+        k++;
+        continue;
+      }
+      // Above it: normal layers flatten onto transparency the same as
+      // onto the canvas, so a run of them is one image too.
+      var m = k;
+      while (m < units.length &&
+          !isActive(units[m]) &&
+          _associative(units[m])) {
+        m++;
+      }
+      final run = [for (final u in units.sublist(k, m)) ...u];
+      _drawRun(
+        canvas,
+        doc,
+        run,
+        area,
+        hidden,
+        hiddenKey,
+        background: false,
+        slot: run.first.id,
+      );
+      k = m;
+    }
+    return true;
+  }
+
+  static bool _holdsAny(Layer l, Set<String> ids) {
+    if (ids.contains(l.id)) return true;
+    if (l is GroupLayer) {
+      for (final c in l.children) {
+        if (_holdsAny(c, ids)) return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether [unit] composites with plain source-over everywhere (its own
+  /// blend mode and every style's), so flattening it apart from what lies
+  /// beneath changes nothing.
+  static bool _associative(List<Layer> unit) {
+    final l = unit.first;
+    if (l is AdjustmentLayer) return false;
+    if (l.props.blendMode != PixBlendMode.normal) return false;
+    for (final e in l.props.effects) {
+      if (!e.enabled || e.type == 'colorFill') continue;
+      if (e.number('blend', 0).round() != 0) return false;
+    }
+    final st = l.props.stroke;
+    if (st != null && st.visible && st.blend != PixBlendMode.normal) {
+      return false;
+    }
+    return true;
+  }
+
+  /// Draws [layers] (whole units), with the background when asked, from
+  /// a flattened image of [area] — made now if missing. A run that keeps
+  /// changing, or holds a result still computing, is painted directly.
+  void _drawRun(
+    Canvas canvas,
+    PixDocument doc,
+    List<Layer> layers,
+    Rect area0,
+    Set<String> hidden,
+    String hiddenKey, {
+    required bool background,
+    required String slot,
+  }) {
+    if (layers.isEmpty && !background) return;
+    void draw(Canvas c) {
+      if (!background) {
+        paintLayers(c, layers, hidden: hidden);
+      } else if (layers.isEmpty) {
+        paintBackground(c, doc);
+      } else {
+        // Shader blends and adjustments in it see the background too.
+        paintLayers(
+          c,
+          layers,
+          hidden: hidden,
+          under: (c) => paintBackground(c, doc),
+          underKey: _backgroundKey(doc),
+          area: doc.bounds,
+        );
+      }
+    }
+
+    final key = _RunKey(
+      layers,
+      background ? _backgroundKey(doc) : null,
+      pixelScale,
+      area0,
+      TextLayoutCache.generation,
+      assets.revision,
+      hiddenKey,
+    );
+    final hit = _runs.remove(key);
+    if (hit != null) {
+      _runs[key] = hit;
+      _drawRunImage(canvas, hit.$1, hit.$2);
+      return;
+    }
+    if (cache!.isHot(('run', slot), key)) {
+      draw(canvas);
+      return;
+    }
+    var s = pixelScale;
+    final px = area0.width * area0.height * s * s;
+    if (px > _maxRunPixels) s *= math.sqrt(_maxRunPixels / px);
+    // On whole pixels of the image: a fraction of a pixel stretched the
+    // image and softened every edge.
+    final area = Rect.fromLTRB(
+      (area0.left * s).floorToDouble() / s,
+      (area0.top * s).floorToDouble() / s,
+      (area0.right * s).ceilToDouble() / s,
+      (area0.bottom * s).ceilToDouble() / s,
+    );
+    final w = math.max(1, (area.width * s).round());
+    final h = math.max(1, (area.height * s).round());
+    final inexact = _inexact, stale = _ShapeSource.staleServed;
+    // Recorded in document space, so it can also be drawn as it is.
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec)..clipRect(area);
+    _flattening = true;
+    try {
+      draw(c);
+    } finally {
+      _flattening = false;
+    }
+    final pic = rec.endRecording();
+    if (_inexact != inexact || _ShapeSource.staleServed != stale) {
+      // Still catching up: draw it as it is now, keep nothing.
+      canvas.drawPicture(pic);
+      pic.dispose();
+      return;
+    }
+    final raster = ui.PictureRecorder();
+    Canvas(raster)
+      ..scale(w / area.width, h / area.height)
+      ..translate(-area.left, -area.top)
+      ..drawPicture(pic);
+    final framed = raster.endRecording();
+    final img = framed.toImageSync(w, h);
+    framed.dispose();
+    pic.dispose();
+    _runs[key] = (img, area);
+    // Pictures already holding an image keep it alive when disposed.
+    var total = 0;
+    for (final (i, _) in _runs.values) {
+      total += i.width * i.height;
+    }
+    while (_runs.length > 1 &&
+        (_runs.length > _maxRuns || total > _maxRunsPixels)) {
+      final (old, _) = _runs.remove(_runs.keys.first)!;
+      total -= old.width * old.height;
+      old.dispose();
+    }
+    _drawRunImage(canvas, img, area);
+  }
+
+  static const _maxRuns = 4;
+  static const _maxRunsPixels = 28 * 1024 * 1024;
+
+  /// Painting a run into its flattened image: the layer bitmaps it uses
+  /// are not needed once the image exists, so they don't hold memory the
+  /// layers drawn live need.
+  static bool _flattening = false;
+
+  static final Expando<Rect> _fullBounds = Expando();
+  static const double _maxRunPixels = 12e6;
+
+  static void _drawRunImage(Canvas canvas, ui.Image img, Rect area) {
+    canvas.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      area,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
   }
 
   /// Paints a smart object's content centred on the origin, clipped to its
@@ -2037,6 +2309,10 @@ class DocumentRenderer {
       switch (l) {
         ShapeLayer() || IconLayer() => true,
         TextLayer t => t.background == null && t.curve.abs() < 0.5,
+        // A filled path without a line of its own (Photoshop's vector
+        // shapes): the stroke follows the path, never its pixels — the
+        // pixel route rebuilt a zoomed-in band every frame.
+        PathLayer p => p.fill != null && p.strokeWidth <= 0,
         _ => false,
       };
 
@@ -2068,6 +2344,9 @@ class DocumentRenderer {
       case IconLayer l:
         final path = iconPath(l);
         outline = (c) => c.drawPath(path, _outlinePaint(width, s.join));
+      case PathLayer l:
+        final path = pathLayerPath(l);
+        outline = (c) => c.drawPath(path, _outlinePaint(width, s.join));
       case TextLayer l when l.background == null && l.curve.abs() < 0.5:
         final entry = TextLayoutCache.instance.entry(l);
         outline = (c) => entry.paintOutline(c, width, join: s.join);
@@ -2092,6 +2371,8 @@ class DocumentRenderer {
               c.drawPath(buildShapePath(l), p);
             case IconLayer l:
               c.drawPath(iconPath(l), p);
+            case PathLayer l:
+              c.drawPath(pathLayerPath(l), p);
             case TextLayer l:
               TextLayoutCache.instance
                   .entry(l)
@@ -2164,21 +2445,53 @@ class DocumentRenderer {
     return false;
   }
 
+  /// The part of [full] (a layer's bitmap area, positioned at the origin)
+  /// worth a bitmap: what [region] shows of it, on a coarse grid so moving
+  /// the layer a little keeps the same bitmap. Null: all of it; empty: none.
+  Rect? _cropOf(Rect full, LayerTransform t) {
+    final r = region;
+    if (r == null) return null;
+    final view = r.shift(Offset(-t.x, -t.y));
+    final inside = full.intersect(view);
+    if (inside.isEmpty) return Rect.zero;
+    // Nearly all of it in view: keep it whole (stable while dragging).
+    if (inside.width * inside.height >= full.width * full.height * 0.8) {
+      return null;
+    }
+    final g = math.max(16.0, r.longestSide / 4);
+    final snapped = Rect.fromLTRB(
+      (inside.left / g).floor() * g,
+      (inside.top / g).floor() * g,
+      (inside.right / g).ceil() * g,
+      (inside.bottom / g).ceil() * g,
+    ).intersect(full);
+    return snapped.width * snapped.height >= full.width * full.height * 0.8
+        ? null
+        : snapped;
+  }
+
   /// Renders [layer] (at the document origin, full opacity) into bitmaps
   /// at the current resolution — one per differently blended part, so
   /// each still blends with the layers beneath — or returns the cached
   /// ones. [blend] is the mode of the layer itself.
   CachedLayer? _cachedBitmap(Layer layer, BlendMode blend) {
     if (layer is RasterLayer && assets.imageOf(layer.assetId) == null) {
+      _inexact++;
       return null; // not decoded yet — don't cache the placeholder
     }
     if (layer is SmartObjectLayer) {
       for (final id in layer.content.renderAssets) {
-        if (assets.imageOf(id) == null) return null;
+        if (assets.imageOf(id) == null) {
+          _inexact++;
+          return null;
+        }
       }
     }
     for (final id in [...layer.props.maskAssets, ...layer.fillAssets]) {
-      if (assets.imageOf(id) == null) return null;
+      if (assets.imageOf(id) == null) {
+        _inexact++;
+        return null;
+      }
     }
 
     final p = layer.props;
@@ -2190,18 +2503,24 @@ class DocumentRenderer {
         clip: false,
       ),
     );
-    // Power-of-two resolution buckets: zooming re-renders only when the
-    // needed detail doubles or halves.
-    var bucket = 1.0;
+    // Resolution in steps of √2 (the canvas picture's own detail steps):
+    // power-of-two steps kept up to four times the pixels the screen
+    // needs, which filled the memory budget on big projects.
     final want = pixelScale.clamp(1 / 64, 16.0);
-    while (bucket < want) {
-      bucket *= 2;
-    }
-    while (bucket / 2 >= want) {
-      bucket /= 2;
-    }
-    final key = (base, bucket, TextLayoutCache.generation, blend.index);
-    final hit = cache!.lookup(key);
+    final bucket = math
+        .pow(2, (math.log(want) / math.ln2 * 2 - 1e-9).ceil() / 2)
+        .toDouble();
+    // Measured once per layer state: for a smart object or a long path
+    // it took longer than drawing the cached bitmap.
+    Rect bounds() =>
+        _fullBounds[layer] ??= layerDocumentBounds(base)
+            .inflate(_effectSpill([base]) + 4);
+    final full0 = region == null ? null : bounds();
+    final crop0 = full0 == null || full0.isEmpty || !full0.isFinite
+        ? null
+        : _cropOf(full0, layer.props.transform);
+    final key = (base, bucket, TextLayoutCache.generation, blend.index, crop0);
+    final hit = cache!.lookup(key, pin: !_flattening);
     if (hit != null) return hit;
     // Changing every frame (a slider, a rotate gesture): a bitmap would be
     // stale by the next frame, so paint directly instead.
@@ -2211,8 +2530,13 @@ class DocumentRenderer {
     }
     if (_hotLayer == layer.id) _hotLayer = null;
 
-    final rect = layerDocumentBounds(base).inflate(_effectSpill([base]) + 4);
-    if (rect.isEmpty || !rect.isFinite) return null;
+    final full = full0 ?? bounds();
+    if (full.isEmpty || !full.isFinite) return null;
+    final crop = crop0;
+    if (crop != null && crop.isEmpty) {
+      return CachedLayer(const [], full, bucket);
+    }
+    final rect = crop ?? full;
     final longest = math.max(rect.width, rect.height);
     // At most 4096 px long and 6 M pixels (24 MB) per layer, so a zoomed-in
     // design never exhausts graphics memory.
@@ -2223,7 +2547,10 @@ class DocumentRenderer {
     // A style still computing: paint directly until it is ready.
     if (layer.props.effects.any((e) => e.enabled && _isSlowStyle(e))) {
       final jobs = _styleJobs(base, s, (_) {}, null, start: false);
-      if (jobs.any((j) => !j.exact)) return null;
+      if (jobs.any((j) => !j.exact)) {
+        _inexact++;
+        return null;
+      }
     }
     // Likewise a stroke band still computing.
     final st = base.props.stroke;
@@ -2232,7 +2559,10 @@ class DocumentRenderer {
         !st.bursts &&
         (!_hasVectorOutline(base) || _reachOf(this, base) > 0)) {
       final job = _strokeJob(base, st, (_) {}, s, start: false);
-      if (job != null && !job.exact) return null;
+      if (job != null && !job.exact) {
+        _inexact++;
+        return null;
+      }
     }
     // Zoomed in past the bitmap's size limit: curved text with nothing
     // else costly is drawn directly — it keeps its own sharp bitmap of the
@@ -2270,7 +2600,8 @@ class DocumentRenderer {
       final recorder = ui.PictureRecorder();
       final c = Canvas(recorder)
         ..scale(w / rect.width, h / rect.height)
-        ..translate(-rect.left, -rect.top);
+        ..translate(-rect.left, -rect.top)
+        ..clipRect(rect);
       base.props.transform.applyTo(c);
       draw(c);
       final picture = recorder.endRecording();
@@ -2330,7 +2661,7 @@ class DocumentRenderer {
       }
       return null; // painted directly this frame
     }
-    cache!.put(key, entry);
+    cache!.put(key, entry, pin: !_flattening);
     return entry;
   }
 
@@ -4231,4 +4562,47 @@ class _BlendKey {
     under,
     Object.hashAll(layers.map(identityHashCode)),
   );
+}
+
+/// What a flattened run image shows (see DocumentRenderer._drawRun).
+class _RunKey {
+  _RunKey(
+    this.layers,
+    this.under,
+    this.scale,
+    this.area,
+    this.gen,
+    this.revision,
+    this.hidden,
+  );
+  final List<Layer> layers;
+  final Object? under;
+  final double scale;
+  final Rect area;
+  final int gen, revision;
+  final String hidden;
+
+  @override
+  late final int hashCode = Object.hash(
+    Object.hashAll(layers),
+    under,
+    scale,
+    area,
+    gen,
+    revision,
+    hidden,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _RunKey &&
+          other.hashCode == hashCode &&
+          other.scale == scale &&
+          other.area == area &&
+          other.gen == gen &&
+          other.revision == revision &&
+          other.hidden == hidden &&
+          other.under == under &&
+          listEquals(other.layers, layers);
 }

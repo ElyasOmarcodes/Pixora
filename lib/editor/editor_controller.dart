@@ -101,8 +101,17 @@ class EditorController extends ChangeNotifier {
 
   /// Renderer for the canvas at [pixelScale] output pixels per document
   /// pixel, drawing expensive layers from [rasterCache].
-  DocumentRenderer viewRenderer(double pixelScale) =>
-      DocumentRenderer(assets, cache: rasterCache, pixelScale: pixelScale);
+  DocumentRenderer viewRenderer(
+    double pixelScale, {
+    Rect? region,
+    Set<String>? active,
+  }) => DocumentRenderer(
+    assets,
+    cache: rasterCache,
+    pixelScale: pixelScale,
+    region: region,
+    active: active,
+  );
 
   void _onAssetsChanged() {
     // Text layouts bake their shader; rebuild them once an image pattern

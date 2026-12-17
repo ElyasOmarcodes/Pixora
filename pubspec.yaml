@@ -43,6 +43,7 @@ flutter:
     - shaders/lut.frag
     - shaders/arith.frag
     - shaders/cmyk_proof.frag
+    - shaders/cmyk_proof_filter.frag
     - shaders/adjust.frag
   assets:
     - assets/icons/

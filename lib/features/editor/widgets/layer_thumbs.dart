@@ -11,6 +11,7 @@ import '../../../document/effects/tone.dart' show ToneHistogram;
 import '../../../document/model/layer.dart';
 import '../../../document/model/layer_transform.dart';
 import '../../../document/render/document_renderer.dart';
+import '../../../document/render/layer_cache.dart';
 import '../../../editor/editor_controller.dart';
 import '../../../ui/widgets/checkerboard.dart';
 
@@ -54,10 +55,12 @@ class LayerThumbs {
   ) {
     final hit = _cache.remove(layer.id);
     if (hit != null) _cache[layer.id] = hit;
+    // What the thumbnail shows, compared by value: moving a layer, or
+    // editing a sibling (which copies the group), no longer redraws it.
     final fresh =
         hit != null &&
-        identical(hit.layer, layer) &&
-        hit.generation == generation;
+        hit.generation == generation &&
+        (identical(hit.layer, layer) || hit.plain == _plainOf(layer));
     if (!fresh) {
       final waiting = _queue.remove(layer.id);
       _queue[layer.id] = _Job(
@@ -181,10 +184,12 @@ class LayerThumbs {
       }
       _queue.remove(job.layer.id);
       renders++;
+      final plain = _plainOf(job.layer);
       final entry = _Entry(
         job.layer,
+        plain,
         job.generation,
-        _render(job.layer, job.editor),
+        _render(plain, job.editor),
         _cache[job.layer.id]?.tone,
       );
       _cache[job.layer.id] = entry;
@@ -210,7 +215,15 @@ class LayerThumbs {
   /// shows the layer's content without its layer styles (they are listed
   /// under the row) — so no effect silhouettes are computed for it, and
   /// the canvas's effect caches stay untouched.
-  static ui.Image _render(Layer layer, EditorController editor) {
+  /// Smart objects and other costly layers inside groups, at thumbnail
+  /// size: a group's thumbnail reuses them instead of drawing every
+  /// nested document again.
+  static final LayerRasterCache _bitmaps = LayerRasterCache(
+    maxPixels: 4 * 1024 * 1024,
+  );
+
+  /// [layer] as its thumbnail shows it: no styles, opacity or position.
+  static Layer _plainOf(Layer layer) {
     LayerProps bare(LayerProps p) => p.copyWith(
       opacity: 1,
       visible: true,
@@ -239,6 +252,10 @@ class LayerThumbs {
         ),
       );
     }
+    return plain;
+  }
+
+  static ui.Image _render(Layer plain, EditorController editor) {
     final box = layerLocalRect(plain);
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -251,9 +268,11 @@ class LayerThumbs {
         ..translate(-box.center.dx, -box.center.dy);
       // No shared raster cache: thumbnails must not evict the canvas's
       // bitmaps.
+      _bitmaps.beginFrame();
       DocumentRenderer(
         editor.assets,
         pixelScale: fit,
+        cache: _bitmaps,
       ).paintLayer(canvas, plain);
     }
     final picture = recorder.endRecording();
@@ -264,8 +283,9 @@ class LayerThumbs {
 }
 
 class _Entry {
-  _Entry(this.layer, this.generation, this.image, this.tone);
+  _Entry(this.layer, this.plain, this.generation, this.image, this.tone);
   final Layer layer;
+  final Layer plain;
   final int generation;
   final ui.Image image;
   double? tone;

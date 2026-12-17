@@ -302,6 +302,7 @@ class _CanvasViewState extends State<CanvasView>
       return;
     }
     _navigating = true;
+    _picture.holdDetail = true;
     _userNavigated = true;
     _navStartScale = _vp.scale;
     _navStartFocal = d.localFocalPoint;
@@ -326,6 +327,8 @@ class _CanvasViewState extends State<CanvasView>
   void _onScaleEnd(ScaleEndDetails d) {
     if (_navigating) {
       _navigating = false;
+      // Now at rest: the picture at the detail the zoom needs.
+      setState(() => _picture.holdDetail = false);
       return;
     }
     widget.tool.onScaleEnd(_ctx, d);
@@ -834,6 +837,24 @@ class _DocumentPicture {
   void invalidate() {
     _picture?.dispose();
     _picture = null;
+    _dropProofed();
+  }
+
+  Object? _proofKey;
+  ui.Image? _proofImage;
+
+  ui.Image? proofed(Object key) => key == _proofKey ? _proofImage : null;
+
+  void keepProofed(Object key, ui.Image image) {
+    _dropProofed();
+    _proofKey = key;
+    _proofImage = image;
+  }
+
+  void _dropProofed() {
+    _proofImage?.dispose();
+    _proofImage = null;
+    _proofKey = null;
   }
 
   /// Detail levels in steps of √2, so a zoom gesture re-records rarely
@@ -843,24 +864,68 @@ class _DocumentPicture {
     return math.pow(2, steps / 2).toDouble();
   }
 
-  ui.Picture pictureAt(double pixelScale, {bool pasteboard = false}) {
+  /// Set during a pinch: keep the picture's detail until it ends.
+  bool holdDetail = false;
+
+  /// The part of the document the picture covers: what is on screen with
+  /// a margin, snapped to a coarse grid (the whole page once it fits).
+  Rect? _region;
+
+  static Rect _regionFor(Rect visible, Rect page, bool pasteboard) {
+    final g = math.max(64.0, visible.longestSide / 2);
+    var r = Rect.fromLTRB(
+      ((visible.left - g / 2) / g).floor() * g,
+      ((visible.top - g / 2) / g).floor() * g,
+      ((visible.right + g / 2) / g).ceil() * g,
+      ((visible.bottom + g / 2) / g).ceil() * g,
+    );
+    if (!pasteboard) r = r.intersect(page);
+    return r;
+  }
+
+  /// The document as a picture for [pixelScale], covering at least
+  /// [visible] (document space). Only what can be seen is kept as layer
+  /// bitmaps: zooming in no longer fills memory with off-screen pixels.
+  ui.Picture pictureAt(
+    double pixelScale, {
+    bool pasteboard = false,
+    required Rect visible,
+  }) {
     final detail = detailFor(pixelScale);
     final hit = _picture;
+    final doc = editor.document;
+    final page = Offset.zero & Size(doc.width, doc.height);
+    final need = pasteboard ? visible : visible.intersect(page);
     // Fonts that finish loading change text without an edit.
     final gen = TextLayoutCache.generation;
+    final region = _region;
+    final covered =
+        region != null &&
+        (need.isEmpty ||
+            (region.contains(need.topLeft) &&
+                region.contains(need.bottomRight)));
     if (hit != null &&
-        detail == _detail &&
         gen == _gen &&
-        pasteboard == _pasteboard) {
+        pasteboard == _pasteboard &&
+        covered &&
+        // Mid-pinch the picture recorded before is scaled as it is: a new
+        // detail level at every step re-rendered the layers while the
+        // fingers moved (the zoom jumped and memory filled).
+        (detail == _detail || holdDetail)) {
       return hit;
     }
     hit?.dispose();
     _gen = gen;
     _pasteboard = pasteboard;
+    final next = _regionFor(visible, page, pasteboard);
+    _region = next;
     final recorder = ui.PictureRecorder();
-    final doc = editor.document;
     final canvas = Canvas(recorder);
-    final renderer = editor.viewRenderer(detail);
+    final renderer = editor.viewRenderer(
+      detail,
+      region: next,
+      active: editor.selectedIds.toSet(),
+    );
     renderer.paint(canvas, doc);
     if (pasteboard) renderer.paintPasteboard(canvas, doc);
     _detail = detail;
@@ -932,6 +997,12 @@ class _DocumentPainter extends CustomPainter {
     final pic = picture.pictureAt(
       scale * devicePixelRatio,
       pasteboard: pasteboardLayers,
+      visible: Rect.fromLTWH(
+        -offset.dx / scale,
+        -offset.dy / scale,
+        size.width / scale,
+        size.height / scale,
+      ),
     );
     // A print document shows its colours as they will print (Photoshop's
     // soft proof): the visible canvas through the paper's profile.
@@ -940,9 +1011,33 @@ class _DocumentPainter extends CustomPainter {
     final area = profile == null || pasteboardLayers
         ? null
         : screenRect.intersect(view);
+    final filter = profile?.proofFilter;
+    if (filter != null && area != null && !area.isEmpty) {
+      // The GPU applies the proof as it composites: no copy of the screen.
+      canvas
+        ..saveLayer(area, Paint()..imageFilter = filter)
+        ..translate(offset.dx, offset.dy)
+        ..scale(scale)
+        ..drawPicture(pic)
+        ..restore();
+      return;
+    }
     if (profile != null && area != null && !area.isEmpty) {
       final dpr = devicePixelRatio;
       final w = (area.width * dpr).ceil(), h = (area.height * dpr).ceil();
+      // Skia: the proofed screen kept until the view or picture changes
+      // (a repaint for the overlay alone no longer copies the screen).
+      final key = (identityHashCode(pic), area, offset, scale, dpr, profile);
+      final kept = picture.proofed(key);
+      if (kept != null) {
+        canvas.drawImageRect(
+          kept,
+          Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+          Rect.fromLTWH(area.left, area.top, w / dpr, h / dpr),
+          Paint()..filterQuality = FilterQuality.low,
+        );
+        return;
+      }
       final rec = ui.PictureRecorder();
       Canvas(rec)
         ..scale(dpr)
@@ -960,8 +1055,12 @@ class _DocumentPainter extends CustomPainter {
         Rect.fromLTWH(area.left, area.top, w / dpr, h / dpr),
         Paint()..filterQuality = FilterQuality.low,
       );
-      proofed?.dispose();
-      img.dispose();
+      if (proofed != null) {
+        img.dispose();
+        picture.keepProofed(key, proofed);
+      } else {
+        img.dispose();
+      }
       return;
     }
     canvas
