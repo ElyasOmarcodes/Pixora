@@ -241,8 +241,17 @@ class FontCatalog extends ChangeNotifier {
     return null;
   }
 
+  Future<void>? _ready;
+
+  /// Completes once the imported fonts are loaded and known by their own
+  /// names: a PSD opened right at launch was matched against an empty list
+  /// and reported fonts the user had already added as missing.
+  Future<void> get ready => _ready ?? Future.value();
+
   /// Loads previously imported fonts. Call once at startup.
-  Future<void> init() async {
+  Future<void> init() => _ready ??= _init();
+
+  Future<void> _init() async {
     for (final f in await _platform.loadUserFonts()) {
       await _register(f.name, f.bytes);
     }

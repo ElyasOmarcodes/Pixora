@@ -253,6 +253,7 @@ class DocumentRenderer {
 
   /// Paints [doc] in document coordinates (0,0)-(width,height).
   void paint(Canvas canvas, PixDocument doc, {Set<String> hidden = const {}}) {
+    cache?.beginFrame();
     final bounds = doc.bounds;
     canvas
       ..save()
@@ -630,10 +631,23 @@ class DocumentRenderer {
       return img;
     }
 
-    // Everything painted so far, as one picture.
+    // Everything painted so far, as one picture. Units are painted into it
+    // only once known to be needed: a reused blend result already holds
+    // everything beneath it (painting it anyway cost seconds per frame on
+    // big projects).
     var acc = ui.PictureRecorder();
     var accCanvas = Canvas(acc);
-    under?.call(accCanvas);
+    var underPending = under != null;
+    final pending = <List<Layer>>[];
+    void flush() {
+      if (underPending) under!(accCanvas);
+      underPending = false;
+      for (final u in pending) {
+        paintLayers(accCanvas, u, hidden: hidden);
+      }
+      pending.clear();
+    }
+
     var i = 0;
     while (i < list.length) {
       final base = list[i];
@@ -658,18 +672,29 @@ class DocumentRenderer {
       if (!shown(base) ||
           base.props.opacity <= 0 ||
           (code == null && !adjustBase && !clippedAdjust)) {
-        paintLayers(accCanvas, unit, hidden: hidden);
+        pending.add(unit);
       } else {
-        final below = acc.endRecording();
         // On screen, reuse the blended result while nothing under it (or
         // the unit itself) changed: editing layers above a Linear Light
         // layer used to re-read and re-blend the whole backdrop per frame.
         final key = cache != null && (under == null || underKey != null)
-            ? _BlendKey(list.sublist(0, j), hidden, underKey, area0, w, h)
+            ? _BlendKey(
+                list.sublist(0, j),
+                hidden,
+                // Pictures drawn before an image or font was ready are
+                // stale once it is: a Soft Light layer stayed invisible
+                // until something else changed.
+                (underKey, assets.revision, TextLayoutCache.generation),
+                area0,
+                w,
+                h,
+              )
             : null;
         final reuse = key == null ? null : _blendCache[key];
         if (reuse != null) {
-          below.dispose();
+          pending.clear();
+          underPending = false;
+          acc.endRecording().dispose();
           acc = ui.PictureRecorder();
           accCanvas = Canvas(acc)
             ..drawImageRect(
@@ -681,6 +706,8 @@ class DocumentRenderer {
           i = j;
           continue;
         }
+        flush();
+        final below = acc.endRecording();
         final dst = raster((c) => c.drawPicture(below));
         final full = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
         final imgPaint = Paint()..filterQuality = FilterQuality.medium;
@@ -825,12 +852,13 @@ class DocumentRenderer {
         dst.dispose();
         below.dispose();
         if (key != null) {
-          _blendCache.remove(key);
+          _blendCache.remove(key)?.dispose();
           _blendCache[key] = out;
-          // Evicted images are left to the garbage collector: a picture
-          // being drawn may still hold them.
+          // Disposing only drops this handle: pictures already holding the
+          // image keep it alive until they are drawn. Leaving big images to
+          // the garbage collector filled the GPU memory while dragging.
           while (_blendCache.length > 3) {
-            _blendCache.remove(_blendCache.keys.first);
+            _blendCache.remove(_blendCache.keys.first)?.dispose();
           }
         }
         acc = ui.PictureRecorder();
@@ -844,6 +872,7 @@ class DocumentRenderer {
       }
       i = j;
     }
+    flush();
     final picture = acc.endRecording();
     canvas.drawPicture(picture);
   }
@@ -2209,12 +2238,26 @@ class DocumentRenderer {
         !_isExpensive(layer.copyWith(curve: 0))) {
       return null;
     }
-    final w = math.max(1, (rect.width * s).ceil());
-    final h = math.max(1, (rect.height * s).ceil());
+    // The rest of the picture already fills the memory budget: a coarser
+    // bitmap if that is still close, else paint directly this frame (no
+    // bitmap at all beats evicting one the same picture needs).
+    var s0 = s;
+    final need = (rect.width * s0).ceil() * (rect.height * s0).ceil();
+    if (!cache!.admit(need)) {
+      final fit = s0 * math.sqrt(cache!.free / need) * 0.95;
+      // Styles and strokes are computed for one resolution: never coarser.
+      final jobs =
+          (st != null && st.visible) ||
+          layer.props.effects.any((e) => e.enabled && _isSlowStyle(e));
+      if (jobs || fit < s0 * 0.5) return null;
+      s0 = fit;
+    }
+    final w = math.max(1, (rect.width * s0).ceil());
+    final h = math.max(1, (rect.height * s0).ceil());
     final r = DocumentRenderer(
       assets,
       effects: effects,
-      pixelScale: s,
+      pixelScale: s0,
       live: true,
     );
     final staleBefore = _ShapeSource.staleServed;
@@ -2272,7 +2315,7 @@ class DocumentRenderer {
       }
     }
     plan.dispose();
-    final entry = CachedLayer(images, rect, s);
+    final entry = CachedLayer(images, rect, s0);
     // Built from a filter result kept from earlier settings (still
     // catching up): good for this frame only, never cached — or the old
     // look (a stroke apart from its text) would stay after the filter

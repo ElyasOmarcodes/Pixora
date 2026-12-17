@@ -83,49 +83,54 @@ Future<StoredProject?> openPsdFile(
     ),
   );
   if (choice == null || !context.mounted) return null;
-  final fonts = <String>{
-    for (final f in FontCatalog.bundled) f.family,
-    for (final f in services.fonts.userFonts) f.family,
-  };
-  final options = PsdImportOptions(
-    name: name.isEmpty ? 'PSD' : name,
-    textMode: choice.text,
-    smartObjects: choice.smartObjects,
-    preserveLook: choice.preserveLook,
-    availableFonts: fonts,
-    fontNames: FontRegistry.snapshot(),
-  );
+  final nav = Navigator.of(context, rootNavigator: true);
 
   // Reading happens off the UI thread; a blocking dialog shows progress.
-  final nav = Navigator.of(context, rootNavigator: true);
-  unawaited(
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          content: Row(
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(width: 20),
-              Expanded(child: Text(l.psdReading)),
-            ],
+  Future<PsdImportResult?> read() async {
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            content: Row(
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(width: 20),
+                Expanded(child: Text(l.psdReading)),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
-  PsdImportResult result;
-  try {
-    result = await compute(importPsdInIsolate, (bytes, options));
-  } catch (e) {
-    nav.pop();
-    messenger.showSnackBar(SnackBar(content: Text('${l.psdFailed}: $e')));
-    return null;
+    );
+    try {
+      // Fonts imported earlier are still loading right after launch.
+      await services.fonts.ready;
+      final options = PsdImportOptions(
+        name: name.isEmpty ? 'PSD' : name,
+        textMode: choice.text,
+        smartObjects: choice.smartObjects,
+        preserveLook: choice.preserveLook,
+        availableFonts: {
+          for (final f in FontCatalog.bundled) f.family,
+          for (final f in services.fonts.userFonts) f.family,
+        },
+        fontNames: FontRegistry.snapshot(),
+      );
+      final r = await compute(importPsdInIsolate, (bytes, options));
+      nav.pop();
+      return r;
+    } catch (e) {
+      nav.pop();
+      messenger.showSnackBar(SnackBar(content: Text('${l.psdFailed}: $e')));
+      return null;
+    }
   }
-  nav.pop();
-  if (!context.mounted) return null;
+
+  var result = await read();
+  if (result == null || !context.mounted) return null;
   final r = result.report;
   if (r.notes.isNotEmpty || r.missingFonts.isNotEmpty) {
     final go = await showModalBottomSheet<bool>(
@@ -134,7 +139,16 @@ Future<StoredProject?> openPsdFile(
       isScrollControlled: true,
       builder: (_) => PsdReportSheet(report: r),
     );
-    if (go != true) return null;
+    if (go != true || !context.mounted) return null;
+    // Fonts added from the report: read the file again so its texts use
+    // them (the right face for each weight), as if they had been there.
+    final found = r.missingFonts.entries.any(
+      (e) => FontRegistry.knows(e.key) || FontRegistry.knows(e.value),
+    );
+    if (found) {
+      result = await read();
+      if (result == null) return null;
+    }
   }
   return StoredProject(result.document, result.assets);
 }

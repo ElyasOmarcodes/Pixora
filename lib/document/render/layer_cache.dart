@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import '../model/layer.dart';
@@ -52,7 +53,33 @@ class LayerRasterCache {
 
   final LinkedHashMap<(Layer, double, int, int), CachedLayer> _entries =
       LinkedHashMap();
+  final Map<(Layer, double, int, int), int> _used = {};
   int _pixels = 0;
+  int _frame = 0;
+
+  /// Starts painting a new picture of the document: what it uses now (and
+  /// used for the last one) is the working set, never evicted to make room
+  /// for more of the same picture — that re-rendered every big layer each
+  /// frame, filled graphics memory and closed the app on large projects.
+  void beginFrame() => _frame++;
+
+  bool _pinned((Layer, double, int, int) k) => (_used[k] ?? -9) >= _frame - 1;
+
+  /// Makes room for a bitmap of [pixels], dropping only bitmaps not in the
+  /// working set, and tells whether it now fits.
+  bool admit(int pixels) {
+    if (_pixels + pixels <= maxPixels) return true;
+    for (final k in _entries.keys.toList()) {
+      if (_pixels + pixels <= maxPixels) break;
+      if (_pinned(k)) continue;
+      _used.remove(k);
+      _drop(_entries.remove(k)!);
+    }
+    return _pixels + pixels <= maxPixels;
+  }
+
+  /// Pixels still free for new bitmaps after [admit] made what room it can.
+  int get free => math.max(0, maxPixels - _pixels);
 
   final Map<Object, (Object, int)> _misses = {};
 
@@ -69,7 +96,10 @@ class LayerRasterCache {
 
   CachedLayer? lookup((Layer, double, int, int) key) {
     final hit = _entries.remove(key);
-    if (hit != null) _entries[key] = hit;
+    if (hit != null) {
+      _entries[key] = hit;
+      _used[key] = _frame;
+    }
     return hit;
   }
 
@@ -77,9 +107,11 @@ class LayerRasterCache {
     final old = _entries.remove(key);
     if (old != null) _drop(old);
     _entries[key] = entry;
+    _used[key] = _frame;
     _pixels += entry.pixels;
     while (_pixels > maxPixels && _entries.length > 1) {
       final k = _entries.keys.first;
+      _used.remove(k);
       _drop(_entries.remove(k)!);
     }
   }
@@ -95,6 +127,7 @@ class LayerRasterCache {
       e.dispose();
     }
     _entries.clear();
+    _used.clear();
     _pixels = 0;
   }
 

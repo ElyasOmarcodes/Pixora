@@ -16,6 +16,11 @@ class AssetStore extends ChangeNotifier {
   final Map<String, ui.Image> _images = {};
   final Map<String, Future<ui.Image?>> _pending = {};
   bool _disposed = false;
+  int _revision = 0;
+
+  /// Goes up each time an image finishes decoding: results drawn while
+  /// one was still missing are stale.
+  int get revision => _revision;
 
   Map<String, Uint8List> get allBytes => Map.unmodifiable(_bytes);
 
@@ -59,6 +64,7 @@ class AssetStore extends ChangeNotifier {
         return null;
       }
       _images[id] = frame.image;
+      _revision++;
       notifyListeners();
       return frame.image;
     } catch (e) {
