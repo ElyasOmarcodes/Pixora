@@ -84,15 +84,31 @@ abstract final class Artboards {
     return Offset(right + gap, boards.first.artboard!.rect.top) & size;
   }
 
-  /// A rect the size of [r] on [side] of it.
-  static Rect beside(Rect r, ArtboardSide side, [Size? size]) {
+  /// A rect the size of [r] on [side] of it — further that way while it
+  /// would cover an artboard of [d].
+  static Rect beside(Rect r, ArtboardSide side, [Size? size, PixDocument? d]) {
     final s = size ?? r.size;
-    return switch (side) {
+    var next = switch (side) {
       ArtboardSide.right => Offset(r.right + gap, r.top) & s,
       ArtboardSide.left => Offset(r.left - gap - s.width, r.top) & s,
       ArtboardSide.bottom => Offset(r.left, r.bottom + gap) & s,
       ArtboardSide.top => Offset(r.left, r.top - gap - s.height) & s,
     };
+    final others = d == null
+        ? const <Rect>[]
+        : [for (final b in of(d)) b.artboard!.rect];
+    for (var i = 0; i < 1000; i++) {
+      final hit = others.where((o) => o.overlaps(next.inflate(gap / 2 - 1)));
+      if (hit.isEmpty) break;
+      final o = hit.first;
+      next = switch (side) {
+        ArtboardSide.right => next.shift(Offset(o.right + gap - next.left, 0)),
+        ArtboardSide.left => next.shift(Offset(o.left - gap - next.right, 0)),
+        ArtboardSide.bottom => next.shift(Offset(0, o.bottom + gap - next.top)),
+        ArtboardSide.top => next.shift(Offset(0, o.top - gap - next.bottom)),
+      };
+    }
+    return next;
   }
 
   /// A new, empty artboard.

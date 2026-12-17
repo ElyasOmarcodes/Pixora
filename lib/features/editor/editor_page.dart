@@ -593,9 +593,13 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   // ------------------------------------------------------------ actions
 
   Color _contrastingTextColor() {
-    final bg = _editor.document.background;
-    if (bg == null) return Colors.white;
-    return bg.primary.computeLuminance() > 0.6
+    // On an artboard: its own background.
+    final board = _editor.currentArtboard?.artboard;
+    final bg = board != null
+        ? board.color
+        : _editor.document.background?.primary;
+    if (bg == null || bg.a < 0.5) return Colors.white;
+    return bg.computeLuminance() > 0.6
         ? const Color(0xFF1B1B1F)
         : Colors.white;
   }

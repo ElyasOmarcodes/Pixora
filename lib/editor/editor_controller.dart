@@ -207,7 +207,7 @@ class EditorController extends ChangeNotifier {
     final base = ref ?? boards.lastOrNull;
     final s = size ?? base?.artboard!.rect.size ?? _document.size;
     final rect = ref != null
-        ? Artboards.beside(ref.artboard!.rect, side, s)
+        ? Artboards.beside(ref.artboard!.rect, side, s, d)
         : Artboards.nextSlot(d, s);
     final board = Artboards.create(name ?? Artboards.nextName(d), rect);
     apply(

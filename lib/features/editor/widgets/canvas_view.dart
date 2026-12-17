@@ -1243,11 +1243,24 @@ List<(GroupLayer, ArtboardSide?, Rect)> artboardControls(
       final cy = (tl.dy + br.dy) / 2, cx = (tl.dx + br.dx) / 2;
       Rect dot(double x, double y) =>
           Rect.fromCircle(center: Offset(x, y), radius: _plusRadius);
-      out
-        ..add((b, ArtboardSide.right, dot(br.dx + _plusGap, cy)))
-        ..add((b, ArtboardSide.left, dot(tl.dx - _plusGap, cy)))
-        ..add((b, ArtboardSide.bottom, dot(cx, br.dy + _plusGap)))
-        ..add((b, ArtboardSide.top, dot(cx, tl.dy - _plusGap - 10)));
+      // No + over another artboard: there is no room on that side.
+      final others = [
+        for (final o in Artboards.of(editor.document))
+          if (o.id != b.id)
+            Rect.fromPoints(
+              vp.toScreen(o.artboard!.rect.topLeft),
+              vp.toScreen(o.artboard!.rect.bottomRight),
+            ).inflate(_plusRadius),
+      ];
+      for (final (side, at) in [
+        (ArtboardSide.right, Offset(br.dx + _plusGap, cy)),
+        (ArtboardSide.left, Offset(tl.dx - _plusGap, cy)),
+        (ArtboardSide.bottom, Offset(cx, br.dy + _plusGap)),
+        (ArtboardSide.top, Offset(cx, tl.dy - _plusGap - 10)),
+      ]) {
+        if (others.any((o) => o.contains(at))) continue;
+        out.add((b, side, dot(at.dx, at.dy)));
+      }
     }
   }
   return out;

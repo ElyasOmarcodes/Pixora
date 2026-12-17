@@ -653,6 +653,11 @@ class _ExportSheetState extends State<_ExportSheet> {
               editor: widget.editor,
               custom: _customName,
               extension: _format,
+              suffix: _target == '*'
+                  ? '-…'
+                  : _board == null
+                  ? ''
+                  : '-${_board!.props.name}',
               onChanged: () => setState(() {}),
             ),
             const SizedBox(height: 18),
@@ -823,10 +828,14 @@ class _FileNameSection extends StatelessWidget {
     required this.custom,
     required this.extension,
     required this.onChanged,
+    this.suffix = '',
   });
   final EditorController editor;
   final TextEditingController custom;
   final String extension;
+
+  /// Added to the name (the artboard's).
+  final String suffix;
   final VoidCallback onChanged;
 
   @override
@@ -952,7 +961,7 @@ class _FileNameSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${editor.document.exportFileName}.$extension',
+                  '${editor.document.exportFileName}$suffix.$extension',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(
