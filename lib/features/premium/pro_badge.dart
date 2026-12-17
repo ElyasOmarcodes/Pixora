@@ -62,6 +62,8 @@ class WithProBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!pro) return child;
     return Stack(
+      // Sized exactly as [child] would be on its own.
+      fit: StackFit.passthrough,
       clipBehavior: Clip.none,
       children: [
         child,

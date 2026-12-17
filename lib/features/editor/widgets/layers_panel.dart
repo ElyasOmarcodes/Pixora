@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -21,12 +22,55 @@ import '../../../core/premium/premium.dart';
 import '../../premium/premium_page.dart';
 import '../../premium/pro_badge.dart';
 
+/// [source]'s notifications, passed on at once for committed changes and
+/// at most every 200 ms during live previews.
+class _Throttled extends ChangeNotifier {
+  _Throttled(this._source) {
+    _source.addListener(_on);
+  }
+  EditorController _source;
+  Timer? _timer;
+  DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
+
+  set source(EditorController v) {
+    _source.removeListener(_on);
+    _source = v..addListener(_on);
+  }
+
+  void _on() {
+    _timer?.cancel();
+    final now = DateTime.now();
+    const gap = Duration(milliseconds: 200);
+    if (!_source.isPreviewing || now.difference(_last) >= gap) {
+      _last = now;
+      notifyListeners();
+    } else {
+      _timer = Timer(gap - now.difference(_last), () {
+        _last = DateTime.now();
+        notifyListeners();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _source.removeListener(_on);
+    super.dispose();
+  }
+}
+
 /// One visible row of the layer tree.
 class _Row {
-  const _Row(this.layer, this.depth, this.parentId);
+  const _Row(this.layer, this.depth, this.parentId, [this.more = const []]);
   final Layer layer;
   final int depth;
   final String? parentId;
+
+  /// For each group level above the row (outermost first): whether that
+  /// group's lines go on below it — the last entry is the row's own
+  /// parent, false when the row is its last layer (└ instead of ├).
+  final List<bool> more;
 }
 
 enum _StateFilter { hidden, locked }
@@ -79,8 +123,20 @@ class _LayersPanelState extends State<LayersPanel> {
   bool get _filtering =>
       _search.text.trim().isNotEmpty || _kind != null || _states.isNotEmpty;
 
+  /// The editor's changes, at most five a second while a gesture or a
+  /// slider changes the document every frame: rebuilding every row each
+  /// frame made dragging (and the list itself) heavy on big projects.
+  late final _Throttled _changes = _Throttled(e);
+
+  @override
+  void didUpdateWidget(LayersPanel old) {
+    super.didUpdateWidget(old);
+    if (old.editor != widget.editor) _changes.source = widget.editor;
+  }
+
   @override
   void dispose() {
+    _changes.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -89,14 +145,24 @@ class _LayersPanelState extends State<LayersPanel> {
 
   List<_Row> _treeRows(PixDocument doc) {
     final rows = <_Row>[];
-    void walk(List<Layer> list, int depth, String? parent) {
-      for (final l in list.reversed) {
-        rows.add(_Row(l, depth, parent));
-        if (l is GroupLayer && l.expanded) walk(l.children, depth + 1, l.id);
+    void walk(List<Layer> list, int depth, String? parent, List<bool> outer) {
+      final shown = list.reversed.toList();
+      for (var i = 0; i < shown.length; i++) {
+        final l = shown[i];
+        final more = depth == 0
+            ? const <bool>[]
+            : [...outer, i < shown.length - 1];
+        rows.add(_Row(l, depth, parent, more));
+        if (l is GroupLayer && l.expanded) {
+          walk(l.children, depth + 1, l.id, [
+            ...outer,
+            if (depth > 0) i < shown.length - 1,
+          ]);
+        }
       }
     }
 
-    walk(doc.layers, 0, null);
+    walk(doc.layers, 0, null, const []);
     return rows;
   }
 
@@ -163,7 +229,7 @@ class _LayersPanelState extends State<LayersPanel> {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return ListenableBuilder(
-      listenable: widget.active ? e : _idle,
+      listenable: widget.active ? _changes : _idle,
       builder: (context, _) {
         final doc = e.document;
         final rows = _filtering ? _filteredRows(doc) : _treeRows(doc);
@@ -607,7 +673,6 @@ class _LayerRow extends StatelessWidget {
       child: Row(
         children: [
           leading,
-          SizedBox(width: row.depth * 14.0),
           if (layer is GroupLayer)
             _Chevron(
               expanded: (layer as GroupLayer).expanded,
@@ -626,7 +691,12 @@ class _LayerRow extends StatelessWidget {
           AnimatedOpacity(
             duration: PixTokens.fast,
             opacity: dim ? 0.4 : 1,
-            child: _Thumb(layer: layer, editor: editor, color: kindColor),
+            child: layer is GroupLayer
+                ? _FolderThumb(
+                    expanded: (layer as GroupLayer).expanded,
+                    color: kindColor,
+                  )
+                : _Thumb(layer: layer, editor: editor, color: kindColor),
           ),
           // Photoshop-style mask thumbnail: tap to edit the mask.
           if (p.hasMaskLayer) ...[
@@ -651,7 +721,17 @@ class _LayerRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  title,
+                  Row(
+                    children: [
+                      Flexible(child: title),
+                      if (layer is SmartObjectLayer)
+                        _KindTag(
+                          icon: Icons.filter_none_rounded,
+                          label: l.smartObject,
+                          color: kindColor,
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     _subtitle(l),
@@ -703,14 +783,23 @@ class _LayerRow extends StatelessWidget {
       ),
     );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+    final group = layer is GroupLayer;
+    final guides = LayerStyle.color(LayerKind.group);
+    final tile = Padding(
+      padding: EdgeInsetsDirectional.only(
+        top: 2,
+        bottom: 2,
+        start: row.depth * _indent,
+      ),
       child: AnimatedContainer(
         duration: PixTokens.fast,
         curve: PixTokens.curve,
         decoration: BoxDecoration(
           color: selected
               ? scheme.primary.withValues(alpha: 0.11)
+              : group
+              // Groups read as folders: a band in the group colour.
+              ? kindColor.withValues(alpha: 0.08)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(PixTokens.radiusM),
           border: Border.all(
@@ -738,7 +827,7 @@ class _LayerRow extends StatelessWidget {
                           effects: effects,
                           editor: editor,
                           commands: commands,
-                          indent: row.depth * 14.0 + 40,
+                          indent: 40,
                         )
                       : const SizedBox(width: double.infinity),
                 ),
@@ -761,7 +850,134 @@ class _LayerRow extends StatelessWidget {
         ),
       ),
     );
+    if (row.depth == 0) return tile;
+    // Photoshop's folder lines: which group a layer is in, and where the
+    // group ends.
+    return CustomPaint(
+      painter: _TreeLines(
+        more: row.more,
+        color: guides.withValues(alpha: 0.55),
+        rtl: Directionality.of(context) == TextDirection.rtl,
+      ),
+      child: tile,
+    );
   }
+}
+
+/// Indent per group level in the layers list.
+const double _indent = 18;
+
+/// The tree lines left of a row inside groups: a line for every enclosing
+/// group that goes on below, and ├ or └ joining the row to its own group.
+class _TreeLines extends CustomPainter {
+  _TreeLines({required this.more, required this.color, required this.rtl});
+  final List<bool> more;
+  final Color color;
+  final bool rtl;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    double x(double v) => rtl ? size.width - v : v;
+    // Level j's line runs through the indent of its group's layers.
+    const mid = 32.0; // the row's first line (thumbnail centre)
+    final d = more.length;
+    for (var j = 0; j < d; j++) {
+      final cx = j * _indent + _indent / 2;
+      final last = j == d - 1;
+      if (!last) {
+        if (more[j]) {
+          canvas.drawLine(Offset(x(cx), 0), Offset(x(cx), size.height), paint);
+        }
+        continue;
+      }
+      canvas.drawLine(
+        Offset(x(cx), 0),
+        Offset(x(cx), more[j] ? size.height : mid),
+        paint,
+      );
+      canvas.drawLine(
+        Offset(x(cx), mid),
+        Offset(x((j + 1) * _indent + 2), mid),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TreeLines old) =>
+      old.color != color || old.rtl != rtl || !_same(old.more, more);
+}
+
+bool _same(List<bool> a, List<bool> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// A group's thumbnail: an open or closed folder, as in Photoshop.
+class _FolderThumb extends StatelessWidget {
+  const _FolderThumb({required this.expanded, required this.color});
+  final bool expanded;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 50,
+    height: 50,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(11),
+      border: Border.all(color: color, width: 2),
+    ),
+    child: Icon(
+      expanded ? Icons.folder_open_rounded : Icons.folder_rounded,
+      color: color,
+      size: 30,
+    ),
+  );
+}
+
+/// A small coloured tag after a layer's name (Smart Object…).
+class _KindTag extends StatelessWidget {
+  const _KindTag({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsetsDirectional.only(start: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 11, color: color),
+        const SizedBox(width: 3),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: color,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 // ----------------------------------------------------------------------
