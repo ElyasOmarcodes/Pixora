@@ -11,6 +11,7 @@ import '../../core/psd/psd_model.dart';
 import '../../core/psd/psd_reader.dart';
 import '../../core/utils/ids.dart';
 import '../model/blend.dart';
+import '../model/artboard_ops.dart';
 import '../model/document.dart';
 import '../model/effect.dart';
 import '../model/fill.dart';
@@ -212,7 +213,8 @@ class _PsdImporter {
           _raster('Background', psd.composite!, 0, 0, psd.width, psd.height),
         ];
       }
-      return PixDocument(
+      final boards = depth == 0 && layers.any(Artboards.isBoard);
+      final doc = PixDocument(
         name: name,
         width: psd.width.toDouble(),
         height: psd.height.toDouble(),
@@ -234,6 +236,7 @@ class _PsdImporter {
             ? 'coated'
             : null,
       );
+      return boards ? Artboards.fit(doc) : doc;
     } finally {
       _current = outerPsd;
       _depth = outerDepth;
@@ -254,6 +257,36 @@ class _PsdImporter {
     return out;
   }
 
+  /// Photoshop's artboard (`artb` / `artd` / `abdd` block): its rect in
+  /// document space and background.
+  Artboard? _artboard(PsdLayer l) {
+    if (_depth > 0) return null;
+    final raw = l.info['artb'] ?? l.info['artd'] ?? l.info['abdd'];
+    if (raw == null) return null;
+    try {
+      final d = readVersionedDescriptor(PsdReader(raw));
+      final r = d.obj('artboardRect');
+      if (r == null) return null;
+      final left = r.number('Left') ?? 0, top = r.number('Top ') ?? 0;
+      final right = r.number('Rght') ?? 0, bottom = r.number('Btom') ?? 0;
+      if (right <= left || bottom <= top) return null;
+      final type = d.integer('artboardBackgroundType') ?? 1;
+      final color = switch (type) {
+        2 => const Color(0xFF000000),
+        3 => null,
+        4 => PsdMapping.color(d.obj('Clr ')) ?? const Color(0xFFFFFFFF),
+        _ => const Color(0xFFFFFFFF),
+      };
+      return Artboard(
+        rect: Rect.fromLTRB(left, top, right, bottom),
+        color: color,
+      );
+    } on Object catch (e) {
+      report.warnings.add('${l.name}: artboard $e');
+      return null;
+    }
+  }
+
   Layer? _layer(PsdLayer l) {
     report.layers++;
     switch (l.kind) {
@@ -268,11 +301,14 @@ class _PsdImporter {
             (l.opacity < 255 || l.mask != null || l.vectorMask != null)) {
           report.note(PsdNoteKind.passThrough, l.name);
         }
+        final board = _artboard(l);
         final g = GroupLayer(
           _props(l, const LayerTransform()),
           children: children,
           expanded: l.section == PsdSection.openFolder,
-          passThrough: pass,
+          // An artboard is a picture of its own here (clipped to it).
+          passThrough: pass && board == null,
+          artboard: board,
         );
         return _withMask(g, l, _groupBounds(l));
       case PsdLayerKind.adjustment:

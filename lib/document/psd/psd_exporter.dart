@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show Color;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show compute;
@@ -195,6 +196,7 @@ class PsdExporter {
 
     if (l is GroupLayer) {
       if (l.passThrough) o.blendKey = 'pass';
+      if (l.artboard case final a?) o.blocks.add(('artb', _artboard(a)));
       o
         ..children = await convert(l.children)
         ..open = l.expanded;
@@ -367,6 +369,37 @@ class PsdExporter {
   // Text
 
   static bool _rtl(String s) => RegExp(r'[֐-ࣿיִ-﷿ﹰ-﻿]').hasMatch(s);
+
+  /// Photoshop's artboard block: rect and background.
+  static Uint8List _artboard(Artboard a) {
+    final r = a.rect;
+    final c = a.color;
+    final type = c == null
+        ? 3
+        : c.toARGB32() == 0xFFFFFFFF
+        ? 1
+        : c.toARGB32() == 0xFF000000
+        ? 2
+        : 4;
+    return PsdBlocks.descriptor(
+      PsdDescriptor('artboard', {
+        'artboardRect': PsdItem.obj(
+          PsdDescriptor('classFloatRect', {
+            'Top ': PsdItem.doub(r.top),
+            'Left': PsdItem.doub(r.left),
+            'Btom': PsdItem.doub(r.bottom),
+            'Rght': PsdItem.doub(r.right),
+          }),
+        ),
+        'guideIndeces': PsdItem.list(const []),
+        'artboardPresetName': PsdItem.text(''),
+        'Clr ': PsdItem.obj(
+          PsdMapping.colorDescriptor(c ?? const Color(0xFFFFFFFF)),
+        ),
+        'artboardBackgroundType': PsdItem.long(type),
+      }),
+    );
+  }
 
   Uint8List _text(TextLayer t) {
     final text = t.displayText;

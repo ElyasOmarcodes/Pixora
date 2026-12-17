@@ -1170,5 +1170,15 @@
   "collapseAllGroups": "طي كل المجموعات",
   "hideGuides": "إخفاء",
   "showGuides": "إظهار",
-  "guidesHiddenNote": "الأدلة مخفية — لا تلتصق حتى تظهر مجددًا."
+  "guidesHiddenNote": "الأدلة مخفية — لا تلتصق حتى تظهر مجددًا.",
+  "artboard": "لوح رسم",
+  "artboards": "ألواح الرسم",
+  "addArtboard": "إضافة لوح رسم",
+  "convertToArtboard": "تحويل إلى لوح رسم",
+  "releaseArtboard": "تحرير الطبقات",
+  "artboardPresets": "المقاسات",
+  "artboardHint": "اضغط + بجانب اللوح المحدد لإضافة لوح بجواره. اسحب حوافه لتغيير حجمه: تبقى طبقاته في مكانها.",
+  "exportWhat": "تصدير",
+  "allArtboards": "كل ألواح الرسم",
+  "artboardsExported": "تم تصدير {count} لوح"
 }

@@ -16,6 +16,8 @@ import '../../../editor/tools/editor_tool.dart';
 import '../../../editor/tools/grid_tool.dart';
 import '../../../ui/widgets/checkerboard.dart';
 import 'pasteboard.dart';
+import '../../../document/model/artboard_ops.dart';
+import '../../../document/model/layer.dart' show GroupLayer;
 
 /// Lets the page drive the canvas viewport (fit, zoom presets) and read
 /// the current zoom level.
@@ -119,12 +121,26 @@ class _CanvasViewState extends State<CanvasView>
   void initState() {
     super.initState();
     widget.controller?._state = this;
+    widget.editor.addListener(_onEditor);
+  }
+
+  /// Artboards grow and move the canvas: the view follows, keeping what
+  /// is on screen where it is.
+  void _onEditor() {
+    final shift = widget.editor.takeOriginShift();
+    final size = widget.editor.document.size;
+    if (shift == Offset.zero && size == _docSize) return;
+    setState(() {
+      if (shift != Offset.zero) _vp.offset -= shift * _vp.scale;
+    });
   }
 
   @override
   void didUpdateWidget(CanvasView old) {
     super.didUpdateWidget(old);
     if (old.editor != widget.editor) {
+      old.editor.removeListener(_onEditor);
+      widget.editor.addListener(_onEditor);
       _picture.dispose();
       _picture = _DocumentPicture(widget.editor);
     }
@@ -143,6 +159,7 @@ class _CanvasViewState extends State<CanvasView>
   @override
   void dispose() {
     if (widget.controller?._state == this) widget.controller?._state = null;
+    widget.editor.removeListener(_onEditor);
     _pressTimer?.cancel();
     _pendingGuide.dispose();
     _picture.dispose();
@@ -238,8 +255,9 @@ class _CanvasViewState extends State<CanvasView>
       ..offset = o;
   }
 
-  void _animateFit() {
-    final (s, o) = _fitFor(_size, _docSize);
+  void _animateFit([Rect? area]) {
+    var (s, o) = _fitFor(_size, area?.size ?? _docSize);
+    if (area != null) o -= area.topLeft * s;
     _animFromScale = _vp.scale;
     _animFromOffset = _vp.offset;
     _animToScale = s;
@@ -278,14 +296,28 @@ class _CanvasViewState extends State<CanvasView>
         (d.localPosition - _lastTapPos!).distance < 24;
     _lastTapTime = now;
     _lastTapPos = d.localPosition;
+    final control = artboardControlAt(widget.editor, _vp, d.localPosition);
+    if (control != null) {
+      _lastTapPos = null;
+      final (board, side) = control;
+      if (side == null) {
+        widget.editor.select(board.id);
+        if (isDouble) _animateFit(board.artboard!.rect);
+      } else {
+        widget.editor.addArtboard(besideId: board.id, side: side);
+      }
+      return;
+    }
     if (isDouble) {
       _lastTapPos = null;
-      final hit = widget.editor.layerAt(
-        _vp.toDoc(d.localPosition),
-        tolerance: 6 / _vp.scale,
-      );
+      final at = _vp.toDoc(d.localPosition);
+      final hit = widget.editor.layerAt(at, tolerance: 6 / _vp.scale);
       if (hit == null) {
-        _animateFit();
+        // On an artboard: fit that artboard; else the whole canvas.
+        final board = widget.editor.artboardAt(at);
+        board != null && _userNavigated
+            ? _animateFit(board.artboard!.rect)
+            : _animateFit();
       } else {
         widget.tool.onDoubleTap(_ctx, d.localPosition);
       }
@@ -366,7 +398,10 @@ class _CanvasViewState extends State<CanvasView>
         final docSize = widget.editor.document.size;
         if (size != _size || docSize != _docSize) {
           final first = _size == Size.zero;
-          final docChanged = docSize != _docSize;
+          // Artboards resize the canvas as they move: no jump to fit then.
+          final docChanged =
+              docSize != _docSize &&
+              !(_userNavigated && Artboards.any(widget.editor.document));
           _size = size;
           _docSize = docSize;
           if (first || docChanged || !_userNavigated) _fitNow();
@@ -979,19 +1014,44 @@ class _DocumentPainter extends CustomPainter {
 
     // Only the part near the screen: a blurred shadow the size of a
     // zoomed-in canvas is costly, and its far edges are off screen.
-    final shadowRect = screenRect
-        .shift(const Offset(0, 6))
-        .intersect(view.inflate(80));
-    if (!shadowRect.isEmpty) {
-      canvas.drawRect(
-        shadowRect,
-        Paint()
-          ..color = shadow
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
-      );
+    void sheet(Rect r, bool transparent) {
+      final shadowRect = r
+          .shift(const Offset(0, 6))
+          .intersect(view.inflate(80));
+      if (!shadowRect.isEmpty) {
+        canvas.drawRect(
+          shadowRect,
+          Paint()
+            ..color = shadow
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+        );
+      }
+      if (transparent && !r.intersect(view).isEmpty) {
+        paintCheckerboard(canvas, r, checkerA, checkerB, cell: 10);
+      }
     }
-    if (doc.background == null || doc.background!.primary.a < 1) {
-      paintCheckerboard(canvas, screenRect, checkerA, checkerB, cell: 10);
+
+    final boards = Artboards.of(doc);
+    if (boards.isEmpty) {
+      sheet(
+        screenRect,
+        doc.background == null || doc.background!.primary.a < 1,
+      );
+    } else {
+      // Artboards: each a sheet of its own on the pasteboard.
+      for (final b in boards) {
+        if (!b.props.visible) continue;
+        final a = b.artboard!;
+        sheet(
+          Rect.fromLTRB(
+            offset.dx + a.rect.left * scale,
+            offset.dy + a.rect.top * scale,
+            offset.dx + a.rect.right * scale,
+            offset.dy + a.rect.bottom * scale,
+          ),
+          a.color == null || a.color!.a < 1,
+        );
+      }
     }
 
     final pic = picture.pictureAt(
@@ -1109,6 +1169,7 @@ class _OverlayPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final doc = editor.document;
+    paintArtboardControls(canvas, editor, ctx.viewport, accent: guideColor);
     paintGuides(canvas, doc, ctx.viewport, guideColor: guideColor);
     for (final (vertical, pos)
         in pendingGuide.value ?? const <(bool, double)>[]) {
@@ -1136,4 +1197,129 @@ class _OverlayPainter extends CustomPainter {
       old.offset != offset ||
       old.tool != tool ||
       old.guideColor != guideColor;
+}
+
+// ------------------------------------------------------------ artboards
+
+const double _labelHeight = 22, _plusRadius = 13, _plusGap = 30;
+
+TextPainter _labelText(String name, Color color) => TextPainter(
+  text: TextSpan(
+    text: name,
+    style: TextStyle(
+      color: color,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      fontFamily: 'Vazirmatn',
+    ),
+  ),
+  maxLines: 1,
+  ellipsis: '…',
+  textDirection: TextDirection.ltr,
+);
+
+/// Screen rects of every artboard's name label, and of the + buttons
+/// around the one selected: (board, side; null for the label, rect).
+List<(GroupLayer, ArtboardSide?, Rect)> artboardControls(
+  EditorController editor,
+  CanvasViewport vp,
+) {
+  final out = <(GroupLayer, ArtboardSide?, Rect)>[];
+  final sel = editor.selectedIds;
+  for (final b in Artboards.of(editor.document)) {
+    if (!b.props.visible) continue;
+    final r = b.artboard!.rect;
+    final tl = vp.toScreen(r.topLeft), br = vp.toScreen(r.bottomRight);
+    final width = br.dx - tl.dx;
+    final tp = _labelText(b.props.name, const Color(0xFF000000))
+      ..layout(maxWidth: math.max(40, width));
+    out.add((
+      b,
+      null,
+      Rect.fromLTWH(tl.dx, tl.dy - _labelHeight, tp.width + 8, _labelHeight),
+    ));
+    tp.dispose();
+    if (sel.length == 1 && sel.single == b.id) {
+      final cy = (tl.dy + br.dy) / 2, cx = (tl.dx + br.dx) / 2;
+      Rect dot(double x, double y) =>
+          Rect.fromCircle(center: Offset(x, y), radius: _plusRadius);
+      out
+        ..add((b, ArtboardSide.right, dot(br.dx + _plusGap, cy)))
+        ..add((b, ArtboardSide.left, dot(tl.dx - _plusGap, cy)))
+        ..add((b, ArtboardSide.bottom, dot(cx, br.dy + _plusGap)))
+        ..add((b, ArtboardSide.top, dot(cx, tl.dy - _plusGap - 10)));
+    }
+  }
+  return out;
+}
+
+/// The artboard control (label or + button) under [screen].
+(GroupLayer, ArtboardSide?)? artboardControlAt(
+  EditorController editor,
+  CanvasViewport vp,
+  Offset screen,
+) {
+  for (final (b, side, r) in artboardControls(editor, vp).reversed) {
+    if (r.inflate(side == null ? 2 : 6).contains(screen)) return (b, side);
+  }
+  return null;
+}
+
+void paintArtboardControls(
+  Canvas canvas,
+  EditorController editor,
+  CanvasViewport vp, {
+  required Color accent,
+}) {
+  final controls = artboardControls(editor, vp);
+  if (controls.isEmpty) return;
+  final sel = editor.selectedIds.toSet();
+  final doc = editor.document;
+  for (final (b, side, r) in controls) {
+    final picked =
+        sel.contains(b.id) ||
+        sel.any((id) => doc.ancestorsOf(id).any((g) => g.id == b.id));
+    if (side == null) {
+      final tp = _labelText(
+        b.props.name,
+        picked ? accent : const Color(0xFF8A8F98),
+      )..layout(maxWidth: math.max(40, r.width));
+      tp.paint(canvas, Offset(r.left, r.bottom - tp.height - 4));
+      tp.dispose();
+      if (picked) {
+        // The artboard's outline, like Photoshop's.
+        final a = b.artboard!.rect;
+        canvas.drawRect(
+          Rect.fromPoints(vp.toScreen(a.topLeft), vp.toScreen(a.bottomRight)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..color = accent,
+        );
+      }
+      continue;
+    }
+    canvas
+      ..drawCircle(
+        r.center,
+        _plusRadius,
+        Paint()..color = accent.withValues(alpha: 0.92),
+      )
+      ..drawLine(
+        r.center - const Offset(5.5, 0),
+        r.center + const Offset(5.5, 0),
+        Paint()
+          ..color = const Color(0xFFFFFFFF)
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
+      )
+      ..drawLine(
+        r.center - const Offset(0, 5.5),
+        r.center + const Offset(0, 5.5),
+        Paint()
+          ..color = const Color(0xFFFFFFFF)
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
+      );
+  }
 }

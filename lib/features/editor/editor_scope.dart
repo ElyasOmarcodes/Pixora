@@ -54,6 +54,9 @@ enum ToolPanel {
 
   /// Distort / Perspective / Warp handles on the canvas.
   warp,
+
+  /// The selected artboard's size, background and artboard commands.
+  artboard,
 }
 
 /// What pointer input on the canvas does.

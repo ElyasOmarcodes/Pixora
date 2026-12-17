@@ -236,6 +236,8 @@ class LayerThumbs {
             l.props.copyWith(effects: const [], clearStroke: true),
             children: [for (final c in l.children) strip(c)],
             expanded: l.expanded,
+            passThrough: l.passThrough,
+            artboard: l.artboard,
           )
         : l.withProps(l.props.copyWith(effects: const [], clearStroke: true));
     final Layer plain;

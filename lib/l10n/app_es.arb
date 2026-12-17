@@ -491,7 +491,7 @@
   "strength": "Intensidad",
   "selection": "Selección",
   "selectIn": "Seleccionar en",
-  "wholeCanvas": "Todo el lienzo",
+  "wholeCanvas": "Lienzo completo",
   "thisLayer": "Capa",
   "selRectangle": "Rectángulo",
   "selEllipse": "Elipse",
@@ -1170,5 +1170,15 @@
   "collapseAllGroups": "Contraer todos los grupos",
   "hideGuides": "Ocultar",
   "showGuides": "Mostrar",
-  "guidesHiddenNote": "Las guías están ocultas: no se ajustan hasta volver a mostrarlas."
+  "guidesHiddenNote": "Las guías están ocultas: no se ajustan hasta volver a mostrarlas.",
+  "artboard": "Mesa de trabajo",
+  "artboards": "Mesas de trabajo",
+  "addArtboard": "Añadir mesa de trabajo",
+  "convertToArtboard": "Convertir en mesa de trabajo",
+  "releaseArtboard": "Liberar capas",
+  "artboardPresets": "Tamaños",
+  "artboardHint": "Toca + junto a la mesa seleccionada para añadir otra al lado. Arrastra sus bordes para redimensionarla: sus capas no se mueven.",
+  "exportWhat": "Exportar",
+  "allArtboards": "Todas las mesas",
+  "artboardsExported": "{count} mesas exportadas"
 }

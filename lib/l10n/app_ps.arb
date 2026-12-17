@@ -491,7 +491,7 @@
   "strength": "زور",
   "selection": "انتخاب",
   "selectIn": "چېرته انتخاب",
-  "wholeCanvas": "ټول کانواس",
+  "wholeCanvas": "ټول کینواس",
   "thisLayer": "لایر",
   "selRectangle": "مستطیل",
   "selEllipse": "بیضوي",
@@ -1170,5 +1170,15 @@
   "collapseAllGroups": "ټول ګروپونه وتړه",
   "hideGuides": "پټ یې کړه",
   "showGuides": "ښکاره یې کړه",
-  "guidesHiddenNote": "لارښود کرښې پټې دي — تر څو بیا ښکاره نشي، نه نښلي."
+  "guidesHiddenNote": "لارښود کرښې پټې دي — تر څو بیا ښکاره نشي، نه نښلي.",
+  "artboard": "آرټ بورډ",
+  "artboards": "آرټ بورډونه",
+  "addArtboard": "آرټ بورډ زیات کړه",
+  "convertToArtboard": "په آرټ بورډ یې بدل کړه",
+  "releaseArtboard": "لیرونه خلاص کړه",
+  "artboardPresets": "اندازې",
+  "artboardHint": "د ټاکل شوي آرټ بورډ تر څنګ + ووهئ چې بل ورسره جوړ شي. د اندازې لپاره یې څنډې کش کړئ: لیرونه یې په خپل ځای پاتې کیږي.",
+  "exportWhat": "صادرول",
+  "allArtboards": "ټول آرټ بورډونه",
+  "artboardsExported": "{count} آرټ بورډونه صادر شول"
 }

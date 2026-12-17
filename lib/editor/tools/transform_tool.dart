@@ -114,6 +114,14 @@ class TransformTool extends EditorTool {
     return l is GroupLayer ? null : l;
   }
 
+  /// The artboard being edited, if the selection is exactly one.
+  GroupLayer? _artboard(ToolContext ctx) {
+    final ids = _targets(ctx);
+    if (ids.length != 1) return null;
+    final l = ctx.editor.document.layerById(ids.single);
+    return l is GroupLayer && l.artboard != null ? l : null;
+  }
+
   List<Offset>? _selectionCorners(ToolContext ctx) {
     final e = ctx.editor;
     final ids = _targets(ctx);
@@ -150,6 +158,19 @@ class TransformTool extends EditorTool {
       bottomMid + dirDown * rotateHandleGap,
     );
 
+    if (_artboard(ctx) != null) {
+      // An artboard is resized, never rotated: corners and sides.
+      return [
+        _Handle(HandleKind.corner, c[0], const Offset(-1, -1)),
+        _Handle(HandleKind.corner, c[1], const Offset(1, -1)),
+        _Handle(HandleKind.corner, c[2], const Offset(1, 1)),
+        _Handle(HandleKind.corner, c[3], const Offset(-1, 1)),
+        _Handle(HandleKind.left, mid(c[0], c[3]), const Offset(-1, 0)),
+        _Handle(HandleKind.right, mid(c[1], c[2]), const Offset(1, 0)),
+        _Handle(HandleKind.top, topMid, const Offset(0, -1)),
+        _Handle(HandleKind.bottom, bottomMid, const Offset(0, 1)),
+      ];
+    }
     final leaf = _singleLeaf(ctx);
     // Side handles only where the side is long enough on screen to hold
     // them apart from the corners (Canva / Photoshop hide them on small
@@ -224,10 +245,11 @@ class TransformTool extends EditorTool {
   @override
   void onTap(ToolContext ctx, Offset screen) {
     final e = ctx.editor;
-    final hit = e.layerAt(
-      ctx.viewport.toDoc(screen),
-      tolerance: 6 / ctx.viewport.scale,
-    );
+    final at = ctx.viewport.toDoc(screen);
+    // Empty space on an artboard picks the artboard (Photoshop's
+    // auto-select).
+    final hit =
+        e.layerAt(at, tolerance: 6 / ctx.viewport.scale) ?? e.artboardAt(at);
     if (_additive && hit != null) {
       e.toggleSelect(hit.id);
     } else {
@@ -281,6 +303,8 @@ class TransformTool extends EditorTool {
         _polygonContains(corners, docPt, tolerance / vp.scale);
 
     if (d.pointerCount >= 2) {
+      // Two fingers on an artboard zoom the view: it fills the screen.
+      if (_artboard(ctx) != null) return false;
       if (movable.isEmpty || !(recentlyTransforming || insideSelection(40))) {
         return false;
       }
@@ -411,6 +435,25 @@ class TransformTool extends EditorTool {
     }
 
     final leaf = _start.length == 1 ? _start.values.single : null;
+    if (leaf is GroupLayer && leaf.artboard != null) {
+      // Resizing an artboard moves its edges; its layers stay put.
+      final r = leaf.artboard!.rect;
+      final p = vp.toDoc(pointer);
+      final u = h.unit;
+      double snap(double v) => v.roundToDouble();
+      final next = Rect.fromLTRB(
+        u.dx < 0 ? math.min(snap(p.dx), r.right - 1) : r.left,
+        u.dy < 0 ? math.min(snap(p.dy), r.bottom - 1) : r.top,
+        u.dx > 0 ? math.max(snap(p.dx), r.left + 1) : r.right,
+        u.dy > 0 ? math.max(snap(p.dy), r.top + 1) : r.bottom,
+      );
+      ctx.editor.preview(
+        (doc) => doc.replaceLayer(
+          leaf.copyWith(artboard: leaf.artboard!.copyWith(rect: next)),
+        ),
+      );
+      return;
+    }
     if (leaf == null || leaf is GroupLayer) {
       // Group / multi-selection corner: proportional scale about the
       // opposite corner of the combined bounds.

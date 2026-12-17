@@ -679,6 +679,9 @@ class _LayerRow extends StatelessWidget {
       ?breadcrumb,
       if (layer is TextLayer)
         (layer as TextLayer).text.replaceAll('\n', ' ')
+      else if (layer case GroupLayer(artboard: final a?))
+        '${a.rect.width.round()} × ${a.rect.height.round()} · '
+            '${l.layerCount((layer as GroupLayer).children.length)}'
       else if (layer is GroupLayer)
         l.layerCount((layer as GroupLayer).children.length)
       else
@@ -704,6 +707,8 @@ class _LayerRow extends StatelessWidget {
         commands.openPanel(ToolPanel.pen);
       case DrawingLayer _:
         commands.openPanel(ToolPanel.brush);
+      case GroupLayer g when g.isArtboard:
+        commands.openPanel(ToolPanel.artboard);
       case GroupLayer g:
         editor.setExpanded(g.id, !g.expanded);
       case SmartObjectLayer s:
@@ -785,7 +790,7 @@ class _LayerRow extends StatelessWidget {
           AnimatedOpacity(
             duration: PixTokens.fast,
             opacity: dim ? 0.4 : 1,
-            child: layer is GroupLayer
+            child: layer is GroupLayer && !(layer as GroupLayer).isArtboard
                 ? _FolderThumb(
                     expanded: (layer as GroupLayer).expanded,
                     color: kindColor,
@@ -818,6 +823,12 @@ class _LayerRow extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(child: title),
+                      if (layer case GroupLayer(isArtboard: true))
+                        _KindTag(
+                          icon: Icons.space_dashboard_rounded,
+                          label: l.artboard,
+                          color: scheme.primary,
+                        ),
                       if (layer is SmartObjectLayer)
                         _KindTag(
                           icon: Icons.filter_none_rounded,

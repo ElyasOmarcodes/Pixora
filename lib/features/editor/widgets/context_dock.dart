@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../ui/widgets/pressable.dart';
 import '../editor_scope.dart';
 import 'layer_actions.dart';
+import '../../../document/model/artboard_ops.dart';
 
 /// One entry in the dock: either opens a panel or runs an action.
 class DockItem {
@@ -124,13 +125,19 @@ class ContextDock extends StatelessWidget {
           panel: ToolPanel.addImage,
         ),
         DockItem(Icons.category_rounded, l.shape, panel: ToolPanel.addShape),
+        if (!Artboards.any(editor.document))
+          DockItem(
+            Icons.format_color_fill_rounded,
+            l.background,
+            onTap: () {
+              ui.backgroundMenu = true;
+              ui.panel = ToolPanel.background;
+            },
+          ),
         DockItem(
-          Icons.format_color_fill_rounded,
-          l.background,
-          onTap: () {
-            ui.backgroundMenu = true;
-            ui.panel = ToolPanel.background;
-          },
+          Icons.space_dashboard_rounded,
+          l.addArtboard,
+          onTap: () => editor.addArtboard(),
         ),
       ];
     }
@@ -392,11 +399,55 @@ class ContextDock extends StatelessWidget {
         DockItem(Icons.border_style_rounded, l.stroke, panel: ToolPanel.stroke),
         ...effects,
       ],
+      GroupLayer g when g.isArtboard => [
+        DockItem(
+          Icons.space_dashboard_rounded,
+          l.artboard,
+          panel: ToolPanel.artboard,
+        ),
+        DockItem(
+          Icons.add_box_rounded,
+          l.addArtboard,
+          onTap: () => editor.addArtboard(besideId: g.id),
+        ),
+        DockItem(Icons.title_rounded, l.text, onTap: onAddText),
+        DockItem(
+          Icons.add_photo_alternate_rounded,
+          l.image,
+          panel: ToolPanel.addImage,
+        ),
+        DockItem(Icons.category_rounded, l.shape, panel: ToolPanel.addShape),
+        div,
+        DockItem(
+          Icons.copy_all_rounded,
+          l.duplicate,
+          onTap: () => editor.duplicateArtboard(g.id),
+        ),
+        DockItem(
+          Icons.delete_outline_rounded,
+          l.delete,
+          onTap: () => commands.deleteLayers([g.id]),
+          destructive: true,
+        ),
+        DockItem(
+          Icons.layers_clear_rounded,
+          l.releaseArtboard,
+          onTap: () => editor.toggleArtboard(g.id),
+        ),
+        div,
+        DockItem(Icons.opacity_rounded, l.opacity, panel: ToolPanel.opacity),
+        ...effects,
+      ],
       GroupLayer g => [
         DockItem(
           Icons.folder_off_rounded,
           l.ungroup,
           onTap: () => editor.ungroup(g.id),
+        ),
+        DockItem(
+          Icons.space_dashboard_rounded,
+          l.convertToArtboard,
+          onTap: () => editor.toggleArtboard(g.id),
         ),
         ...basics,
         div,

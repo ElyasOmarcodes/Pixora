@@ -28,6 +28,7 @@ import '../document/render/brush_paint.dart';
 import '../document/render/vector_paths.dart';
 import 'history.dart';
 import 'selection/pixel_selection.dart';
+import '../document/model/artboard_ops.dart';
 
 /// Signature of a document edit. Every change to a document is expressed as
 /// one of these pure functions.
@@ -144,7 +145,7 @@ class EditorController extends ChangeNotifier {
   }) {
     final base = _previewBase ?? HistoryEntry(_document, _selection, label);
     _previewBase = null;
-    final next = GlobalLight.sync(_document, op(_document));
+    final next = _fitArtboards(GlobalLight.sync(_document, op(_document)));
     final wanted = deselect
         ? const <String>[]
         : selectIds ?? (select != null ? [select] : _selection);
@@ -159,6 +160,131 @@ class EditorController extends ChangeNotifier {
     }
     history.push(HistoryEntry(base.document, base.selection, label));
     _changed(committed: true);
+  }
+
+  /// [d] with its canvas fitted to its artboards (see [Artboards.fit]);
+  /// how far everything moved is kept for the view ([takeOriginShift]).
+  PixDocument _fitArtboards(PixDocument d) {
+    final next = Artboards.fit(d);
+    if (identical(next, d) || next.layers == d.layers) return next;
+    final before = Artboards.of(d), after = Artboards.of(next);
+    if (before.isNotEmpty && before.length == after.length) {
+      _originShift +=
+          after.first.artboard!.rect.topLeft -
+          before.first.artboard!.rect.topLeft;
+    }
+    return next;
+  }
+
+  Offset _originShift = Offset.zero;
+
+  /// How far the document's content moved since last asked (artboards
+  /// moved back right of / below the origin), for the canvas view.
+  Offset takeOriginShift() {
+    final s = _originShift;
+    _originShift = Offset.zero;
+    return s;
+  }
+
+  /// Topmost artboard under [docPoint].
+  GroupLayer? artboardAt(Offset docPoint) => Artboards.at(_document, docPoint);
+
+  /// Adds an artboard of [size] (the last one's, or the canvas's):
+  /// beside [besideId] on [side], or right of the others. A document
+  /// without artboards first becomes one artboard holding everything.
+  String addArtboard({
+    Size? size,
+    String? besideId,
+    ArtboardSide side = ArtboardSide.right,
+    String? name,
+  }) {
+    final had = Artboards.any(_document);
+    final d = Artboards.convert(_document);
+    final boards = Artboards.of(d);
+    final ref = besideId == null
+        ? null
+        : (had ? Artboards.holding(d, besideId) : boards.firstOrNull);
+    final base = ref ?? boards.lastOrNull;
+    final s = size ?? base?.artboard!.rect.size ?? _document.size;
+    final rect = ref != null
+        ? Artboards.beside(ref.artboard!.rect, side, s)
+        : Artboards.nextSlot(d, s);
+    final board = Artboards.create(name ?? Artboards.nextName(d), rect);
+    apply(
+      'artboard',
+      (_) => d.copyWith(layers: [...d.layers, board]),
+      select: board.id,
+    );
+    return board.id;
+  }
+
+  /// Turns a document into artboards: what there is becomes the first.
+  void convertToArtboards() {
+    if (Artboards.any(_document)) return;
+    final d = Artboards.convert(_document);
+    apply('artboard', (_) => d, select: d.layers.first.id);
+  }
+
+  /// Copies the artboard [id] with its layers, next to it.
+  String? duplicateArtboard(String id) {
+    final b = _document.layerById(id);
+    if (b is! GroupLayer || b.artboard == null) return null;
+    final r = b.artboard!.rect;
+    final copy = applySimilarity(
+      b.cloneWithNewId(name: '${b.props.name} copy'),
+      Similarity(
+        translate: Offset(
+          Artboards.nextSlot(_document, r.size).left - r.left,
+          0,
+        ),
+      ),
+    ) as GroupLayer;
+    apply(
+      'artboard',
+      (d) => d.copyWith(layers: [...d.layers, copy]),
+      select: copy.id,
+    );
+    return copy.id;
+  }
+
+  /// Changes the artboard [id]: its rect (the layers stay put) or colour.
+  void updateArtboard(
+    String id,
+    Artboard Function(Artboard a) f, {
+    bool live = false,
+  }) {
+    Layer up(Layer l) => l is GroupLayer && l.artboard != null
+        ? l.copyWith(artboard: f(l.artboard!))
+        : l;
+    live ? previewLayer(id, up) : updateLayer(id, up, label: 'artboard');
+  }
+
+  /// Ungroups an artboard's layers back to plain layers (its background
+  /// is lost), or turns a plain group into an artboard around its layers.
+  void toggleArtboard(String id) {
+    final g = _document.layerById(id);
+    if (g is! GroupLayer) return;
+    if (g.artboard != null) {
+      updateLayer(id, (l) => (l as GroupLayer).copyWith(clearArtboard: true));
+      return;
+    }
+    final r = unionBounds(g.children);
+    final rect = r.isEmpty
+        ? Offset.zero & _document.size
+        : Rect.fromLTRB(
+            r.left.floorToDouble(),
+            r.top.floorToDouble(),
+            r.right.ceilToDouble(),
+            r.bottom.ceilToDouble(),
+          );
+    updateLayer(
+      id,
+      (l) => (l as GroupLayer).copyWith(
+        artboard: Artboard(rect: rect),
+        passThrough: false,
+      ),
+      label: 'artboard',
+    );
   }
 
   /// Live update without recording history (call [commit] when done).
@@ -183,6 +309,7 @@ class EditorController extends ChangeNotifier {
     final base = _previewBase;
     if (base == null) return;
     _previewBase = null;
+    _document = _fitArtboards(_document);
     if (base.document == _document) return;
     history.push(HistoryEntry(base.document, base.selection, label));
     _changed(committed: true);
@@ -231,9 +358,29 @@ class EditorController extends ChangeNotifier {
     if (listEquals(next, _selection)) return;
     if (_previewBase != null) commit('edit');
     _selection = next;
+    if (next.isNotEmpty) {
+      _lastBoard = Artboards.holding(_document, next.first)?.id ?? _lastBoard;
+    }
     paintRevision++;
     notifyListeners();
   }
+
+  String? _lastBoard;
+
+  /// The artboard new layers and canvas commands (align to canvas, fit…)
+  /// work in: the one holding the selection, else the last one worked
+  /// in, else the first. Null without artboards.
+  GroupLayer? get currentArtboard {
+    if (!Artboards.any(_document)) return null;
+    for (final id in [?selectedId, ?_lastBoard]) {
+      final b = Artboards.holding(_document, id);
+      if (b != null) return b;
+    }
+    return Artboards.of(_document).first;
+  }
+
+  /// The page being worked on: [currentArtboard]'s area, or the canvas.
+  Rect get page => currentArtboard?.artboard!.rect ?? _document.bounds;
 
   /// Selects exactly one layer (or nothing).
   void select(String? id) => _setSelection(id == null ? const [] : [id]);
@@ -283,7 +430,7 @@ class EditorController extends ChangeNotifier {
 
   // ------------------------------------------------------ layer creation
 
-  double get _unit => math.min(_document.width, _document.height);
+  double get _unit => math.min(page.width, page.height);
 
   String _nextName(String base) {
     final used = {for (final l in _document.allLayers) l.props.name};
@@ -297,6 +444,18 @@ class EditorController extends ChangeNotifier {
   /// group (like Photoshop); with nothing selected, on top of the stack.
   PixDocument _insertAtCursor(PixDocument d, Layer layer) {
     final anchor = selectedId;
+    final a = anchor == null ? null : d.layerById(anchor);
+    // An artboard selected, or none but there are artboards: on top of
+    // the artboard's own layers.
+    if (a is GroupLayer && a.artboard != null) {
+      return d.insertLayer(layer, parentId: a.id);
+    }
+    if (a == null) {
+      final board = currentArtboard;
+      if (board != null && d.contains(board.id)) {
+        return d.insertLayer(layer, parentId: board.id);
+      }
+    }
     if (anchor == null || !d.contains(anchor)) return d.insertLayer(layer);
     return d.insertLayer(
       layer,
@@ -314,10 +473,7 @@ class EditorController extends ChangeNotifier {
     var layer = TextLayer(
       LayerProps(
         name: _nextName(name),
-        transform: LayerTransform(
-          x: _document.center.dx,
-          y: _document.center.dy,
-        ),
+        transform: LayerTransform(x: page.center.dx, y: page.center.dy),
       ),
       text: text,
       fontFamily: fontFamily ?? 'Vazirmatn',
@@ -328,17 +484,15 @@ class EditorController extends ChangeNotifier {
     );
     // A long paragraph becomes paragraph text (Photoshop): it wraps in a
     // box a bit narrower than the canvas instead of running off it.
-    if (TextLayoutCache.instance.fill(layer).width > _document.width * 0.9) {
-      layer = layer.copyWith(
-        boxWidth: (_document.width * 0.86).roundToDouble(),
-      );
+    if (TextLayoutCache.instance.fill(layer).width > page.width * 0.9) {
+      layer = layer.copyWith(boxWidth: (page.width * 0.86).roundToDouble());
       // Shrink the type until the paragraph fits the canvas height.
       for (var i = 0; i < 3; i++) {
         final h = TextLayoutCache.instance.sizeOf(layer).height;
-        if (h <= _document.height * 0.8) break;
+        if (h <= page.height * 0.8) break;
         final f = math.max(
           _unit * 0.025,
-          layer.fontSize * math.sqrt(_document.height * 0.8 / h) * 0.97,
+          layer.fontSize * math.sqrt(page.height * 0.8 / h) * 0.97,
         );
         layer = layer.copyWith(fontSize: f.roundToDouble());
       }
@@ -352,10 +506,7 @@ class EditorController extends ChangeNotifier {
     final layer = ShapeLayer(
       LayerProps(
         name: _nextName(name),
-        transform: LayerTransform(
-          x: _document.center.dx,
-          y: _document.center.dy,
-        ),
+        transform: LayerTransform(x: page.center.dx, y: page.center.dy),
       ),
       shape: kind,
       width: size,
@@ -375,17 +526,14 @@ class EditorController extends ChangeNotifier {
     unawaited(assets.decode(assetId));
     final fit = math.min(
       1.0,
-      math.min(
-        _document.width * 0.9 / size.width,
-        _document.height * 0.9 / size.height,
-      ),
+      math.min(page.width * 0.9 / size.width, page.height * 0.9 / size.height),
     );
     final layer = RasterLayer(
       LayerProps(
         name: _nextName(name),
         transform: LayerTransform(
-          x: _document.center.dx,
-          y: _document.center.dy,
+          x: page.center.dx,
+          y: page.center.dy,
           scaleX: fit,
           scaleY: fit,
         ),
@@ -719,7 +867,7 @@ class EditorController extends ChangeNotifier {
   void placeOnCanvas(List<String> ids, Alignment a) {
     if (ids.isEmpty) return;
     final b = boundsOf(ids);
-    final f = _document.bounds;
+    final f = page;
     final target = Offset(
       f.left + (a.x + 1) / 2 * (f.width - b.width),
       f.top + (a.y + 1) / 2 * (f.height - b.height),
@@ -737,7 +885,7 @@ class EditorController extends ChangeNotifier {
     if (ids.isEmpty) return;
     final b = boundsOf(ids);
     if (b.isEmpty) return;
-    final f = _document.bounds;
+    final f = page;
     final sx = f.width / b.width, sy = f.height / b.height;
     final k = cover ? math.max(sx, sy) : math.min(sx, sy);
     transformLayers(
@@ -763,10 +911,7 @@ class EditorController extends ChangeNotifier {
     final layer = IconLayer(
       LayerProps(
         name: _nextName(name),
-        transform: LayerTransform(
-          x: _document.center.dx,
-          y: _document.center.dy,
-        ),
+        transform: LayerTransform(x: page.center.dx, y: page.center.dy),
       ),
       iconName: iconName,
       pathData: pathData,
@@ -809,10 +954,7 @@ class EditorController extends ChangeNotifier {
     final layer = template.withProps(
       template.props.copyWith(
         name: _nextName(name),
-        transform: LayerTransform(
-          x: _document.center.dx,
-          y: _document.center.dy,
-        ),
+        transform: LayerTransform(x: page.center.dx, y: page.center.dy),
       ),
     );
     apply('add_path', (d) => _insertAtCursor(d, layer), select: layer.id);
@@ -824,10 +966,7 @@ class EditorController extends ChangeNotifier {
     final layer = DrawingLayer(
       LayerProps(
         name: _nextName(name),
-        transform: LayerTransform(
-          x: _document.center.dx,
-          y: _document.center.dy,
-        ),
+        transform: LayerTransform(x: page.center.dx, y: page.center.dy),
       ),
     );
     apply('add_drawing', (d) => _insertAtCursor(d, layer), select: layer.id);
@@ -1146,7 +1285,7 @@ class EditorController extends ChangeNotifier {
 
   void alignLayers(List<String> ids, LayerAlign a) {
     if (ids.isEmpty) return;
-    final frame = ids.length == 1 ? _document.bounds : boundsOf(ids);
+    final frame = ids.length == 1 ? page : boundsOf(ids);
     apply('align', (d) {
       var next = d;
       for (final id in ids) {
@@ -1177,7 +1316,7 @@ class EditorController extends ChangeNotifier {
       final c = unionBounds(l.children).center;
       transformLayers(
         [id],
-        Similarity(translate: _document.center - c),
+        Similarity(translate: page.center - c),
         label: 'reset_transform',
       );
       return;
@@ -1185,10 +1324,7 @@ class EditorController extends ChangeNotifier {
     updateProps(
       id,
       (p) => p.copyWith(
-        transform: LayerTransform(
-          x: _document.center.dx,
-          y: _document.center.dy,
-        ),
+        transform: LayerTransform(x: page.center.dx, y: page.center.dy),
       ),
       label: 'reset_transform',
     );
@@ -1350,16 +1486,16 @@ class EditorController extends ChangeNotifier {
     final fit = math.min(
       1.0,
       math.min(
-        _document.width * 0.9 / content.width,
-        _document.height * 0.9 / content.height,
+        page.width * 0.9 / content.width,
+        page.height * 0.9 / content.height,
       ),
     );
     final so = SmartObjectLayer(
       LayerProps(
         name: _nextName(content.name),
         transform: LayerTransform(
-          x: _document.center.dx,
-          y: _document.center.dy,
+          x: page.center.dx,
+          y: page.center.dy,
           scaleX: fit,
           scaleY: fit,
         ),

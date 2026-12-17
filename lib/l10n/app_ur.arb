@@ -1170,5 +1170,15 @@
   "collapseAllGroups": "تمام گروپ بند کریں",
   "hideGuides": "چھپائیں",
   "showGuides": "دکھائیں",
-  "guidesHiddenNote": "گائیڈز چھپے ہیں — دوبارہ دکھانے تک سنیپ نہیں ہوں گے۔"
+  "guidesHiddenNote": "گائیڈز چھپے ہیں — دوبارہ دکھانے تک سنیپ نہیں ہوں گے۔",
+  "artboard": "آرٹ بورڈ",
+  "artboards": "آرٹ بورڈز",
+  "addArtboard": "آرٹ بورڈ شامل کریں",
+  "convertToArtboard": "آرٹ بورڈ بنائیں",
+  "releaseArtboard": "لیئرز آزاد کریں",
+  "artboardPresets": "سائز",
+  "artboardHint": "منتخب آرٹ بورڈ کے ساتھ + دبائیں تاکہ نیا شامل ہو۔ سائز کے لیے کنارے کھینچیں: لیئرز اپنی جگہ رہتے ہیں۔",
+  "exportWhat": "ایکسپورٹ",
+  "allArtboards": "تمام آرٹ بورڈز",
+  "artboardsExported": "{count} آرٹ بورڈ ایکسپورٹ ہوئے"
 }

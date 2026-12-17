@@ -18,6 +18,7 @@ import 'vector_panels.dart';
 import '../pen_targets.dart';
 import '../../../editor/tools/select_tool.dart';
 import 'selection_panel.dart';
+import 'artboard_panel.dart';
 import 'bevel_panel.dart';
 import 'warp_panel.dart';
 import 'filter_panels.dart';
@@ -126,6 +127,8 @@ class ToolPanelHost extends StatelessWidget {
       ToolPanel.move => MovePanel(editor: editor, layer: layer),
       ToolPanel.position => PositionPanel(editor: editor, layer: layer),
       ToolPanel.size => SizePanel(editor: editor, layer: layer),
+      ToolPanel.artboard when layer is GroupLayer && layer.isArtboard =>
+        ArtboardPanel(editor: editor, board: layer),
       ToolPanel.rotate => RotatePanel(editor: editor, layer: layer),
       ToolPanel.mask => MaskPanel(
         editor: editor,

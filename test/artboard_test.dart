@@ -9,7 +9,11 @@ import 'package:pixora/document/model/fill.dart';
 import 'package:pixora/document/model/layer.dart';
 import 'package:pixora/document/model/layer_geometry.dart';
 import 'package:pixora/document/model/layer_transform.dart';
+import 'package:pixora/document/model/artboard_ops.dart';
+import 'package:pixora/document/psd/psd_exporter.dart';
+import 'package:pixora/document/psd/psd_importer.dart';
 import 'package:pixora/document/render/document_renderer.dart';
+import 'package:pixora/editor/editor_controller.dart';
 import 'package:pixora/document/render/layer_cache.dart';
 
 ShapeLayer _box(
@@ -121,5 +125,56 @@ void main() {
     final back = Layer.fromJson(moved.toJson()) as GroupLayer;
     expect(back.artboard, moved.artboard);
     expect(layerLocalRect(back), moved.artboard!.rect);
+  });
+
+  test('artboards survive a PSD round trip', () async {
+    final doc = Artboards.fit(_doc());
+    final e = EditorController(document: doc, assets: AssetStore());
+    final bytes = await PsdExporter(e.renderer).export(doc);
+    final back = importPsd(bytes, const PsdImportOptions()).document;
+    final boards = Artboards.of(back);
+    expect(boards.map((b) => b.props.name), ['A', 'B']);
+    expect(boards[0].artboard!.rect, const Rect.fromLTWH(0, 0, 90, 100));
+    expect(boards[1].artboard!.rect, const Rect.fromLTWH(110, 0, 90, 100));
+    expect(boards[0].artboard!.color, const ui.Color(0xFFFFFFFF));
+    expect(boards[1].artboard!.color, const ui.Color(0xFF102030));
+    expect(boards[1].children.single.props.name, 'b1');
+  });
+
+  test('editor: convert, add beside, fit canvas, export page', () {
+    final e = EditorController(
+      document: PixDocument(
+        name: 'd',
+        width: 100,
+        height: 80,
+        background: PixFill.color(const ui.Color(0xFFEEDDCC)),
+        layers: [_box('x', 0xFF000000, x: 50, y: 40)],
+      ),
+      assets: AssetStore(),
+    );
+    final id = e.addArtboard();
+    var boards = Artboards.of(e.document);
+    expect(boards, hasLength(2));
+    expect(boards.first.children.single.props.name, 'x');
+    expect(boards.first.artboard!.color, const ui.Color(0xFFEEDDCC));
+    expect(e.document.background, isNull);
+    expect(boards.last.artboard!.rect, const Rect.fromLTWH(200, 0, 100, 80));
+    expect(e.document.width, 300);
+    // New layers go into the selected artboard, at its centre.
+    final t = e.addShape(ShapeKind.ellipse);
+    expect(Artboards.holding(e.document, t.id)?.id, id);
+    expect(t.props.transform.x, 250);
+    // One on the left: everything moves right, the canvas grows.
+    e.addArtboard(besideId: boards.first.id, side: ArtboardSide.left);
+    boards = Artboards.of(e.document);
+    expect(boards.last.artboard!.rect.left, 0);
+    expect(boards.first.artboard!.rect.left, 200);
+    expect(e.document.width, 500);
+    expect(e.takeOriginShift(), const Offset(200, 0));
+    final page = Artboards.page(e.document, boards.first);
+    expect(page.size, const Size(100, 80));
+    expect(page.layers.single.props.transform, const LayerTransform());
+    final kid = (page.layers.single as GroupLayer).children.single;
+    expect(kid.props.transform.x, 50);
   });
 }

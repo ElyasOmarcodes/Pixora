@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../../../core/colors/print_profile.dart';
 import '../../../ui/widgets/pix_slider.dart';
 
+import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 
@@ -20,6 +21,7 @@ import '../../../core/imaging/image_formats.dart';
 import '../../../document/psd/psd_exporter.dart';
 import '../../../core/imaging/svg_export.dart';
 import '../../../core/platform/platform_services.dart';
+import '../../../document/model/artboard_ops.dart';
 import '../../../document/model/layer.dart';
 import '../../../document/model/document.dart';
 import '../../../editor/editor_controller.dart';
@@ -205,6 +207,27 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   PixDocument get _doc => widget.editor.document;
 
+  /// What is exported: null the whole canvas, '*' every artboard, else
+  /// one artboard's id.
+  late String? _target = widget.editor.currentArtboard?.id;
+
+  List<GroupLayer> get _boards => Artboards.of(_doc);
+
+  GroupLayer? get _board {
+    final id = _target == '*' ? _boards.firstOrNull?.id : _target;
+    return _boards.where((b) => b.id == id).firstOrNull;
+  }
+
+  /// The document as exported (one artboard: just it).
+  PixDocument get _page {
+    final b = _board;
+    return b == null ? _doc : Artboards.page(_doc, b);
+  }
+
+  String _fileName(PixDocument page) => page == _doc || _board == null
+      ? _doc.exportFileName
+      : '${_doc.exportFileName}-${page.name}';
+
   @override
   void dispose() {
     _w.dispose();
@@ -214,7 +237,7 @@ class _ExportSheetState extends State<_ExportSheet> {
   }
 
   (int, int) get _size {
-    final d = _doc;
+    final d = _page;
     if (_format == 'psd') return (d.width.round(), d.height.round());
     switch (_preset) {
       case _SizePreset.original:
@@ -234,7 +257,7 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   void _onCustom(bool widthChanged) {
     if (!_lockRatio) return setState(() {});
-    final ratio = _doc.width / _doc.height;
+    final ratio = _page.width / _page.height;
     if (widthChanged) {
       final w = int.tryParse(_w.text);
       if (w != null) _h.text = '${math.max(1, (w / ratio).round())}';
@@ -257,7 +280,7 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   /// The long side [p] exports at (custom: as typed).
   int _presetLong(_SizePreset p) {
-    final d = _doc;
+    final d = _page;
     final long = math.max(d.width, d.height).round();
     return switch (p) {
       _SizePreset.original => long,
@@ -288,9 +311,16 @@ class _ExportSheetState extends State<_ExportSheet> {
       // Let the progress indicator appear before the work starts.
       await WidgetsBinding.instance.endOfFrame;
       final (w, h) = _size;
+      final platform = _services.platform;
+      if (_target == '*' && _boards.isNotEmpty) {
+        await _runAll(mode, w / _page.width);
+        nav.pop();
+        return;
+      }
+      final page = _page;
       final bytes = await encodeDocument(
         widget.editor,
-        _doc,
+        page,
         format: _format,
         width: w,
         height: h,
@@ -299,9 +329,8 @@ class _ExportSheetState extends State<_ExportSheet> {
         cmyk: _cmyk,
         platform: _services.platform,
       );
-      final name = '${_doc.exportFileName}.$_format';
+      final name = '${_fileName(page)}.$_format';
       final mime = exportFormats[_format]!;
-      final platform = _services.platform;
       switch (mode) {
         case 'share':
           await platform.share(bytes, name, mime);
@@ -347,6 +376,92 @@ class _ExportSheetState extends State<_ExportSheet> {
     }
   }
 
+  /// Every artboard, each at [k] × its size: saved one by one, or shared
+  /// / saved as one ZIP.
+  Future<void> _runAll(String mode, double k) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final platform = _services.platform;
+    final files = <(String, Uint8List)>[];
+    final used = <String>{};
+    for (final b in _boards) {
+      if (!b.props.visible) continue;
+      final page = Artboards.page(_doc, b);
+      var name = '${_doc.exportFileName}-${page.name}';
+      for (var i = 2; !used.add(name); i++) {
+        name = '${_doc.exportFileName}-${page.name} $i';
+      }
+      final bytes = await encodeDocument(
+        widget.editor,
+        page,
+        format: _format,
+        width: math.max(1, (page.width * k).round()),
+        height: math.max(1, (page.height * k).round()),
+        quality: _quality,
+        lossless: _lossless,
+        cmyk: _cmyk,
+        platform: platform,
+      );
+      files.add(('$name.$_format', bytes));
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final mime = exportFormats[_format]!;
+    if (mode == 'share' || mode == 'saveAs') {
+      final archive = Archive();
+      for (final (n, b) in files) {
+        archive.add(ArchiveFile.bytes(n, b));
+      }
+      final zip = Uint8List.fromList(ZipEncoder().encodeBytes(archive));
+      final name = '${_doc.exportFileName}-${l.artboards}.zip';
+      if (mode == 'share') {
+        await platform.share(zip, name, 'application/zip');
+        return;
+      }
+      await platform.saveFileAs(zip, name, 'application/zip');
+    } else {
+      for (final (n, b) in files) {
+        await platform.exportImage(b, n, mime);
+      }
+    }
+    messenger.showSnackBar(
+      SnackBar(content: Text(l.artboardsExported(files.length))),
+    );
+  }
+
+  Widget _targetRow(AppLocalizations l) => SizedBox(
+    height: 44,
+    child: ListView(
+      scrollDirection: Axis.horizontal,
+      children: [
+        for (final (id, label) in [
+          (null, l.wholeCanvas),
+          for (final b in _boards) (b.id, b.props.name),
+          if (_boards.length > 1) ('*', l.allArtboards),
+        ])
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: ChoiceChip(
+              avatar: Icon(
+                id == null
+                    ? Icons.crop_free_rounded
+                    : id == '*'
+                    ? Icons.dashboard_rounded
+                    : Icons.space_dashboard_rounded,
+                size: 18,
+              ),
+              label: Text(label),
+              selected: _target == id,
+              onSelected: (_) => setState(() {
+                _target = id;
+                _w.text = '${_page.width.round()}';
+                _h.text = '${_page.height.round()}';
+              }),
+            ),
+          ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -384,6 +499,11 @@ class _ExportSheetState extends State<_ExportSheet> {
               ],
             ),
             const SizedBox(height: 16),
+            if (_boards.isNotEmpty) ...[
+              _SectionTitle(l.artboards),
+              _targetRow(l),
+              const SizedBox(height: 14),
+            ],
 
             // ---- quick share
             _SectionTitle(l.quickShare),
@@ -496,7 +616,7 @@ class _ExportSheetState extends State<_ExportSheet> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '${_cmyk ? l.pdfCmykHint : l.pdfRgbHint}\n${l.pdfPageSize((_doc.width / _doc.dpi * 2.54).toStringAsFixed(1), (_doc.height / _doc.dpi * 2.54).toStringAsFixed(1), _doc.dpi.round().toString())}',
+                        '${_cmyk ? l.pdfCmykHint : l.pdfRgbHint}\n${l.pdfPageSize((_page.width / _page.dpi * 2.54).toStringAsFixed(1), (_page.height / _page.dpi * 2.54).toStringAsFixed(1), _doc.dpi.round().toString())}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),

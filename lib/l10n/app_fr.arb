@@ -1170,5 +1170,15 @@
   "collapseAllGroups": "Réduire tous les groupes",
   "hideGuides": "Masquer",
   "showGuides": "Afficher",
-  "guidesHiddenNote": "Les repères sont masqués : ils n'aimantent plus jusqu'à leur réaffichage."
+  "guidesHiddenNote": "Les repères sont masqués : ils n'aimantent plus jusqu'à leur réaffichage.",
+  "artboard": "Plan de travail",
+  "artboards": "Plans de travail",
+  "addArtboard": "Ajouter un plan de travail",
+  "convertToArtboard": "Convertir en plan de travail",
+  "releaseArtboard": "Libérer les calques",
+  "artboardPresets": "Tailles",
+  "artboardHint": "Touchez + à côté du plan sélectionné pour en ajouter un. Faites glisser ses bords pour le redimensionner : ses calques restent en place.",
+  "exportWhat": "Exporter",
+  "allArtboards": "Tous les plans",
+  "artboardsExported": "{count} plans exportés"
 }

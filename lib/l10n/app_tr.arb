@@ -1170,5 +1170,15 @@
   "collapseAllGroups": "Tüm grupları daralt",
   "hideGuides": "Gizle",
   "showGuides": "Göster",
-  "guidesHiddenNote": "Kılavuzlar gizli — yeniden gösterilene kadar yapışmaz."
+  "guidesHiddenNote": "Kılavuzlar gizli — yeniden gösterilene kadar yapışmaz.",
+  "artboard": "Çalışma yüzeyi",
+  "artboards": "Çalışma yüzeyleri",
+  "addArtboard": "Çalışma yüzeyi ekle",
+  "convertToArtboard": "Çalışma yüzeyine dönüştür",
+  "releaseArtboard": "Katmanları serbest bırak",
+  "artboardPresets": "Boyutlar",
+  "artboardHint": "Yanına eklemek için seçili yüzeyin yanındaki +'ya dokunun. Boyutlandırmak için kenarlarını sürükleyin: katmanları yerinde kalır.",
+  "exportWhat": "Dışa aktar",
+  "allArtboards": "Tüm yüzeyler",
+  "artboardsExported": "{count} yüzey dışa aktarıldı"
 }

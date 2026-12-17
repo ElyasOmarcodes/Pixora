@@ -1422,5 +1422,22 @@
   "collapseAllGroups": "Collapse all groups",
   "hideGuides": "Hide",
   "showGuides": "Show",
-  "guidesHiddenNote": "Guides are hidden — they don't snap until shown again."
+  "guidesHiddenNote": "Guides are hidden — they don't snap until shown again.",
+  "artboard": "Artboard",
+  "artboards": "Artboards",
+  "addArtboard": "Add artboard",
+  "convertToArtboard": "Make artboard",
+  "releaseArtboard": "Release layers",
+  "artboardPresets": "Sizes",
+  "artboardHint": "Tap + beside the selected artboard to add one next to it. Drag its edges to resize it: its layers stay where they are.",
+  "exportWhat": "Export",
+  "allArtboards": "All artboards",
+  "artboardsExported": "{count} artboards exported",
+  "@artboardsExported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
