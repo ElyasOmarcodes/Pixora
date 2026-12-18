@@ -1226,31 +1226,42 @@ List<(GroupLayer, ArtboardSide?, Rect)> artboardControls(
 ) {
   final out = <(GroupLayer, ArtboardSide?, Rect)>[];
   final sel = editor.selectedIds;
-  for (final b in Artboards.of(editor.document)) {
+  final boards = Artboards.of(editor.document);
+  final screens = {
+    for (final o in boards)
+      o.id: Rect.fromPoints(
+        vp.toScreen(o.artboard!.rect.topLeft),
+        vp.toScreen(o.artboard!.rect.bottomRight),
+      ),
+  };
+  for (final b in boards) {
     if (!b.props.visible) continue;
     final r = b.artboard!.rect;
     final tl = vp.toScreen(r.topLeft), br = vp.toScreen(r.bottomRight);
     final width = br.dx - tl.dx;
     final tp = _labelText(b.props.name, const Color(0xFF000000))
       ..layout(maxWidth: math.max(40, width));
-    out.add((
-      b,
-      null,
-      Rect.fromLTWH(tl.dx, tl.dy - _labelHeight, tp.width + 8, _labelHeight),
-    ));
+    final label = Rect.fromLTWH(
+      tl.dx,
+      tl.dy - _labelHeight,
+      tp.width + 8,
+      _labelHeight,
+    );
     tp.dispose();
+    // Zoomed far out the gap between artboards is thinner than a label:
+    // a name that would sit on another artboard is left out.
+    final covers = screens.entries.any(
+      (o) => o.key != b.id && o.value.overlaps(label.deflate(2)),
+    );
+    if (!covers || sel.contains(b.id)) out.add((b, null, label));
     if (sel.length == 1 && sel.single == b.id) {
       final cy = (tl.dy + br.dy) / 2, cx = (tl.dx + br.dx) / 2;
       Rect dot(double x, double y) =>
           Rect.fromCircle(center: Offset(x, y), radius: _plusRadius);
       // No + over another artboard: there is no room on that side.
       final others = [
-        for (final o in Artboards.of(editor.document))
-          if (o.id != b.id)
-            Rect.fromPoints(
-              vp.toScreen(o.artboard!.rect.topLeft),
-              vp.toScreen(o.artboard!.rect.bottomRight),
-            ).inflate(_plusRadius),
+        for (final o in boards)
+          if (o.id != b.id) screens[o.id]!.inflate(_plusRadius),
       ];
       for (final (side, at) in [
         (ArtboardSide.right, Offset(br.dx + _plusGap, cy)),
