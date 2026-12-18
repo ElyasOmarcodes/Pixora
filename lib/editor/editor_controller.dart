@@ -253,10 +253,93 @@ class EditorController extends ChangeNotifier {
     Artboard Function(Artboard a) f, {
     bool live = false,
   }) {
-    Layer up(Layer l) => l is GroupLayer && l.artboard != null
-        ? l.copyWith(artboard: f(l.artboard!))
-        : l;
+    Layer up(Layer l) {
+      if (l is! GroupLayer || l.artboard == null) return l;
+      final a = f(l.artboard!);
+      // A gradient/pattern background follows the artboard's size.
+      final bg = _artboardBackground(l);
+      final kids = bg == null
+          ? l.children
+          : [
+              bg.copyWith(
+                width: a.rect.width,
+                height: a.rect.height,
+                props: bg.props.copyWith(
+                  transform: bg.props.transform.copyWith(
+                    x: a.rect.center.dx,
+                    y: a.rect.center.dy,
+                  ),
+                ),
+              ),
+              ...l.children.skip(1),
+            ];
+      return l.copyWith(artboard: a, children: kids);
+    }
+
     live ? previewLayer(id, up) : updateLayer(id, up, label: 'artboard');
+  }
+
+  /// The locked background layer at the bottom of an artboard, used for
+  /// a gradient or pattern background (a solid one is the artboard's own
+  /// colour).
+  static ShapeLayer? _artboardBackground(GroupLayer g) {
+    final first = g.children.firstOrNull;
+    return first is ShapeLayer &&
+            first.props.locked &&
+            first.props.name == 'Background'
+        ? first
+        : null;
+  }
+
+  /// What the Background panel shows for artboard [id].
+  PixFill? artboardFill(String id) {
+    final g = _document.layerById(id);
+    if (g is! GroupLayer || g.artboard == null) return null;
+    final bg = _artboardBackground(g);
+    if (bg != null) return bg.fill;
+    final c = g.artboard!.color;
+    return c == null ? null : PixFill.color(c);
+  }
+
+  /// Sets artboard [id]'s background: solid or none as its colour,
+  /// anything else as a locked background layer underneath its layers.
+  void setArtboardFill(String id, PixFill? fill, {bool live = false}) {
+    Layer up(Layer l) {
+      if (l is! GroupLayer || l.artboard == null) return l;
+      final a = l.artboard!;
+      final bg = _artboardBackground(l);
+      final rest = bg == null ? l.children : l.children.skip(1).toList();
+      if (fill == null || fill.kind == FillKind.solid) {
+        return l.copyWith(
+          artboard: fill == null
+              ? a.copyWith(clearColor: true)
+              : a.copyWith(color: fill.primary),
+          children: rest,
+        );
+      }
+      final layer =
+          bg?.copyWith(fill: fill) ??
+          ShapeLayer(
+            LayerProps(
+              name: 'Background',
+              locked: true,
+              transform: LayerTransform(
+                x: a.rect.center.dx,
+                y: a.rect.center.dy,
+              ),
+            ),
+            shape: ShapeKind.rectangle,
+            width: a.rect.width,
+            height: a.rect.height,
+            fill: fill,
+          );
+      return l.copyWith(
+        artboard: a.copyWith(clearColor: true),
+        children: [layer, ...rest],
+      );
+    }
+
+    live ? previewLayer(id, up) : updateLayer(id, up, label: 'background');
   }
 
   /// Ungroups an artboard's layers back to plain layers (its background

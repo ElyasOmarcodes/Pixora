@@ -207,16 +207,30 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   PixDocument get _doc => widget.editor.document;
 
-  /// What is exported: null the whole canvas, '*' every artboard, else
-  /// one artboard's id.
-  late String? _target = widget.editor.currentArtboard?.id;
+  /// What is exported: null the whole canvas, '*' every artboard,
+  /// 'pick' the artboards in [_picked] (each its own image).
+  late String? _target = widget.editor.currentArtboard == null ? null : 'pick';
+  late final Set<String> _picked = {?widget.editor.currentArtboard?.id};
 
   List<GroupLayer> get _boards => Artboards.of(_doc);
 
-  GroupLayer? get _board {
-    final id = _target == '*' ? _boards.firstOrNull?.id : _target;
-    return _boards.where((b) => b.id == id).firstOrNull;
-  }
+  /// The artboards exported, in canvas order.
+  List<GroupLayer> get _chosen => switch (_target) {
+    '*' => [
+      for (final b in _boards)
+        if (b.props.visible) b,
+    ],
+    'pick' => [
+      for (final b in _boards)
+        if (_picked.contains(b.id)) b,
+    ],
+    _ => const [],
+  };
+
+  /// More than one image comes out.
+  bool get _many => _chosen.length > 1;
+
+  GroupLayer? get _board => _chosen.firstOrNull;
 
   /// The document as exported (one artboard: just it).
   PixDocument get _page {
@@ -312,7 +326,7 @@ class _ExportSheetState extends State<_ExportSheet> {
       await WidgetsBinding.instance.endOfFrame;
       final (w, h) = _size;
       final platform = _services.platform;
-      if (_target == '*' && _boards.isNotEmpty) {
+      if (_many) {
         await _runAll(mode, w / _page.width);
         nav.pop();
         return;
@@ -384,8 +398,7 @@ class _ExportSheetState extends State<_ExportSheet> {
     final platform = _services.platform;
     final files = <(String, Uint8List)>[];
     final used = <String>{};
-    for (final b in _boards) {
-      if (!b.props.visible) continue;
+    for (final b in _chosen) {
       final page = Artboards.page(_doc, b);
       var name = '${_doc.exportFileName}-${page.name}';
       for (var i = 2; !used.add(name); i++) {
@@ -428,38 +441,67 @@ class _ExportSheetState extends State<_ExportSheet> {
     );
   }
 
-  Widget _targetRow(AppLocalizations l) => SizedBox(
-    height: 44,
-    child: ListView(
-      scrollDirection: Axis.horizontal,
-      children: [
-        for (final (id, label) in [
-          (null, l.wholeCanvas),
-          for (final b in _boards) (b.id, b.props.name),
-          if (_boards.length > 1) ('*', l.allArtboards),
-        ])
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 6),
-            child: ChoiceChip(
-              avatar: Icon(
-                id == null
-                    ? Icons.crop_free_rounded
-                    : id == '*'
-                    ? Icons.dashboard_rounded
-                    : Icons.space_dashboard_rounded,
-                size: 18,
-              ),
+  void _resize() {
+    _w.text = '${_page.width.round()}';
+    _h.text = '${_page.height.round()}';
+  }
+
+  Widget _targetRow(AppLocalizations l) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final (id, label, icon) in [
+            (null, l.wholeCanvas, Icons.crop_free_rounded),
+            ('*', l.allArtboards, Icons.dashboard_rounded),
+            ('pick', l.someArtboards, Icons.checklist_rounded),
+          ])
+            ChoiceChip(
+              avatar: Icon(icon, size: 18),
               label: Text(label),
               selected: _target == id,
               onSelected: (_) => setState(() {
                 _target = id;
-                _w.text = '${_page.width.round()}';
-                _h.text = '${_page.height.round()}';
+                if (id == 'pick' && _picked.isEmpty && _boards.isNotEmpty) {
+                  _picked.add(_boards.first.id);
+                }
+                _resize();
               }),
             ),
-          ),
+        ],
+      ),
+      if (_target == 'pick') ...[
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final b in _boards)
+              FilterChip(
+                label: Text(b.props.name),
+                selected: _picked.contains(b.id),
+                onSelected: (on) => setState(() {
+                  if (on) {
+                    _picked.add(b.id);
+                  } else if (_picked.length > 1) {
+                    _picked.remove(b.id);
+                  }
+                  _resize();
+                }),
+              ),
+          ],
+        ),
       ],
-    ),
+      if (_many) ...[
+        const SizedBox(height: 6),
+        Text(
+          l.eachArtboardOwnImage(_chosen.length),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    ],
   );
 
   @override
@@ -653,7 +695,7 @@ class _ExportSheetState extends State<_ExportSheet> {
               editor: widget.editor,
               custom: _customName,
               extension: _format,
-              suffix: _target == '*'
+              suffix: _many
                   ? '-…'
                   : _board == null
                   ? ''

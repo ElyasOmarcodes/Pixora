@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../document/effects/effect_registry.dart';
 import '../../../document/model/effect.dart';
+import '../../../document/model/layer.dart';
 import '../../../editor/editor_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../ui/widgets/fill_picker.dart';
@@ -19,16 +20,24 @@ class BackgroundPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = editor.document.background;
+    // With an artboard selected, the background is that artboard's.
+    final board = editor.selectedLayer;
+    final art = board is GroupLayer ? board.artboard : null;
+    final bg = art != null
+        ? editor.artboardFill(board!.id)
+        : editor.document.background;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         FillPicker(
           value: bg,
           allowTransparent: true,
-          aspect: editor.document.width / editor.document.height,
-          onChanged: (f, {required live}) =>
-              editor.setBackground(f, live: live),
+          aspect: art != null
+              ? art.rect.width / art.rect.height
+              : editor.document.width / editor.document.height,
+          onChanged: (f, {required live}) => art != null
+              ? editor.setArtboardFill(board!.id, f, live: live)
+              : editor.setBackground(f, live: live),
         ),
         const SizedBox(height: 8),
       ],

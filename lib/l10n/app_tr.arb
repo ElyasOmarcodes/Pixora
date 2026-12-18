@@ -972,7 +972,7 @@
   "premiumHowTo": "Nasıl alınır",
   "premiumStep1": "Yukarıdan bir plan seçin.",
   "premiumStep2": "Cihaz kodunuzu Telegram veya WhatsApp ile bize gönderin.",
-  "premiumStep3": "Anlaştığımız şekilde ödeyin.",
+  "premiumStep3": "İsteğinizi inceleyip bu telefon için bir hediye kodu göndeririz.",
   "premiumStep4": "Gönderdiğimiz hediye kodunu girin — Premium bu telefonda açılır.",
   "sendTelegram": "Telegram ile gönder",
   "sendWhatsApp": "WhatsApp ile gönder",
@@ -1180,5 +1180,8 @@
   "artboardHint": "Yanına eklemek için seçili yüzeyin yanındaki +'ya dokunun. Boyutlandırmak için kenarlarını sürükleyin: katmanları yerinde kalır.",
   "exportWhat": "Dışa aktar",
   "allArtboards": "Tüm yüzeyler",
-  "artboardsExported": "{count} yüzey dışa aktarıldı"
+  "artboardsExported": "{count} yüzey dışa aktarıldı",
+  "privacyPolicy": "Gizlilik politikası",
+  "someArtboards": "Yüzey seç",
+  "eachArtboardOwnImage": "{count} yüzeyin her biri seçilen kalitede ayrı görsel olarak kaydedilir."
 }

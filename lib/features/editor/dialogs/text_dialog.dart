@@ -325,7 +325,8 @@ class _TextEditorPageState extends State<_TextEditorPage> {
                             onPointerMove: _pinchMove,
                             onPointerUp: _pinchUp,
                             onPointerCancel: _pinchUp,
-                            child: Center(
+                            child: Align(
+                              alignment: AlignmentDirectional.topStart,
                               child: SingleChildScrollView(
                                 padding: const EdgeInsets.fromLTRB(
                                   18,
@@ -338,13 +339,9 @@ class _TextEditorPageState extends State<_TextEditorPage> {
                                   focusNode: _focus,
                                   autofocus: true,
                                   maxLines: null,
-                                  // Short titles centred; paragraphs from the
-                                  // start of the line, easier to read and edit.
-                                  textAlign:
-                                      _c.text.length > 40 ||
-                                          _c.text.contains('\n')
-                                      ? TextAlign.start
-                                      : TextAlign.center,
+                                  // Like any editor: from the top, at the
+                                  // start of the line (right for RTL).
+                                  textAlign: TextAlign.start,
                                   textDirection: dir,
                                   keyboardType: TextInputType.multiline,
                                   cursorColor: scheme.primary,

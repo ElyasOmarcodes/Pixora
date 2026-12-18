@@ -14,10 +14,11 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/widgets/pixora_logo.dart';
 import '../../ui/widgets/pressable.dart';
 import '../about/developer_page.dart';
+import '../about/privacy_page.dart';
 import '../editor/widgets/export_sheet.dart' show exportFormats;
 import '../intro/intro_page.dart';
 
-const String kAppVersion = '0.39.0';
+const String kAppVersion = '0.40.0';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -313,6 +314,16 @@ class SettingsPage extends StatelessWidget {
                                 ),
                                 child: child,
                               ),
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.privacy_tip_rounded),
+                      title: Text(l.privacyPolicy),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PrivacyPage(),
                         ),
                       ),
                     ),

@@ -972,7 +972,7 @@
   "premiumHowTo": "كيف تحصل عليه",
   "premiumStep1": "اختر خطة من الأعلى.",
   "premiumStep2": "أرسل لنا رمز جهازك عبر تيليجرام أو واتساب.",
-  "premiumStep3": "ادفع حسب الاتفاق.",
+  "premiumStep3": "نراجع طلبك ونرسل لك رمز هدية لهذا الهاتف.",
   "premiumStep4": "أدخل رمز الهدية الذي نرسله — يُفتح بريميوم على هذا الهاتف.",
   "sendTelegram": "إرسال عبر تيليجرام",
   "sendWhatsApp": "إرسال عبر واتساب",
@@ -1180,5 +1180,8 @@
   "artboardHint": "اضغط + بجانب اللوح المحدد لإضافة لوح بجواره. اسحب حوافه لتغيير حجمه: تبقى طبقاته في مكانها.",
   "exportWhat": "تصدير",
   "allArtboards": "كل ألواح الرسم",
-  "artboardsExported": "تم تصدير {count} لوح"
+  "artboardsExported": "تم تصدير {count} لوح",
+  "privacyPolicy": "سياسة الخصوصية",
+  "someArtboards": "اختيار ألواح",
+  "eachArtboardOwnImage": "يُحفظ كل لوح من {count} كصورة مستقلة بالجودة المختارة."
 }

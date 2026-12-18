@@ -972,7 +972,7 @@
   "premiumHowTo": "Comment l’obtenir",
   "premiumStep1": "Choisissez une formule ci-dessus.",
   "premiumStep2": "Envoyez-nous le code de votre appareil sur Telegram ou WhatsApp.",
-  "premiumStep3": "Payez comme convenu.",
+  "premiumStep3": "Nous examinons votre demande et vous envoyons un code cadeau pour ce téléphone.",
   "premiumStep4": "Saisissez le code cadeau envoyé — Premium s’ouvre sur ce téléphone.",
   "sendTelegram": "Envoyer sur Telegram",
   "sendWhatsApp": "Envoyer sur WhatsApp",
@@ -1180,5 +1180,8 @@
   "artboardHint": "Touchez + à côté du plan sélectionné pour en ajouter un. Faites glisser ses bords pour le redimensionner : ses calques restent en place.",
   "exportWhat": "Exporter",
   "allArtboards": "Tous les plans",
-  "artboardsExported": "{count} plans exportés"
+  "artboardsExported": "{count} plans exportés",
+  "privacyPolicy": "Politique de confidentialité",
+  "someArtboards": "Choisir des plans",
+  "eachArtboardOwnImage": "Chacun des {count} plans est enregistré en image séparée, dans la qualité choisie."
 }

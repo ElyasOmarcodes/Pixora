@@ -1,7 +1,7 @@
 name: pixora
 description: "Pixora — a layered, cross-platform photo & graphic editor."
 publish_to: 'none'
-version: 0.39.0+48
+version: 0.40.0+49
 
 environment:
   sdk: ^3.13.4

@@ -435,8 +435,11 @@ class ContextDock extends StatelessWidget {
           onTap: () => editor.toggleArtboard(g.id),
         ),
         div,
-        DockItem(Icons.opacity_rounded, l.opacity, panel: ToolPanel.opacity),
-        ...effects,
+        DockItem(
+          Icons.format_color_fill_rounded,
+          l.background,
+          panel: ToolPanel.background,
+        ),
       ],
       GroupLayer g => [
         DockItem(

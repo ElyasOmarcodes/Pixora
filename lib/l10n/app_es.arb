@@ -972,7 +972,7 @@
   "premiumHowTo": "Cómo conseguirlo",
   "premiumStep1": "Elige un plan arriba.",
   "premiumStep2": "Envíanos tu código de dispositivo por Telegram o WhatsApp.",
-  "premiumStep3": "Paga según lo acordado.",
+  "premiumStep3": "Revisamos tu solicitud y te enviamos un código de regalo para este teléfono.",
   "premiumStep4": "Introduce el código regalo que te enviamos: Premium se abre en este teléfono.",
   "sendTelegram": "Enviar por Telegram",
   "sendWhatsApp": "Enviar por WhatsApp",
@@ -1180,5 +1180,8 @@
   "artboardHint": "Toca + junto a la mesa seleccionada para añadir otra al lado. Arrastra sus bordes para redimensionarla: sus capas no se mueven.",
   "exportWhat": "Exportar",
   "allArtboards": "Todas las mesas",
-  "artboardsExported": "{count} mesas exportadas"
+  "artboardsExported": "{count} mesas exportadas",
+  "privacyPolicy": "Política de privacidad",
+  "someArtboards": "Elegir mesas",
+  "eachArtboardOwnImage": "Cada una de las {count} mesas se guarda como imagen propia con la calidad elegida."
 }

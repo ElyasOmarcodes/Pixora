@@ -1108,7 +1108,7 @@
   "premiumHowTo": "How to get it",
   "premiumStep1": "Choose a plan above.",
   "premiumStep2": "Send us your device code on Telegram or WhatsApp (the buttons below copy a ready message).",
-  "premiumStep3": "Pay as we agree with you.",
+  "premiumStep3": "We check your request and send you a gift code for this phone.",
   "premiumStep4": "Enter the gift code we send you — Premium opens on this phone.",
   "sendTelegram": "Send on Telegram",
   "sendWhatsApp": "Send on WhatsApp",
@@ -1434,6 +1434,16 @@
   "allArtboards": "All artboards",
   "artboardsExported": "{count} artboards exported",
   "@artboardsExported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "privacyPolicy": "Privacy policy",
+  "someArtboards": "Choose artboards",
+  "eachArtboardOwnImage": "Each of the {count} artboards is saved as its own image, in the quality you chose.",
+  "@eachArtboardOwnImage": {
     "placeholders": {
       "count": {
         "type": "int"
